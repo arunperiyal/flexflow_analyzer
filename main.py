@@ -39,6 +39,31 @@ def _parse_launch_mode(argv):
     return known, rest
 
 
+def completions(line: str):
+    """The words a Tab after `line` may complete to, as whole words, one per entry.
+
+    The scripts `completion.py` writes call this through `main.py --complete`,
+    so the outer shell offers what the interactive shell offers.
+    """
+    import io
+    from rich.console import Console
+    from shellkit import Runtime
+    from shellkit.completion import complete
+
+    quiet = Console(file=io.StringIO())
+    runtime = Runtime(create_app(), console=quiet, err_console=quiet)
+    current = '' if not line or line[-1].isspace() else line.split()[-1]
+    words = []
+    for cand in complete(runtime, line):
+        words.append(current[:max(len(current) - cand.replace, 0)] + cand.text)
+    return words
+
+
+def _complete(line: str) -> int:
+    print('\n'.join(completions(line)))
+    return 0
+
+
 def main() -> int:
     """
     Main entry point for FlexFlow application.
@@ -52,6 +77,9 @@ def main() -> int:
         from src.web.server import run as run_web
         run_web(root=launch.root, host=launch.host, port=launch.port)
         return 0
+
+    if rest and rest[0] == '--complete':
+        return _complete(rest[1] if len(rest) > 1 else '')
 
     if rest and rest[0] in ('--version', '-V'):
         from __version__ import get_full_version_info
