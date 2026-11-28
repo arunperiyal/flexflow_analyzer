@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 🧹 Tab completion in bash, zsh and fish no longer goes stale
+
+- The completion scripts `install` writes held a hand-kept list of commands,
+  including ones removed long ago (`info`, `new`, `preview`, `statistics`,
+  `config`). They now ask the program (`main.py --complete LINE`), so
+  `ff case organise <TAB>` offers what the interactive shell offers. Run the
+  installer's completion step again to get the new script.
+
 ### 🧹 `auto apply --delete` runs the commands `auto show` lists
 
 - The delete stage no longer has code of its own: it runs the `case organise

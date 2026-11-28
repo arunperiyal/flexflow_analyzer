@@ -52,6 +52,20 @@ loop (`run sq watch [N]`), a search (`run sq find KEY`) and one job
       key, a job id that is not in the queue
 - [ ] Tests, help text, completion, `CHANGELOG.md`
 
+### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
+
+`src/cli/completion.py` (1095 lines, used by the installer) holds three
+hand-written scripts for bash, zsh and fish that still offer commands that no
+longer exist (`info`, `new`, `preview`, `statistics`, `config`). shellkit
+already completes from the argparse tree. The scripts become thin: they ask
+`main.py --complete "<line>"`, so they cannot go stale.
+
+- [x] `main.py --complete LINE` prints the candidates shellkit gives, one per
+      line; a test that it matches `shellkit.completion.complete`
+- [x] `completion.py` writes the three thin scripts (the old tables go);
+      installer keeps its calls; test that the scripts name no removed command
+- [x] Docs (`INSTALL.md`, `docs/README.md` line 53), `CHANGELOG.md`
+
 ### Phase 48: `pp*` leftovers of a cancelled post job (branch `post-leftovers`)
 
 `simPlt2Bin` writes each binary PLT to a `pp*` temporary file in the case
@@ -99,8 +113,6 @@ Not split into tasks yet. Each needs a decision before it becomes a phase.
 - **The `config` command**: `src/commands/config/` (`config template`) is not
   registered in `src/cli/app.py`, and `template` does the same job. Remove it
   or register it.
-- **Stale shell completion**: `src/cli/completion.py` still offers commands
-  that no longer exist (`info`, `new`, `preview`, `statistics`, `config`).
 - **Project layout**: rename `test_scripts/` to `tests/`; a `pyproject.toml`
   with the pytest settings.
 

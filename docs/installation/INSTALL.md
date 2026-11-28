@@ -200,6 +200,9 @@ Enable shell completion during installation:
 - Zsh
 - Fish
 
+The script holds no command names: each Tab asks `main.py --complete LINE`,
+so it offers what the interactive shell offers.
+
 **Features:**
 - Command completion: `ff <TAB>`
 - Subcommand completion: `ff case <TAB>`

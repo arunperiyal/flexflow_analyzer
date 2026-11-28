@@ -49,5 +49,4 @@ stay as they are.
 
 Put it in the folder that matches its purpose, add a row here, and if it
 should open with `docs`, add it to `TOPICS` in
-`src/commands/utils/docs_impl/command.py`, to the help text beside it and to
-the topic lists in `src/cli/completion.py`.
+`src/commands/utils/docs_impl/command.py` and to the help text beside it.
