@@ -64,7 +64,7 @@ already completes from the argparse tree. The scripts become thin: they ask
       line; a test that it matches `shellkit.completion.complete`
 - [x] `completion.py` writes the three thin scripts (the old tables go);
       installer keeps its calls; test that the scripts name no removed command
-- [ ] Docs (`INSTALL.md`, `docs/README.md` line 53), `CHANGELOG.md`
+- [x] Docs (`INSTALL.md`, `docs/README.md` line 53), `CHANGELOG.md`
 
 ### Phase 48: `pp*` leftovers of a cancelled post job (branch `post-leftovers`)
 

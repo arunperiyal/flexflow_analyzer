@@ -20,7 +20,7 @@ commands, contexts and builtins.
 
 | Folder | Holds |
 |---|---|
-| `cli/` | App declaration (`app.py`), shell contexts such as `case:` `node:` `t1:` (`context.py`), own builtins `web`, `quota`, `missing` (`builtins.py`), tab completion (`completers.py`), generated bash/zsh/fish completion (`completion.py`) |
+| `cli/` | App declaration (`app.py`), shell contexts such as `case:` `node:` `t1:` (`context.py`), own builtins `web`, `quota`, `missing` (`builtins.py`), tab completion (`completers.py`), thin bash/zsh/fish scripts that call `main.py --complete` (`completion.py`) |
 | `commands/` | One package per command. Parsing and help only; the logic is in `*_impl/` and `core/` |
 | `core/` | What a case is and how its files are read: no command-line code |
 | `core/auto/` | The `auto` workflow, in the order it runs: `observe` (read-only snapshot) → `decide` (pure rules, one function per part; writes `plan.steps`, the list `auto show` prints and `auto apply` runs) → `executor` (acts), with `runlog`, `report` (one function per section), `conf`, `stretches` |
@@ -53,7 +53,7 @@ src/commands/<group>/
 - `auto` is flat: `init.py`, `show.py`, `apply.py`, with the logic in
   `src/core/auto/`.
 - A new command is registered in `_register_commands()` in `src/cli/app.py`
-  and added to the completion lists in `src/cli/completion.py`.
+  (tab completion reads the argparse tree; nothing to add by hand).
 - `src/commands/case_iteration.py` handles `case:*` (run over every case).
 - Help text is hand-written in `help_messages.py`, not argparse's: when a
   flag changes, change the parser, the help text and the completion.
