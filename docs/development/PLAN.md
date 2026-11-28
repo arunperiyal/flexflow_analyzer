@@ -110,9 +110,6 @@ Not split into tasks yet. Each needs a decision before it becomes a phase.
 - **Web UI open questions** (`webapp.md` §13): OISD beside OTHD in the plot
   dialog; a `stride` for long histories; a `plate` body type; saved workspaces
   as `workspace.json`.
-- **The `config` command**: `src/commands/config/` (`config template`) is not
-  registered in `src/cli/app.py`, and `template` does the same job. Remove it
-  or register it.
 - **Project layout**: rename `test_scripts/` to `tests/`; a `pyproject.toml`
   with the pytest settings.
 
@@ -196,6 +193,8 @@ As noted on 2026-11-26.
 | 30 | `unrecorded-remote-plt` | A remote PLT with no record is named as such; `case check plt --remote --adopt` records it from its header read over SFTP, no download (§13.23) |
 | 32 | `pipe-rows` | Pipe rows between commands (shellkit 0.1.8): `data stats --func maxloc \| case download plt` |
 | 12 | `check-remote` | `case check history --remote` and `case check out --remote` (a PLT column: ASCII here, binary here, or the verified copy on the remote; the rest "convert first"); `case check plt --remote` came with Phases 13 and 18 (`auto.md` §13.22) |
+| 50 | `shell-completion` | Outer-shell completion scripts ask `main.py --complete` instead of holding command lists |
+| 51 | `remove-config` | The unregistered `config template` command removed; `template` does the job |
 
 ---
 

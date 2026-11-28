@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 🧹 The unused `config` command is removed
+
+- `src/commands/config/` (`config template`) was never registered, so it could
+  not be run; `template` does the same job.
+
 ### 🧹 Tab completion in bash, zsh and fish no longer goes stale
 
 - The completion scripts `install` writes held a hand-kept list of commands,
