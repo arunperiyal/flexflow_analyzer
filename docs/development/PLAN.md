@@ -62,7 +62,7 @@ already completes from the argparse tree. The scripts become thin: they ask
 
 - [x] `main.py --complete LINE` prints the candidates shellkit gives, one per
       line; a test that it matches `shellkit.completion.complete`
-- [ ] `completion.py` writes the three thin scripts (the old tables go);
+- [x] `completion.py` writes the three thin scripts (the old tables go);
       installer keeps its calls; test that the scripts name no removed command
 - [ ] Docs (`INSTALL.md`, `docs/README.md` line 53), `CHANGELOG.md`
 

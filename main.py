@@ -52,6 +52,9 @@ def completions(line: str):
 
     quiet = Console(file=io.StringIO())
     runtime = Runtime(create_app(), console=quiet, err_console=quiet)
+    first, _, after = line.partition(' ')
+    if after and first in ('flexflow', 'ff'):       # the outer shell passes the whole line
+        line = after
     current = '' if not line or line[-1].isspace() else line.split()[-1]
     words = []
     for cand in complete(runtime, line):
