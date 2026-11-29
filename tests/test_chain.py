@@ -7,7 +7,7 @@ import os
 import pytest
 
 from src.core.chain import Chain, RemoteCopies
-from test_scripts.plt_files import write_ascii_plt, write_plt
+from plt_files import write_ascii_plt, write_plt
 
 T0 = 1_700_000_000
 

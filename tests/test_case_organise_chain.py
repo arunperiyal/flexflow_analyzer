@@ -15,7 +15,7 @@ from rich.console import Console
 
 from src.commands.case.organise_impl.organizer import CaseOrganizer
 from src.core.transfer.ledger import Ledger
-from test_scripts.plt_files import write_ascii_plt, write_plt
+from plt_files import write_ascii_plt, write_plt
 
 T0 = 1_700_000_000
 STEPS = (100, 200, 300, 400)

@@ -75,7 +75,7 @@ src/commands/<group>/
 
 | Path | Holds |
 |---|---|
-| `test_scripts/` | The pytest suite, `test_<command>_<topic>.py`. Run `python3 -m pytest test_scripts -q` |
+| `tests/` | The pytest suite, `test_<command>_<topic>.py`. Run `python3 -m pytest tests -q` |
 | `tools/make_dummy.py`, `tools/fake_slurm.py` | Build `dummy/` (fake cases, fake SLURM, fake cloud) to try `auto` without a cluster |
 | `tools/hpc_probe.sh`, `tools/nas/` | Cluster probe script; POSIX `sh` helpers for the NAS |
 | `examples/standard/` | The one tracked reference case. Everything else in `examples/` is local data, ignored by git, and some tests need `examples/BR0SG0U1P0` |

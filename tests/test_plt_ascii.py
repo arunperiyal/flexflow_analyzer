@@ -2,7 +2,7 @@
 its header counts. What cannot be counted is never called whole."""
 
 from src.core.plt_ascii import check_ascii_plt
-from test_scripts.plt_files import write_ascii_plt, write_plt
+from plt_files import write_ascii_plt, write_plt
 
 
 def test_a_whole_file(tmp_path):

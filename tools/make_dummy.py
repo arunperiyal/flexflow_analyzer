@@ -28,7 +28,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(REPO / 'test_scripts'))
+sys.path.insert(0, str(REPO / 'tests'))
 
 from plt_files import plt_bytes            # noqa: E402
 

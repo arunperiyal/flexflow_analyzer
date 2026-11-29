@@ -13,7 +13,7 @@ import pytest
 from src.commands.case.download_impl import command as transfer
 from src.commands.case.download_impl.command import CaseDownloadCommand
 from src.core import history
-from test_scripts.checked_remote import CheckedRemote, checked_mock, final
+from checked_remote import CheckedRemote, checked_mock, final
 
 
 class FakeRemote(CheckedRemote):

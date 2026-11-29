@@ -3,7 +3,7 @@
 Run the complete test suite from the repository root:
 
 ```bash
-python3 -m pytest test_scripts -q
+python3 -m pytest tests -q
 ```
 
 The tests use temporary directories for most cases. A few tests exercise real
@@ -15,8 +15,8 @@ absent.
 For a focused run, pass a test file or expression:
 
 ```bash
-python3 -m pytest test_scripts/test_auto_show.py -q
-python3 -m pytest test_scripts -q -k "field_extract"
+python3 -m pytest tests/test_auto_show.py -q
+python3 -m pytest tests -q -k "field_extract"
 ```
 
 The `tools/make_dummy.py` fixture builder is used by the `auto` tests and

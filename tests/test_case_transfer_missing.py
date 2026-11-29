@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from src.commands.case.download_impl import command as transfer
-from test_scripts.checked_remote import CheckedRemote, checked_mock, final
+from checked_remote import CheckedRemote, checked_mock, final
 from src.commands.case.download_impl.command import CaseDownloadCommand, select_missing
 
 

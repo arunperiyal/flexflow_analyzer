@@ -66,6 +66,13 @@ already completes from the argparse tree. The scripts become thin: they ask
       installer keeps its calls; test that the scripts name no removed command
 - [x] Docs (`INSTALL.md`, `docs/README.md` line 53), `CHANGELOG.md`
 
+### Phase 52: the tests live in `tests/` (branch `tests-folder`)
+
+- [x] `git mv test_scripts tests`; paths in the rules, docs, `CLAUDE.md`,
+      `tools/make_dummy.py` and the Copilot instructions follow
+- [ ] `pyproject.toml` with the pytest settings (`testpaths`); suite passes
+      from the new folder; `CHANGELOG.md`
+
 ### Phase 48: `pp*` leftovers of a cancelled post job (branch `post-leftovers`)
 
 `simPlt2Bin` writes each binary PLT to a `pp*` temporary file in the case
@@ -110,19 +117,6 @@ Not split into tasks yet. Each needs a decision before it becomes a phase.
 - **Web UI open questions** (`webapp.md` §13): OISD beside OTHD in the plot
   dialog; a `stride` for long histories; a `plate` body type; saved workspaces
   as `workspace.json`.
-- **Project layout**: rename `test_scripts/` to `tests/`; a `pyproject.toml`
-  with the pytest settings.
-
-## Open branches
-
-As of 2026-11-26, after Phase 44. To work on later.
-
-| Branch | Phase | State |
-|---|---|---|
-| `docs-install` | 10 | 4 commits not in `main` (installed documentation, development testing tools, next-session notes); 112 commits behind `main`, so merge or rebase `main` first. On `origin` |
-| `flowreel-export` | 9 | 1 commit not in `main` (`Add FlowReel body export`); 112 commits behind `main`, same. On `origin` |
-| `auto-post-window` | 26 | Merged into `main` (`ff0dd3d`) and kept on `origin` on purpose, as the reference if this bug returns: `auto show` suggests no `run post` and prints `Post job N ended COMPLETED after the .out of steps ... were written, yet they have no whole PLT`, for `.out` the post job was never given (it ended while the main job still wrote them). Cause: with no `post job N started: steps a..b` log line, the job's window was read only from `binary/`, empty once uploaded; the fix (`f169a78`, `_post` in `src/core/auto/decide.py`) also reads the remote PLTs' write times. Still unfixed: a remote that got its PLTs from a later upload, not from the post job, has mtimes outside the window and gives the old alarm |
-
 - The user merges both open branches; Claude resolves conflicts when asked.
 - 115 merged local branches are still there (Phase 4's open item); the user
   deletes them when they like.
