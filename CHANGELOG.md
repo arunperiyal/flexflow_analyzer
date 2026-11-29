@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 🧹 The tests are in `tests/`
+
+- `test_scripts/` is now `tests/`; run `python3 -m pytest -q` (a
+  `pyproject.toml` names the folder) or `python3 -m pytest tests -q`.
+
 ### 🧹 The unused `config` command is removed
 
 - `src/commands/config/` (`config template`) was never registered, so it could

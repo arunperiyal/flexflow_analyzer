@@ -70,7 +70,7 @@ already completes from the argparse tree. The scripts become thin: they ask
 
 - [x] `git mv test_scripts tests`; paths in the rules, docs, `CLAUDE.md`,
       `tools/make_dummy.py` and the Copilot instructions follow
-- [ ] `pyproject.toml` with the pytest settings (`testpaths`); suite passes
+- [x] `pyproject.toml` with the pytest settings (`testpaths`); suite passes
       from the new folder; `CHANGELOG.md`
 
 ### Phase 48: `pp*` leftovers of a cancelled post job (branch `post-leftovers`)
