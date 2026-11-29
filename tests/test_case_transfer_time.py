@@ -9,7 +9,7 @@ import pytest
 import shellkit
 from src.commands.case.download_impl import budget
 from src.commands.case.download_impl.command import CaseDownloadCommand, step_of
-from test_scripts.test_case_transfer_missing import FakeRemote
+from test_case_transfer_missing import FakeRemote
 
 MB = 1024 * 1024
 

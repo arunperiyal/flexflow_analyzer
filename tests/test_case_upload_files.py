@@ -9,7 +9,7 @@ directories along with them.
 import argparse
 from unittest.mock import MagicMock
 
-from test_scripts.checked_remote import CheckedRemote, checked_mock, final
+from checked_remote import CheckedRemote, checked_mock, final
 
 import pytest
 

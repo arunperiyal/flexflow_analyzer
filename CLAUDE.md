@@ -10,7 +10,7 @@ built on the `shellkit` shell framework.
 python3 main.py                 # the interactive shell
 python3 main.py case show C1    # one command
 python3 main.py --ui            # the web UI
-python3 -m pytest test_scripts -q
+python3 -m pytest tests -q
 ```
 
 ## Rules

@@ -33,7 +33,7 @@ so for that one action.
 
 ## Testing
 
-- Claude runs `python3 -m pytest test_scripts -q` before each commit that
+- Claude runs `python3 -m pytest tests -q` before each commit that
   changes code, and a dummy case plus a test for every fix.
 - The user tests on the cluster and real data, and reports what is wrong in
   `bug-report.md`. At the start of a session Claude reads it, fixes what is
@@ -42,5 +42,5 @@ so for that one action.
 
 ## Before a commit
 
-- Run `python3 -m pytest test_scripts -q` when code changed.
+- Run `python3 -m pytest tests -q` when code changed.
 - A user-visible change gets an entry under `## Unreleased` in `CHANGELOG.md`.

@@ -13,7 +13,7 @@ from rich.console import Console
 from shellkit import Runtime
 
 from src.cli.app import create_app
-from test_scripts.plt_files import write_plt
+from plt_files import write_plt
 
 T0 = 1_700_000_000
 

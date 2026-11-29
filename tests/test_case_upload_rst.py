@@ -11,7 +11,7 @@ so `rst` leaves them (and `sgd` is no longer a target: `input` replaces it).
 import argparse
 from unittest.mock import MagicMock, patch
 
-from test_scripts.checked_remote import CheckedRemote, checked_mock, final
+from checked_remote import CheckedRemote, checked_mock, final
 
 import pytest
 

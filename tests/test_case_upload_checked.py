@@ -14,7 +14,7 @@ from src.commands.case.download_impl import command as transfer
 from src.commands.case.download_impl.command import CaseUploadCommand
 from src.core.transfer.cloud import file_md5
 from src.core.transfer.ledger import Ledger
-from test_scripts.checked_remote import CheckedRemote
+from checked_remote import CheckedRemote
 
 
 class Remote(CheckedRemote):

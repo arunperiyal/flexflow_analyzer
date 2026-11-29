@@ -13,8 +13,8 @@ from src.commands.case.check_impl.command import execute_case_check
 from src.core.transfer.cloud import LocalCloud, SftpCloud, file_md5
 from src.core.transfer.ledger import Ledger
 from src.core.transfer.verify import verify_plts
-from test_scripts.plt_files import write_plt
-from test_scripts.test_auto_apply import FakeSsh
+from plt_files import write_plt
+from test_auto_apply import FakeSsh
 
 STEPS = (100, 200, 300)
 
@@ -177,7 +177,7 @@ def test_a_remote_only_copy_that_changed_since_it_was_verified(world):
 
 
 def world_plt(i):
-    from test_scripts.plt_files import plt_bytes
+    from plt_files import plt_bytes
     return plt_bytes(npts=8 + i)
 
 

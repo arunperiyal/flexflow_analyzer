@@ -234,7 +234,7 @@ Exit code: 0 all fine; 1 something was skipped or failed; 2 bad usage.
   4. no action at all when squeue failed;
   5. (later) no delete without a `verified` remote copy.
 - **Observe** tested on fake case trees in a temp dir (like the existing
-  `test_scripts/`), with fake `squeue`/`scontrol`/`sacct` on `PATH`.
+  `tests/`), with fake `squeue`/`scontrol`/`sacct` on `PATH`.
 - **Act** tested against a local "remote" (ssh to localhost or a fake
   transport) with uploads interrupted part way.
 

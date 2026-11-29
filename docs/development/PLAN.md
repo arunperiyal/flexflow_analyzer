@@ -110,19 +110,6 @@ Not split into tasks yet. Each needs a decision before it becomes a phase.
 - **Web UI open questions** (`webapp.md` §13): OISD beside OTHD in the plot
   dialog; a `stride` for long histories; a `plate` body type; saved workspaces
   as `workspace.json`.
-- **Project layout**: rename `test_scripts/` to `tests/`; a `pyproject.toml`
-  with the pytest settings.
-
-## Open branches
-
-As of 2026-11-26, after Phase 44. To work on later.
-
-| Branch | Phase | State |
-|---|---|---|
-| `docs-install` | 10 | 4 commits not in `main` (installed documentation, development testing tools, next-session notes); 112 commits behind `main`, so merge or rebase `main` first. On `origin` |
-| `flowreel-export` | 9 | 1 commit not in `main` (`Add FlowReel body export`); 112 commits behind `main`, same. On `origin` |
-| `auto-post-window` | 26 | Merged into `main` (`ff0dd3d`) and kept on `origin` on purpose, as the reference if this bug returns: `auto show` suggests no `run post` and prints `Post job N ended COMPLETED after the .out of steps ... were written, yet they have no whole PLT`, for `.out` the post job was never given (it ended while the main job still wrote them). Cause: with no `post job N started: steps a..b` log line, the job's window was read only from `binary/`, empty once uploaded; the fix (`f169a78`, `_post` in `src/core/auto/decide.py`) also reads the remote PLTs' write times. Still unfixed: a remote that got its PLTs from a later upload, not from the post job, has mtimes outside the window and gives the old alarm |
-
 - The user merges both open branches; Claude resolves conflicts when asked.
 - 115 merged local branches are still there (Phase 4's open item); the user
   deletes them when they like.
@@ -195,6 +182,7 @@ As noted on 2026-11-26.
 | 12 | `check-remote` | `case check history --remote` and `case check out --remote` (a PLT column: ASCII here, binary here, or the verified copy on the remote; the rest "convert first"); `case check plt --remote` came with Phases 13 and 18 (`auto.md` §13.22) |
 | 50 | `shell-completion` | Outer-shell completion scripts ask `main.py --complete` instead of holding command lists |
 | 51 | `remove-config` | The unregistered `config template` command removed; `template` does the job |
+| 52 | `tests-folder` | `test_scripts/` is `tests/`; `pyproject.toml` names it; test helpers are imported without a package prefix because another `tests` package sits in site-packages |
 
 ---
 

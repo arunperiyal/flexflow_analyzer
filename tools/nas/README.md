@@ -57,5 +57,5 @@ ssh cloud 'cat > ~/simulation_functions.sh' < tools/nas/simulation_functions.sh
 
 then on the NAS: `. ~/simulation_functions.sh` (or `source`).
 
-Tests: `test_scripts/test_nas_functions.py` runs it under `busybox ash`
+Tests: `tests/test_nas_functions.py` runs it under `busybox ash`
 (skipped where BusyBox is not installed).

@@ -12,7 +12,7 @@ from rich.console import Console
 from shellkit import Runtime
 
 from src.cli.app import create_app
-from test_scripts.plt_files import write_ascii_plt, write_plt
+from plt_files import write_ascii_plt, write_plt
 
 T0 = 1_700_000_000
 STEPS = (100, 200, 300)

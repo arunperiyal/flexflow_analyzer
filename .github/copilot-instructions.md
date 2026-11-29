@@ -33,7 +33,7 @@ Do not start Phases 6, 7, 8, 16 or 17, and do not edit `src/core/auto/`,
 - Commit messages are plain: what changed, in the style of `git log`. No
   mention of an AI tool and no `Co-Authored-By` trailer.
 - Never stage `prompt.md`. Do not push or merge unless asked.
-- Run `python3 -m pytest test_scripts -q` before each commit (about two
+- Run `python3 -m pytest tests -q` before each commit (about two
   minutes; every test passes on `main`).
 - A user-visible change gets an entry under `## Unreleased` in `CHANGELOG.md`.
 - Documents for people go in `docs/`, in the folder that matches their

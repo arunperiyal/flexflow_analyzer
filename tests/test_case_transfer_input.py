@@ -6,7 +6,7 @@ unchanged, not the .sgd. Nothing is sent when one of them is missing."""
 import argparse
 from unittest.mock import MagicMock, patch
 
-from test_scripts.checked_remote import CheckedRemote, checked_mock, final
+from checked_remote import CheckedRemote, checked_mock, final
 
 import pytest
 
