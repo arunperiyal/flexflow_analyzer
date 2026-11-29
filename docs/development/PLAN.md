@@ -66,13 +66,6 @@ already completes from the argparse tree. The scripts become thin: they ask
       installer keeps its calls; test that the scripts name no removed command
 - [x] Docs (`INSTALL.md`, `docs/README.md` line 53), `CHANGELOG.md`
 
-### Phase 52: the tests live in `tests/` (branch `tests-folder`)
-
-- [x] `git mv test_scripts tests`; paths in the rules, docs, `CLAUDE.md`,
-      `tools/make_dummy.py` and the Copilot instructions follow
-- [x] `pyproject.toml` with the pytest settings (`testpaths`); suite passes
-      from the new folder; `CHANGELOG.md`
-
 ### Phase 48: `pp*` leftovers of a cancelled post job (branch `post-leftovers`)
 
 `simPlt2Bin` writes each binary PLT to a `pp*` temporary file in the case
@@ -189,6 +182,7 @@ As noted on 2026-11-26.
 | 12 | `check-remote` | `case check history --remote` and `case check out --remote` (a PLT column: ASCII here, binary here, or the verified copy on the remote; the rest "convert first"); `case check plt --remote` came with Phases 13 and 18 (`auto.md` §13.22) |
 | 50 | `shell-completion` | Outer-shell completion scripts ask `main.py --complete` instead of holding command lists |
 | 51 | `remove-config` | The unregistered `config template` command removed; `template` does the job |
+| 52 | `tests-folder` | `test_scripts/` is `tests/`; `pyproject.toml` names it; test helpers are imported without a package prefix because another `tests` package sits in site-packages |
 
 ---
 
