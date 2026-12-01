@@ -723,3 +723,59 @@ class _Logger:
 
     def success(self, msg):
         pass
+
+
+# ---------------------------------------------------------------------------
+# What the camera frames (docs/architecture/render_frame.md)
+# ---------------------------------------------------------------------------
+
+def test_frame_is_the_box_whatever_the_data_does():
+    from src.plt import render
+    box = {"xmin": -2, "xmax": 10, "ymin": -3, "ymax": 3, "zmin": -2, "zmax": 12}
+    early = (0.0, 1.0, -0.5, 0.5, 0.0, 12.0)      # a few tubes by the body
+    late = (0.0, 9.0, -3.0, 3.0, -1.0, 12.0)      # the whole wake
+    a, src_a = render.frame_bounds(box, early)
+    b, src_b = render.frame_bounds(box, late)
+    assert a == b == (-2.0, 10.0, -3.0, 3.0, -2.0, 12.0)
+    assert src_a == ["box"] * 3
+
+
+def test_frame_falls_back_to_the_data_for_an_end_left_null():
+    from src.plt import render
+    data = (0.0, 9.0, -3.0, 3.0, -1.0, 12.0)
+    b, src = render.frame_bounds({"zmin": -2}, data)
+    assert b == (0.0, 9.0, -3.0, 3.0, -2.0, 12.0)
+    assert src == ["data", "data", "mixed"]
+    b, src = render.frame_bounds(None, data)
+    assert b == data and src == ["data"] * 3
+    assert render.describe_frame(src) == "x y z from the data"
+    assert render.describe_frame(["box", "box", "data"]) == (
+        "x y from the domain box, z from the data")
+
+
+def test_a_sweep_in_one_box_keeps_one_scale(tmp_path):
+    """The same box, a small and a big surface: the sphere keeps its true size."""
+    pv = pytest.importorskip("pyvista")
+    import numpy as np
+    from PIL import Image
+    from src.plt import render
+    sizes = []
+    for r in (0.5, 3.0):
+        surf = pv.Sphere(radius=r, center=(r, 0, 5)).elevation()
+        cfg = render.deep_merge(render.DEFAULTS, {
+            "domain": {"xmin": -2, "xmax": 10, "ymin": -3, "ymax": 3,
+                       "zmin": -2, "zmax": 12},
+            "color": {"variable": "Elevation", "range": [0, 1],
+                      "show_scalar_bar": False},
+            "body": {"zone": None}, "axes": {"orientation_axes": False},
+            "image": {"resolution": [400, 300]},
+            "views": [{"name": "top", "direction": "+y", "up": [1, 0, 0]}],
+            "output": {"prefix": str(tmp_path / f"r{r}"), "save_vtp": False}})
+        try:
+            (png,) = render.render_surface(cfg, surf, lambda *a: None, lambda *a: None, {})
+        except Exception as e:  # no GL on this machine
+            pytest.skip(f"cannot render here: {e}")
+        pic = np.array(Image.open(png).convert("L"))
+        sizes.append(int((pic < 250).sum()))
+    # area goes as r^2 when the scale is held; refitted to each sphere it would be 1
+    assert sizes[1] / sizes[0] > 20
