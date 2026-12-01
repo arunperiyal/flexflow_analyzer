@@ -338,7 +338,8 @@ def _apply_threshold(mesh, th):
                                  hi if hi is not None else rng[1]), scalars=var)
 
 
-def _setup_camera(p, view, center, span):
+def _setup_camera(p, view, center, span, frame=None):
+    """`frame`: bounds to fit the camera to, or None to fit what is in the scene."""
     cam = p.camera
     if view.get("camera_file"):
         cp = load_camera(view["camera_file"])
@@ -361,23 +362,23 @@ def _setup_camera(p, view, center, span):
         cam.focal_point = tuple(view.get("focal", center))
         cam.up = tuple(view.get("up", [0, 0, 1]))
         if view.get("fit", True):
-            p.reset_camera()
+            p.reset_camera(bounds=frame)
     elif view.get("direction"):
         d = DIRS[view["direction"]]
         D = span * 2.2
         cam.focal_point = tuple(center)
         cam.position = tuple(center[i] + d[i] * D for i in range(3))
         cam.up = tuple(view.get("up", DEFAULT_UP[view["direction"]]))
-        p.reset_camera()
+        p.reset_camera(bounds=frame)
     else:
         cam.focal_point = tuple(center)
         cam.position = (center[0] + span, center[1] - span, center[2] + 0.7 * span)
         cam.up = (0, 0, 1)
-        p.reset_camera()
+        p.reset_camera(bounds=frame)
         cam.Azimuth(view.get("azimuth", 0))
         cam.Elevation(view.get("elevation", 0))
         cam.Roll(view.get("roll", 0))
-        p.reset_camera()
+        p.reset_camera(bounds=frame)
 
     if view.get("parallel"):
         p.enable_parallel_projection()
@@ -575,6 +576,38 @@ def _union_bounds(*meshes):
     return tuple(
         min(bx[i] for bx in boxes) if i % 2 == 0 else max(bx[i] for bx in boxes)
         for i in range(6))
+
+
+def frame_bounds(domain, data):
+    """The box the camera frames, and where each axis of it came from.
+
+    An end of the domain box wins where it is set; the data's own bounds
+    (xmin, xmax, ymin, ymax, zmin, zmax) fill the ends it leaves null. So a
+    sweep with a full box has one frame for every step. See
+    docs/architecture/render_frame.md.
+
+    Returns (bounds, sources): sources is "box", "data" or "mixed" per axis.
+    """
+    out, sources = [], []
+    for i, a in enumerate("xyz"):
+        ends = []
+        for j, side in enumerate(("min", "max")):
+            v = (domain or {}).get(a + side)
+            ends.append(float(v) if v is not None else data[2 * i + j])
+        set_n = sum((domain or {}).get(a + side) is not None for side in ("min", "max"))
+        sources.append("data" if set_n == 0 else "box" if set_n == 2 else "mixed")
+        lo, hi = min(ends), max(ends)
+        out += [lo, hi]
+    return tuple(out), sources
+
+
+def describe_frame(sources):
+    """'x y z from the domain box' / 'x from the box, y z from the data'."""
+    names = {"box": "the domain box", "data": "the data", "mixed": "the box and the data"}
+    groups = {}
+    for a, src in zip("xyz", sources):
+        groups.setdefault(src, []).append(a)
+    return ", ".join(f"{' '.join(g)} from {names[k]}" for k, g in groups.items())
 
 
 RELIEF = "relief"
@@ -997,7 +1030,13 @@ def render_surface(cfg, surf, log=print, warn=None, state=None):
     body = _load_body(cfg, log)
     # Frame both, or a body sticking out past the isosurface gets cut off -- and
     # the body is usually the longer of the two, being the whole span of it.
-    b = _union_bounds(surf, body)
+    b, frame_src = frame_bounds(cfg.get("domain"), _union_bounds(surf, body))
+    if state is not None and not state.get("frame_said"):
+        # Once per run: a sweep frames every step the same way.
+        log("frame: " + describe_frame(frame_src))
+        state["frame_said"] = True
+    # Only a box that sets some end overrides the camera's own fit to the scene.
+    frame = b if any(x != "data" for x in frame_src) else None
     center = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2]
     span = max(b[1] - b[0], b[3] - b[2], b[5] - b[4]) or 1.0
     res = list(cfg["image"].get("resolution", [1600, 1000]))
@@ -1037,7 +1076,7 @@ def render_surface(cfg, surf, log=print, warn=None, state=None):
         _add_lights(p, cfg, center, span, warn)
         _enable_ssao(p, cfg, warn)
         _add_annotations(p, cfg, text_color, warn)
-        _setup_camera(p, view, center, span)
+        _setup_camera(p, view, center, span, frame)
         return p
 
     try:

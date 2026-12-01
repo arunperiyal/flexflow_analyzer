@@ -53,8 +53,8 @@ body:                            # a surface zone drawn alongside, for context
   zone: null                     # e.g. cyl -- the body the wake comes off; null = none
                                  # Re-read every timestep, so a deforming body
                                  # follows the flow. Not cropped by domain:
-                                 # below, so the whole span stays in frame and
-                                 # keeps driving the camera fit.
+                                 # below, so the whole span stays in frame
+                                 # wherever the box leaves an end null.
   color: lightgray               # solid colour, used when `variable` is null
   variable: null                 # or colour the body by a scalar (e.g. Pressure).
                                  # `relief` is computed from the body's own
@@ -120,9 +120,13 @@ domain:                          # crop to a box before cutting; null = no limit
   xmin: null                     # The biggest lever on how long a sweep takes:
   xmax: null                     # a far field 30 diameters across contributes
   ymin: null                     # nothing to a wake picture but is cut, framed
-  ymax: null                     # and rendered all the same. Cropping also
-  zmin: null                     # frames the camera on what is left.
-  zmax: null
+  ymax: null                     # and rendered all the same.
+  zmin: null                     # The camera frames this box: an end that is
+  zmax: null                     # set is held for every step of a sweep, an end
+                                 # left null follows the data, so the frame moves
+                                 # with the surface. Set all six for a sweep
+                                 # whose frames must line up. The run says
+                                 # which it used ("frame: ...").
   relative_to: null              # a surface zone (e.g. cyl) the box follows:
                                  # the bounds of the `follow` axes become
                                  # offsets from the zone's centre, found anew
