@@ -337,3 +337,26 @@ def test_a_bin_landing_on_zero_is_one_reversal_not_two():
 
 def test_an_attached_ring_never_reverses():
     assert sep.sign_changes(np.array([1.0, 2.0, 3.0])) == 0
+
+
+# ---------------------------------------------------------------------------
+# Which tables a run reduces
+# ---------------------------------------------------------------------------
+
+def _tables(steps):
+    return [(s, f"elements_{s}.csv") for s in steps]
+
+
+def test_select_tables_range_and_freq():
+    tables = _tables(range(2600, 6000, 1))
+    got = sep.select_tables(tables, t1=5000, t2=5500, freq=5)
+    assert len(got) == 101 and got[0][0] == 5000 and got[-1][0] == 5500
+    assert len(sep.select_tables(tables, t1=5500.0, t2=5000.0)) == 501
+
+
+def test_select_tables_single_and_all():
+    tables = _tables([10, 20, 30])
+    assert sep.select_tables(tables, timestep=20) == [(20, "elements_20.csv")]
+    assert sep.select_tables(tables, t1=30) == [(30, "elements_30.csv")]
+    assert sep.select_tables(tables) == tables
+    assert sep.select_tables(tables, t1=100, t2=200) == []

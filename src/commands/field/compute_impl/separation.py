@@ -63,6 +63,26 @@ def find_tables(directory):
     return sorted(found)
 
 
+def select_tables(tables, timestep=None, t1=None, t2=None, freq=None):
+    """The (step, path) pairs a command asked for, by the rules of `resolve_steps`.
+
+    --timestep wins; then --t1/--t2 (either order) with --freq keeping multiples;
+    a lone --t1 or --t2 is that one step; with none given, every table.
+    """
+    if timestep is not None:
+        return [t for t in tables if t[0] == int(timestep)]
+    if t1 is not None and t2 is not None:
+        lo, hi = sorted((t1, t2))
+        chosen = [t for t in tables if lo <= t[0] <= hi]
+        if freq and freq > 0:
+            chosen = [t for t in chosen if t[0] % freq == 0]
+        return chosen
+    for one in (t1, t2):
+        if one is not None:
+            return [t for t in tables if t[0] == int(one)]
+    return list(tables)
+
+
 # What a table's own header says it was made with. Read back rather than
 # re-derived: these are the numbers that went into the rows below, and the .def
 # may have moved since.

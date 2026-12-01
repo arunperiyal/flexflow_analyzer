@@ -59,13 +59,13 @@ Found 2026-12-01 (`CH4SG3U1P1`): with `use t1:5000 t2:5500` it reduced all 461
 at `--freq 5`. `separation` reads tables, not PLTs, so it never calls
 `resolve_steps`, and the `Using t1/t2` lines it prints are not applied.
 
-- [ ] `separation` keeps only the tables chosen by `--timestep`, or `--t1`/`--t2`
+- [x] `separation` keeps only the tables chosen by `--timestep`, or `--t1`/`--t2`
       with `--freq`, by the same rules as `resolve_steps`; with none of them
       it reduces all. It says the count and range it used, and that the range
       holds no tables when it does not
-- [ ] Files of an earlier run in the output directory that this run does not
+- [x] Files of an earlier run in the output directory that this run does not
       write are named in a warning, not deleted
-- [ ] Test with a dummy case: range, `--freq`, `--timestep`, empty range;
+- [x] Test with a dummy case: range, `--freq`, `--timestep`, empty range;
       `CHANGELOG.md`
 
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)

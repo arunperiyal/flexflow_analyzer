@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 🐛 `field compute separation` follows the step range
+
+- It reduced every `wall_shear` table in the case, whatever `t1`, `t2` or
+  `freq` said (461 tables for a 5000-5500 window). It now keeps what
+  `--timestep`, `--t1`/`--t2` and `--freq` pick, as the other `field compute`
+  quantities do, says how many of how many it reduces, and refuses an empty
+  range. Tables of an earlier run left in the output directory are named in a
+  warning, not deleted.
+
 ### 🧹 The tests are in `tests/`
 
 - `test_scripts/` is now `tests/`; run `python3 -m pytest -q` (a
