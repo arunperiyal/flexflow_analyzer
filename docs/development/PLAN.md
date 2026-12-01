@@ -68,6 +68,26 @@ at `--freq 5`. `separation` reads tables, not PLTs, so it never calls
 - [x] Test with a dummy case: range, `--freq`, `--timestep`, empty range;
       `CHANGELOG.md`
 
+### Phase 54: `field render` frames a sweep on the domain box (branch `render-fixed-frame`)
+
+Found 2026-12-01 (`BR0SG0U1P0`, `field render iso`, view `top`): the images of one
+sweep are framed differently, zoomed in on the cylinder at step 250 and
+pulled back at step 4450, though `domain:` is the same for every step. The
+camera fits what is in the scene (`render.py:1000`, `_setup_camera` ->
+`reset_camera()`), the isosurface after the crop plus the body. `domain:`
+crops the mesh but is never part of the frame, and in this case only `zmin`
+is set.
+
+- [ ] Design note in `docs/architecture/`: the frame is the domain box where
+      its bounds are set, and the data only for an axis left `null`; how it
+      works with `follow`, `camera_file`, `fit: false` and `zoom`
+- [ ] `render.py`: `center` and `span` from the box, held for every step of a
+      sweep; a test with two dummy surfaces of different extent in the same
+      box giving the same camera
+- [ ] The run says what the frame came from (box, data, or mixed per axis)
+- [ ] Yml comments (`domain:`, `views:`), help text, a usage page in
+      `docs/usage/`, `CHANGELOG.md`
+
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
 `src/cli/completion.py` (1095 lines, used by the installer) holds three
