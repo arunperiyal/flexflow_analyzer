@@ -78,7 +78,7 @@ camera fits what is in the scene (`render.py:1000`, `_setup_camera` ->
 crops the mesh but is never part of the frame, and in this case only `zmin`
 is set.
 
-- [ ] Design note in `docs/architecture/`: the frame is the domain box where
+- [x] Design note in `docs/architecture/render_frame.md`: the frame is the domain box where
       its bounds are set, and the data only for an axis left `null`; how it
       works with `follow`, `camera_file`, `fit: false` and `zoom`
 - [ ] `render.py`: `center` and `span` from the box, held for every step of a
