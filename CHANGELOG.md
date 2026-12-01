@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 🐛 `field render` frames a sweep on the domain box
+
+- The camera was fitted to whatever was in the scene, so the frames of one
+  sweep changed with the isosurface (zoomed in at step 250, pulled back at
+  step 4450) though `domain:` was the same. It now frames the box wherever
+  an end (`xmin` .. `zmax`) is set and the data only for an end left null, so
+  a sweep with all six set has one frame throughout. With none set it is as
+  before. The run prints `frame: ...` once. See
+  `docs/architecture/render_frame.md`.
+
 ### 🐛 `field compute separation` follows the step range
 
 - It reduced every `wall_shear` table in the case, whatever `t1`, `t2` or

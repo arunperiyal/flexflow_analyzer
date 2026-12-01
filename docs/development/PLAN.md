@@ -81,12 +81,12 @@ is set.
 - [x] Design note in `docs/architecture/render_frame.md`: the frame is the domain box where
       its bounds are set, and the data only for an axis left `null`; how it
       works with `follow`, `camera_file`, `fit: false` and `zoom`
-- [ ] `render.py`: `center` and `span` from the box, held for every step of a
+- [x] `render.py`: `center` and `span` from the box, held for every step of a
       sweep; a test with two dummy surfaces of different extent in the same
       box giving the same camera
-- [ ] The run says what the frame came from (box, data, or mixed per axis)
-- [ ] Yml comments (`domain:`, `views:`), help text, a usage page in
-      `docs/usage/`, `CHANGELOG.md`
+- [x] The run says what the frame came from (box, data, or mixed per axis)
+- [x] Yml comments (`domain:`), help text, `CHANGELOG.md` (no render usage
+      page exists; the design note is the page)
 
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
