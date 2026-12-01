@@ -439,6 +439,18 @@ def _compute_separation(args, case_dir, logger):
     except sep.SeparationError as exc:
         logger.error(str(exc)); sys.exit(1)
 
+    available = len(tables)
+    tables = sep.select_tables(tables, getattr(args, "timestep", None),
+                               getattr(args, "t1", None), getattr(args, "t2", None),
+                               getattr(args, "freq", None))
+    if not tables:
+        logger.error(f"No wall_shear tables in the step range asked for "
+                     f"(t1 {getattr(args, 't1', None)}, t2 {getattr(args, 't2', None)}, "
+                     f"timestep {getattr(args, 'timestep', None)}, "
+                     f"freq {getattr(args, 'freq', None)}); {source_name}/ holds "
+                     f"{available} table(s).")
+        sys.exit(1)
+
     n_bins = getattr(args, "azimuthal", None) or 36
     n_sections = getattr(args, "sectional", None) or 48
     if n_bins < 2 or n_sections < 1:
@@ -453,7 +465,15 @@ def _compute_separation(args, case_dir, logger):
                      "bare name, not a file")
         sys.exit(1)
 
-    logger.info(f"reducing {len(tables)} table(s) from {source_name}/")
+    logger.info(f"reducing {len(tables)} of {available} table(s) from {source_name}/ "
+                f"(steps {tables[0][0]}..{tables[-1][0]})")
+    kept = {f"azimuthal_{step}.csv" for step, _ in tables}
+    stale = sorted(f.name for f in out_path.glob("azimuthal_*.csv")
+                   if f.name not in kept) if out_path.is_dir() else []
+    if stale:
+        logger.warning(f"{out_path.name}/ holds {len(stale)} azimuthal table(s) of an "
+                       f"earlier run that this one does not write ({stale[0]} ...); "
+                       "separation.csv will hold only this run's steps")
     written, answers, q_seen = [], [], set()
     sections = None
     bar_on = progress_enabled(args, len(tables)) and len(tables) > 1
