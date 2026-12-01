@@ -52,6 +52,22 @@ loop (`run sq watch [N]`), a search (`run sq find KEY`) and one job
       key, a job id that is not in the queue
 - [ ] Tests, help text, completion, `CHANGELOG.md`
 
+### Phase 53: `field compute separation` follows the step range (branch `separation-range`)
+
+Found 2026-12-01 (`CH4SG3U1P1`): with `use t1:5000 t2:5500` it reduced all 461
+`elements_*.csv` tables from step 2600 on. It should have reduced the 101 steps
+at `--freq 5`. `separation` reads tables, not PLTs, so it never calls
+`resolve_steps`, and the `Using t1/t2` lines it prints are not applied.
+
+- [ ] `separation` keeps only the tables chosen by `--timestep`, or `--t1`/`--t2`
+      with `--freq`, by the same rules as `resolve_steps`; with none of them
+      it reduces all. It says the count and range it used, and that the range
+      holds no tables when it does not
+- [ ] Files of an earlier run in the output directory that this run does not
+      write are named in a warning, not deleted
+- [ ] Test with a dummy case: range, `--freq`, `--timestep`, empty range;
+      `CHANGELOG.md`
+
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
 `src/cli/completion.py` (1095 lines, used by the installer) holds three
