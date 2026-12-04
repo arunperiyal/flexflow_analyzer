@@ -264,10 +264,11 @@ class HistoryTransferMixin:
                           DownloadColumn(), TransferSpeedColumn(), TimeRemainingColumn()) as progress:
                 task = progress.add_task("Transferring history...", total=total or None)
                 moved = 0
-                for rel, size in plan:
+                for i, (rel, size) in enumerate(plan, 1):
+                    progress.update(task, description=f"Transferring {rel} ({i}/{len(plan)})")
                     send(rel)
                     moved += size
-                    progress.update(task, completed=moved, description=f"Transferred {rel}")
+                    progress.update(task, completed=moved)
             for ext, (fresh, numbers) in keep_fresh.items():
                 self._settle_compiled(dst, ext, problem, fresh, numbers)
         except Exception as exc:

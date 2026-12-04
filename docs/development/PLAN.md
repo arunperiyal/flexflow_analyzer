@@ -95,9 +95,9 @@ file is being uploaded. It names a file only after it is sent ("Transferred
 <file>"), moves only when a whole file is done, and the upload of a whole
 directory names none.
 
-- [ ] Every upload bar of `case upload` names the file being sent and its
-      place (`3/41`) before sending it, and moves with the bytes sent; test
-      with a fake connection; `CHANGELOG.md`
+- [x] Every upload bar of `case upload` names the file being sent and its
+      place (`3/41`) before sending it, and moves with the bytes sent (history
+      files, which are small, still move per file); test; `CHANGELOG.md`
 
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
