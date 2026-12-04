@@ -88,6 +88,17 @@ is set.
 - [x] Yml comments (`domain:`), help text, `CHANGELOG.md` (no render usage
       page exists; the design note is the page)
 
+### Phase 55: the upload bar names the file being sent (branch `upload-current-file`)
+
+From the user (2026-12-04), on `case upload plt`: the bar should show which
+file is being uploaded. It names a file only after it is sent ("Transferred
+<file>"), moves only when a whole file is done, and the upload of a whole
+directory names none.
+
+- [ ] Every upload bar of `case upload` names the file being sent and its
+      place (`3/41`) before sending it, and moves with the bytes sent; test
+      with a fake connection; `CHANGELOG.md`
+
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
 `src/cli/completion.py` (1095 lines, used by the installer) holds three
