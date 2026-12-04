@@ -1439,9 +1439,21 @@ class CaseUploadCommand(HistoryTransferMixin):
 
         os.makedirs(local_case_path, exist_ok=True)
         self.console.print(f"[cyan]Downloading:[/cyan] {len(names)} file(s)")
+        with Progress(
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            DownloadColumn(),
+            TransferSpeedColumn(),
+            TimeRemainingColumn(),
+        ) as progress:
+            task = progress.add_task("Transferring files...", total=None)
+            done = 0
+            for i, name in enumerate(names, 1):
+                done = self._fetch_shown(
+                    ssh, progress, task, f"{remote_case_path}/{name}",
+                    os.path.join(local_case_path, name),
+                    f"Fetching {name} ({i}/{len(names)})", done)
         for name in names:
-            ssh.download_file(f"{remote_case_path}/{name}",
-                              os.path.join(local_case_path, name))
             self.console.print(f"    [dim]{name}[/dim]")
         self.console.print(
             f"[green]✓[/green] Downloaded {len(names)} file(s) to {local_case_path}"
@@ -2046,6 +2058,21 @@ class CaseUploadCommand(HistoryTransferMixin):
             return False
         return self._download_names(ssh, remote_dir, local_dir, kept, 'binary')
 
+    def _fetch_shown(self, ssh, progress, task, remote_file: str, local_file: str,
+                     label: str, done: int) -> int:
+        """Download one file under a progress bar: the bar says `label` before
+        the file comes and moves with the bytes received. Returns `done` plus
+        the bytes of this file."""
+        progress.update(task, completed=done, description=label)
+        got = [0]
+
+        def update(received, _total):
+            got[0] = received
+            progress.update(task, completed=done + received)
+
+        ssh.download_file(remote_file, local_file, callback=update)
+        return done + got[0]
+
     def _download_names(self, ssh, remote_dir: str, local_dir: str, names: List[str],
                         label: str) -> bool:
         """Download these files of remote_dir into local_dir, with one progress bar."""
@@ -2059,23 +2086,17 @@ class CaseUploadCommand(HistoryTransferMixin):
                 TimeRemainingColumn(),
             ) as progress:
                 task = progress.add_task(f"Transferring {label}...", total=None)
-                state = {"done": 0, "last": 0}
-
-                def update_progress(transferred, _file_total):
-                    if transferred < state["last"]:
-                        state["done"] += state["last"]
-                    state["last"] = transferred
-                    progress.update(task, completed=state["done"] + transferred)
-
+                done = 0
                 started = time.monotonic()
-                for name in names:
-                    ssh.download_file(f"{remote_dir}/{name}",
-                                      os.path.join(local_dir, name),
-                                      callback=update_progress)
+                for i, name in enumerate(names, 1):
+                    done = self._fetch_shown(
+                        ssh, progress, task, f"{remote_dir}/{name}",
+                        os.path.join(local_dir, name),
+                        f"Fetching {name} ({i}/{len(names)})", done)
             self.console.print(
                 f"[green]\u2713[/green] Downloaded {len(names)} file(s) to {local_dir}"
             )
-            self._report_rate(state["done"] + state["last"], time.monotonic() - started)
+            self._report_rate(done, time.monotonic() - started)
             return True
         except Exception as e:
             self.console.print(f"[red]Error:[/red] Failed to download {label}: {e}")
@@ -2282,9 +2303,12 @@ class CaseUploadCommand(HistoryTransferMixin):
 
                 state = {"done": 0, "last": 0}
 
+                def next_file(rel):
+                    state["done"] += state["last"]
+                    state["last"] = 0
+                    progress.update(task, description=f"Fetching {directory_name}/{rel}")
+
                 def update_progress(transferred, _file_total):
-                    if transferred < state["last"]:
-                        state["done"] += state["last"]
                     state["last"] = transferred
                     progress.update(task, completed=state["done"] + transferred)
 
@@ -2292,6 +2316,7 @@ class CaseUploadCommand(HistoryTransferMixin):
                     remote_dir,
                     local_dir,
                     callback=update_progress,
+                    on_file=next_file,
                 )
 
             self.console.print(
