@@ -247,6 +247,7 @@ class SSHClientWrapper:
         local_dir: str,
         patterns: Optional[List[str]] = None,
         callback: Optional[Callable] = None,
+        on_file: Optional[Callable] = None,
     ) -> int:
         """
         Recursively download directory from remote server.
@@ -257,6 +258,7 @@ class SSHClientWrapper:
             patterns: Optional list of filename patterns to include (e.g., ['*.csv', '*.txt']).
                      If None, downloads all files.
             callback: Optional callback(bytes_transferred, total_bytes) for progress
+            on_file: Optional on_file(path under remote_dir), called before each file
 
         Returns:
             Number of files downloaded
@@ -296,6 +298,8 @@ class SSHClientWrapper:
                         _recursive_download(remote_path, local_path)
                     else:
                         if _matches_pattern(item.filename, patterns):
+                            if on_file is not None:
+                                on_file(remote_path[len(remote_dir):].lstrip('/'))
                             try:
                                 self.download_file(remote_path, local_path, callback)
                                 files_downloaded += 1

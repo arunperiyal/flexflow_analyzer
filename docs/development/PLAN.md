@@ -104,7 +104,7 @@ directory names none.
 From the user (2026-12-04): the same as Phase 55 for `case download`. Its bars
 name only the set ("Transferring binary..."), and `--files` has no bar.
 
-- [ ] Every bar of `case download` names the file being fetched (with its
+- [x] Every bar of `case download` names the file being fetched (with its
       place, `3/41`, where the count is known beforehand); `--files` gets a
       bar; test; `CHANGELOG.md`
 

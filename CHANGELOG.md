@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 📥 The download bar names the file being fetched
+
+- `case download` says which file is coming (`Fetching <file> (3/41)`; a whole
+  directory names the file without a count), and `--files` has a bar now.
+- The byte count of a whole-directory download no longer drops a finished file
+  when the next one is as large or larger.
+
 ### 📤 The upload bar names the file being sent
 
 - `case upload` (`plt`, `rst`, `input`, whole directories, `--files`) now says
