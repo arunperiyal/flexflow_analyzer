@@ -499,6 +499,17 @@ class CaseUploadCommand(HistoryTransferMixin):
         self._sending = None        # (remote name, local case path) of the target in hand
         self._ledgers = {}          # {folder of cases: Ledger}
 
+    def _send_shown(self, ssh, progress, task, local_file: str, remote_file: str,
+                    label: str, done: int) -> int:
+        """_send under a progress bar: the bar says `label` before the file goes
+        and moves with the bytes sent. Returns `done` plus the file's size."""
+        size = os.path.getsize(local_file)
+        progress.update(task, completed=done, description=label)
+        self._send(ssh, local_file, remote_file,
+                   callback=lambda sent, _total: progress.update(task, completed=done + sent))
+        progress.update(task, completed=done + size)
+        return done + size
+
     def _send(self, ssh, local_file: str, remote_file: str, callback=None,
               snapshot: bool = False) -> None:
         """One file to the remote, the way `auto` sends it (core/transfer):
@@ -1485,11 +1496,10 @@ class CaseUploadCommand(HistoryTransferMixin):
         ) as progress:
             task = progress.add_task("Transferring files...", total=total_bytes or None)
             done = 0
-            for name in names:
-                local_file = os.path.join(local_case_path, name)
-                self._send(ssh, local_file, f"{remote_case_path}/{name}")
-                done += os.path.getsize(local_file)
-                progress.update(task, completed=done, description=f"Transferred {name}")
+            for i, name in enumerate(names, 1):
+                done = self._send_shown(
+                    ssh, progress, task, os.path.join(local_case_path, name),
+                    f"{remote_case_path}/{name}", f"Sending {name} ({i}/{len(names)})", done)
 
         self.console.print(
             f"[green]✓[/green] Uploaded {len(names)} file(s) to {remote_case_path}"
@@ -1586,24 +1596,19 @@ class CaseUploadCommand(HistoryTransferMixin):
                     total=total_bytes or None,
                 )
 
-                state = {"done": 0, "last": 0}
-
-                def update_progress(transferred, _file_total):
-                    if transferred < state["last"]:
-                        state["done"] += state["last"]
-                    state["last"] = transferred
-                    progress.update(task, completed=state["done"] + transferred)
-
-                files_count = 0
+                count = sum(len(files) for _, _, files in os.walk(local_dir))
+                files_count = done = 0
                 for root, subdirs, files in os.walk(local_dir):
                     sub = os.path.relpath(root, local_dir).replace(os.sep, '/')
                     there = remote_dir if sub == '.' else f"{remote_dir}/{sub}"
                     for name in subdirs:
                         ssh.make_remote_dir(f"{there}/{name}")
                     for name in sorted(files):
-                        self._send(ssh, os.path.join(root, name), f"{there}/{name}",
-                                   callback=update_progress)
                         files_count += 1
+                        shown = name if sub == '.' else f"{sub}/{name}"
+                        done = self._send_shown(
+                            ssh, progress, task, os.path.join(root, name), f"{there}/{name}",
+                            f"Sending {shown} ({files_count}/{count})", done)
 
                 progress.update(task, completed=total_bytes)
 
@@ -1714,11 +1719,10 @@ class CaseUploadCommand(HistoryTransferMixin):
                 task = progress.add_task(f"Transferring {label}...", total=total_bytes or None)
                 done = 0
                 started = time.monotonic()
-                for name in names:
-                    local_file = os.path.join(local_dir, name)
-                    self._send(ssh, local_file, f"{remote_dir}/{name}")
-                    done += os.path.getsize(local_file)
-                    progress.update(task, completed=done, description=f"Transferred {name}")
+                for i, name in enumerate(names, 1):
+                    done = self._send_shown(
+                        ssh, progress, task, os.path.join(local_dir, name),
+                        f"{remote_dir}/{name}", f"Sending {name} ({i}/{len(names)})", done)
             self.console.print(
                 f"[green]\u2713[/green] Uploaded {len(names)} file(s) to {remote_dir}"
             )

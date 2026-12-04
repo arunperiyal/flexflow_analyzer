@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 📤 The upload bar names the file being sent
+
+- `case upload` (`plt`, `rst`, `input`, whole directories, `--files`) now says
+  `Sending <file> (3/41)` while the file goes, where it named it only once it
+  was sent, and the bar moves with the bytes of each file. History uploads
+  name the file and place too.
+
 ### 🐛 `field render` frames a sweep on the domain box
 
 - The camera was fitted to whatever was in the scene, so the frames of one
