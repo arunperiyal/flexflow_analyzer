@@ -99,6 +99,15 @@ directory names none.
       place (`3/41`) before sending it, and moves with the bytes sent (history
       files, which are small, still move per file); test; `CHANGELOG.md`
 
+### Phase 56: the download bar names the file being fetched (branch `download-current-file`)
+
+From the user (2026-12-04): the same as Phase 55 for `case download`. Its bars
+name only the set ("Transferring binary..."), and `--files` has no bar.
+
+- [ ] Every bar of `case download` names the file being fetched (with its
+      place, `3/41`, where the count is known beforehand); `--files` gets a
+      bar; test; `CHANGELOG.md`
+
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
 `src/cli/completion.py` (1095 lines, used by the installer) holds three
