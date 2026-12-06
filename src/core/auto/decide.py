@@ -36,6 +36,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from .observe import CaseSnapshot, _parse_time
+from .stale import remote_times, run_boundary, stale_steps
 from .stretches import gaps as stretch_gaps, stretches
 
 RUNNING = ('RUNNING', 'COMPLETING', 'CONFIGURING')
@@ -418,20 +419,29 @@ def _restart_view(w):
         when = snap.cloud_mtime.get(rel)
         return bool(when and when >= snap.main_start and t <= snap.live[1]
                     and not (t in snap.binary_time and snap.binary_time[t] < snap.main_start))
-    stale_plt = (lambda t: restarted and t > T and not fresh_plt(t))
-    stale_rst = (lambda t: T is not None and not pending and bool(snap.live)
-                 and t > max(T, snap.live[1]))
+    # The run's own start (step and time) says which files are an earlier run's even when the
+    # live history is gone (docs/architecture/stale_run.md); a queued restart has no start yet.
+    boundary = None if pending else run_boundary(snap.restart_flag, snap.restart_tsid, snap.main_start)
+    plt_path = re.compile(rf'^binary/{re.escape(p)}\.(\d+)\.plt$')
+    earlier_plt = set(stale_steps(remote_times(snap.cloud_mtime, plt_path), boundary))
+    earlier_here = set(stale_steps(snap.binary_time, boundary))
+    earlier_rst = set(stale_steps(snap.rst_time, boundary))
+    stale_plt = (lambda t: (restarted and t > T and not fresh_plt(t))
+                 or (t in earlier_plt and not sent_new(f"binary/{p}.{t}.plt")))
+    stale_rst = (lambda t: (T is not None and not pending and bool(snap.live)
+                            and t > max(T, snap.live[1])) or t in earlier_rst)
     on_cloud = (lambda t: cloud is not None and cloud.get(f"binary/{p}.{t}.plt", 0) > 0
                 and not stale_plt(t))
-    local_ok = (lambda t: t in snap.binary and snap.binary[t].ok
+    local_ok = (lambda t: t in snap.binary and snap.binary[t].ok and t not in earlier_here
                 and (not stale_plt(t) or snap.binary_time.get(t, 0) >= snap.main_start))
-    if restarted and cloud is not None:
+    if (restarted or boundary is not None) and cloud is not None:
         old_plt = sorted(int(m.group(1)) for k in cloud
                          for m in [re.match(rf'binary/{re.escape(p)}\.(\d+)\.plt$', k)]
                          if m and stale_plt(int(m.group(1))))
         old_rst = sorted(t for t in snap.rst if stale_rst(t))
         old_local = sorted(t for t in snap.binary
-                           if stale_plt(t) and snap.binary_time.get(t, 0) < snap.main_start)
+                           if (stale_plt(t) and snap.binary_time.get(t, 0) < snap.main_start)
+                           or t in earlier_here)
         plan.ctx.update(stale_plt=old_plt, stale_rst=old_rst, stale_local_plt=old_local)
         if old_plt or old_rst:
             what = []
@@ -439,9 +449,11 @@ def _restart_view(w):
                 what.append(f"PLTs on {conf.remote} for {steps_text(old_plt, f)} (from before the "
                             f"restart, so they are posted again from the new run and replaced)")
             if old_rst:
-                what.append(f"restart sets {steps_text(old_rst)} here (above the solver; not "
+                what.append(f"restart sets {steps_text(old_rst)} here (of the earlier run; not "
                             f"counted as the newest, not sent, not deleted)")
-            plan.add('flag', f"Restarted from {T}: the earlier run's files above it are still "
+            began = (f"Restarted from {T}" if restarted
+                     else f"The run began at step {boundary.step}")
+            plan.add('flag', f"{began}: the earlier run's files above it are still "
                              f"around: " + '; '.join(what) + ".")
     w.provisional = provisional
     w.T = T

@@ -127,8 +127,9 @@ was written before T belongs to an earlier run.
       run started) for local `rst`, `plt`, `out` and for the cloud listing;
       test
       (`src/core/auto/stale.py`; `auto show` does not use it yet)
-- [ ] `auto show` uses it: stale files are not newest and not present, and
-      are listed with a delete action
+- [x] `auto show` uses it: stale files are not newest and not present, and
+      are listed (the delete action is the next task: `auto` has no command
+      that deletes a restart set by step)
 - [ ] `run main` checks `restartTsId` against the newest set of the current
       run; lists what lies above it; asks before deleting (`--dry-run`,
       `--yes`)

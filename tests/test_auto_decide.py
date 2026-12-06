@@ -817,3 +817,39 @@ def test_nothing_is_a_candidate_when_the_queue_or_the_remote_is_unknown():
 def test_a_running_post_job_blocks_every_candidate():
     plan = decide(deletable(jobs=[job('postcase', 'RUNNING')]), CONF, True, True)
     assert 'delete' not in plan.ctx
+
+
+def reset_snap(**kw):
+    """A run to step 600 was reset to the start (restartFlag off); the new job began at
+    START, reached 350 and ended. Sets 500, 550 and PLTs 350-600 are the first run's:
+    written before START. The live history is archived, so the solver's step is unknown."""
+    old, new = START - 5000, START + 500
+    base = dict(restart_flag=False, restart_tsid=None, live=None, archive_range=(1, 350),
+                main_start=START, jobs=[],
+                out={t: [] for t in (300, 350)}, settled=[300, 350],
+                rst={300: 4, 350: 4, 500: 4, 550: 4},
+                rst_time={300: new, 350: new, 500: old, 550: old},
+                rst_files={t: {f"RUN_1/riser.{t}_{k}.rst": 100 for k in range(4)}
+                           for t in (300, 350, 500, 550)},
+                cloud=cloud_with(*range(50, 601, 50)),
+                cloud_mtime={f"binary/riser.{t}.plt": (new if t <= 300 else old)
+                             for t in range(50, 601, 50)})
+    base.update(kw)
+    return snap(**base)
+
+
+def test_after_the_job_ends_old_sets_do_not_count_as_newest():
+    plan = decide(reset_snap(), CONF, True, True)
+    assert plan.ctx['stale_rst'] == [500, 550]
+    assert plan.ctx['rst_newest_kept'] == [300, 350]
+
+
+def test_cloud_plts_written_before_a_reset_are_posted_again():
+    plan = decide(reset_snap(), CONF, True, True)
+    assert plan.ctx['stale_plt'] == [350, 400, 450, 500, 550, 600]
+    assert any('The run began at step 0' in t for t in kinds(plan, 'flag'))
+
+
+def test_a_restart_without_a_step_is_not_judged():
+    plan = decide(reset_snap(restart_flag=True), CONF, True, True)
+    assert not plan.ctx.get('stale_rst') and not plan.ctx.get('stale_plt')

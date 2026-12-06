@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 🧹 `auto show` tells the files of an earlier run from the current one
+
+- A restart set or a PLT (here or on the remote) above the step the run
+  started from, written before the run began, is the earlier run's. It is not
+  counted as the newest set, not trusted as a PLT, and `auto` lists it as an
+  old run. This holds after the job ends, when the live history is gone, and
+  after a restart from step 0, which had no restart step to compare with.
+
 ### 📥 The download bar names the file being fetched
 
 - `case download` says which file is coming (`Fetching <file> (3/41)`; a whole

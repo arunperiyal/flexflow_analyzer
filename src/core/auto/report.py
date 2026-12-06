@@ -337,8 +337,8 @@ def _rst(v):
         if snap.restart_tsid is not None:
             s.row('Restart', f"restartTsId {snap.restart_tsid} (kept)")
         if old:
-            s.row('Old run', f"{steps_text(sorted(old))}: above the solver's step, written "
-                                 f"before the restart; not counted, sent or deleted")
+            s.row('Old run', f"{steps_text(sorted(old))}: above the run's start step, written "
+                                 f"before the run began; not counted, sent or deleted")
         if queued:
             s.row('Old run', f"{steps_text(sorted(queued))}: above the queued restart point "
                              f"{snap.restart_tsid}, which the queued job computes again; not "
