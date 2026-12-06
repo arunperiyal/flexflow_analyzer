@@ -52,7 +52,7 @@ def test_every_case_gets_what_the_readme_says(dummy):
         '50–1000 every 50 (20 steps).',
         'No post job needed: all 20 output steps have a PLT (20 on local). Matched by file name '
         'and size; the md5 is checked before anything is deleted.']
-    assert [i.kind for i in got['case4'].items] == ['wait']
+    assert [i.kind for i in got['case4'].items] == ['wait', 'note']   # and the restart to queue after the post job
     assert got['case6'].post is None and needs(got['case6'])[0].startswith('Post job')
     assert 'archive/ is pruned or missing' in needs(got['case8'])[0]
     assert needs(got['case11'])[0].startswith('Step 450 has no PLT and no .out anywhere')

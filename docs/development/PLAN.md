@@ -134,7 +134,7 @@ was written before T belongs to an earlier run.
       run; lists what lies above it; asks before deleting (`--dry-run`;
       `--delete-above` instead of `--yes`, which only skips the restart
       question and must not delete data)
-- [ ] `auto show` names the step to restart from ("set restartTsId 6350"),
+- [x] `auto show` names the step to restart from ("set restartTsId 6350"),
       also while a post job runs
 - [ ] A one-time declaration (`--since`) for a reset nobody recorded
 - [ ] Tests with a dummy case run to 10950 and restarted from 1; docs;

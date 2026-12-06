@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 🔁 `auto show` names the step to restart from, also while a post job runs
+
+- A stopped run is offered `run main restart --case C --time N`, N being the
+  newest complete restart set of the run itself. This also appears while a
+  post job is running, with a note to submit the restart after that job ends
+  (the main job archives the run directory's output first). When
+  `restartTsId` in `simflow.config` is a different step, the line says what it
+  is now.
+
 ### 🛑 `run main` lists the restart sets above its start step
 
 - Before it submits, `run main` finds the restart sets above the step the run

@@ -927,8 +927,8 @@ def _stopped_short(w):
     """A run that stopped before its last step, with nothing queued."""
     snap, conf, plan = w.snap, w.conf, w.plan
     state, reached, last_main, stale_rst = w.state, w.reached, w.last_main, w.stale_rst
-    if state == 'stopped' and reached and snap.max_steps and reached < snap.max_steps \
-            and not (last_main and last_main.state == 'FAILED'):
+    if state in ('stopped', 'post running') and reached and snap.max_steps \
+            and reached < snap.max_steps and not (last_main and last_main.state == 'FAILED'):
         sets = sorted(t for t, n in snap.rst.items() if snap.nsg and n == snap.nsg
                       and t <= reached and not stale_rst(t))
         plan.ctx['restart_from'] = sets[-1] if sets else None
@@ -940,8 +940,14 @@ def _stopped_short(w):
                if sets else " (no complete restart set found)")
         how = (f"main job {last_main.jobid} ended {last_main.state}" if last_main
                else "no main job in the job history")
-        plan.add('needs', f"Stopped at step {reached} of {snap.max_steps} with nothing queued "
-                          f"({how}). Queue a restart with `{ask}`?{why}")
+        config = (f" restartTsId is {snap.restart_tsid} now; the command sets it."
+                  if sets and snap.restart_tsid is not None and snap.restart_tsid != sets[-1] else '')
+        later = (f" A post job is running: submit it after that job ends, since the main job "
+                 f"archives the run directory's output first." if state == 'post running' else '')
+        # while a post job runs the run is being worked on: say what to do next, do not ask
+        plan.add('note' if later else 'needs',
+                 f"Stopped at step {reached} of {snap.max_steps} with nothing queued "
+                 f"({how}). Queue a restart with `{ask}`?{why}{config}{later}")
 
 
 def _steady(w):

@@ -853,3 +853,30 @@ def test_cloud_plts_written_before_a_reset_are_posted_again():
 def test_a_restart_without_a_step_is_not_judged():
     plan = decide(reset_snap(restart_flag=True), CONF, True, True)
     assert not plan.ctx.get('stale_rst') and not plan.ctx.get('stale_plt')
+
+
+def stopped_with_sets(**kw):
+    """Stopped at 600 after a restart from 300 (config still says 300); the run's own sets are
+    350 and 400, and the earlier run's 500, 550 (written before the run began) are not its."""
+    old, new = START - 5000, START + 500
+    base = dict(restart_flag=True, restart_tsid=300, live=None, archive_range=(301, 600),
+                main_start=START, ended=[job('maincase', 'TIMEOUT')],
+                rst={300: 4, 350: 4, 400: 4, 500: 4, 550: 4},
+                rst_time={300: new, 350: new, 400: new, 500: old, 550: old},
+                cloud=cloud_with(*range(50, 601, 50)))
+    base.update(kw)
+    return snap(**base)
+
+
+def test_the_restart_step_is_named_with_the_config_value():
+    text = kinds(decide(stopped_with_sets(), CONF, True, True), 'needs')[-1]
+    assert '--time 400' in text and 'restartTsId is 300 now' in text
+
+
+def test_the_restart_step_is_named_while_a_post_job_runs():
+    s = stopped_with_sets(jobs=[job('postcase', 'RUNNING')])
+    plan = decide(s, CONF, True, True)
+    assert plan.state == 'post running'
+    text = kinds(plan, 'note')[-1]
+    assert '--time 400' in text and 'submit it after that job ends' in text
+    assert not any('Stopped at step' in t for t in kinds(plan, 'needs'))
