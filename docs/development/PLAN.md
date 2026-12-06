@@ -137,8 +137,9 @@ was written before T belongs to an earlier run.
 - [x] `auto show` names the step to restart from ("set restartTsId 6350"),
       also while a post job runs
 - [x] A one-time declaration (`case status update --since`) for a reset nobody recorded
-- [ ] Tests with a dummy case run to 10950 and restarted from 1; docs;
-      `CHANGELOG.md`
+- [x] Tests with a dummy case run to 10950 and restarted from 1; docs;
+      `CHANGELOG.md` (`tests/test_auto_stale_scenario.py`,
+      `docs/architecture/stale_run.md`)
 
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
