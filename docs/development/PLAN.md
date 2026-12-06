@@ -152,6 +152,30 @@ plan.
       steps after them still get a post job (today the first one holds the
       whole plan back). Needs a decision on the holes rule first.
 
+### Phase 60: a sweep says why an isosurface came out empty (branch `empty-iso`)
+
+From the user (2026-12-07, `BR0SG0U1P0`): `field render iso` over 6500-7000
+every 5 ends every step with `cached · empty iso · 2 images`, with
+`lambda2 = -1`. The line says only that the surface has no points; the reason
+is in the step's own messages (the data range of the contour variable, the
+isosurface at the value) which a sweep keeps out of sight. Likely reasons, to
+be told apart on the user's data: the value lies outside the variable's range
+(lambda2 is quadratic in the velocity gradient, so -1 can be beyond it, or
+the other side of it); the domain box or the zone holds none of the field;
+the cached `lambda2` was made from other data.
+
+- [ ] Find the reason on the user's case: one step with its messages
+      (`field render iso ... --t1 6500 --t2 6500`, the contour range line and
+      the isosurface line); write down what it was
+- [ ] The step line says why an iso or slice is empty: the value against the
+      range of the variable (`empty iso: lambda2 -1 is outside [-0.4, 7.2]`),
+      or the share of the points inside the domain; test with a dummy mesh
+- [ ] When the value is outside the range, the first step warns once and
+      names a value to try (a few percent of the minimum, as the help says);
+      test
+- [ ] The fix of the cause found in the first task (left open until then);
+      `CHANGELOG.md`
+
 ## Backlog
 
 Not split into tasks yet. Each needs a decision before it becomes a phase.
