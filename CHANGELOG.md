@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### 🛑 `run main` lists the restart sets above its start step
+
+- Before it submits, `run main` finds the restart sets above the step the run
+  starts from (`reset` is step 0, `restart --time N` is N, a plain submit
+  follows `simflow.config`). The run computes those steps again, and until it
+  does they look like the newest sets. It lists them with their size and asks
+  whether to delete them (`y`, `N` keeps, `a` aborts). `--delete-above` answers
+  yes; `--dry-run` only lists. Nothing is deleted while a main job of the case
+  is queued or running.
+- A restart from a step below the newest complete set says so and names the
+  command to continue from that set.
+
 ### 🧹 `auto show` tells the files of an earlier run from the current one
 
 - A restart set or a PLT (here or on the remote) above the step the run

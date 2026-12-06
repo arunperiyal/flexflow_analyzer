@@ -8,6 +8,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich import box
 
+from .above import check_above
 from ..shared_helpers import (
     apply_partition_header,
     execute_on_all_cases,
@@ -173,6 +174,11 @@ def _execute_main_on_case(case_dir: Path, args):
     # Handle --dry-run flag
     if hasattr(args, 'dry_run') and args.dry_run:
         show_dry_run(script_path, case_dir, args, console)
+        check_above(case_dir, args, console, dry=True)
+        return
+
+    # the restart sets above the start step belong to an earlier run: list, ask, delete
+    if not check_above(case_dir, args, console):
         return
 
     # run main reset: comment out restart keys then submit fresh
@@ -1116,6 +1122,7 @@ This runs the primary FlexFlow simulation (mpiSimflow).
     {Colors.YELLOW}--account NAME{Colors.RESET}         Set SLURM account (passed to sbatch)
     {Colors.YELLOW}--qos NAME{Colors.RESET}             Set SLURM QOS (passed to sbatch)
     {Colors.YELLOW}--wall-time HH:MM:SS{Colors.RESET}  Override wall time for this submission only
+    {Colors.YELLOW}--delete-above{Colors.RESET}        Delete the restart sets above the start step without asking
     {Colors.YELLOW}--dry-run{Colors.RESET}             Show what would be submitted
     {Colors.YELLOW}--show{Colors.RESET}                Display the script content
     {Colors.YELLOW}-h, --help{Colors.RESET}            Show this help message
