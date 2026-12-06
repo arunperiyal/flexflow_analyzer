@@ -20,6 +20,23 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
+### Phase 59: `--last N` for `case upload` and `case download` (branch `transfer-last`)
+
+From the user (2026-12-06): `data` and `plot` take `--last N` and `use last:N`;
+the transfers should too, for the files that are per step: `plt` and `rst`
+(the modes that already take `--t1`, `--t2`, `--time` and `--freq`). There is
+no `out` mode in either command and none is wanted. `--last N` is the newest
+N steps, as in `data`, read from the side being sent (upload) or fetched
+(download, the remote listing).
+
+- [ ] `--last N` for `plt` and `rst`: a typed `--last` displaces `--t1`,
+      `--t2` and `--time` (typing it with one of them is refused, naming
+      both); a `use last:` value is ignored when `--t1` or `--t2` is typed;
+      tests
+- [ ] The list before the transfer shows the window used, each value tagged
+      typed or from `use`; tests
+- [ ] Help text, completion tests, `CHANGELOG.md`
+
 ### Phase 9: files for FlowReel (branch `flowreel-export`)
 
 Design: `docs/architecture/flowreel.md`. Check the key names against FlowReel's
