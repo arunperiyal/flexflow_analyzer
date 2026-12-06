@@ -123,9 +123,10 @@ was written before T belongs to an earlier run.
 - [x] Find where `auto` gets the run's start time and how it decides "above
       the solver's step"; write down what it uses today
       (`docs/architecture/stale_run.md`)
-- [ ] A stale classifier (steps above the restart step, written before the
+- [x] A stale classifier (steps above the restart step, written before the
       run started) for local `rst`, `plt`, `out` and for the cloud listing;
       test
+      (`src/core/auto/stale.py`; `auto show` does not use it yet)
 - [ ] `auto show` uses it: stale files are not newest and not present, and
       are listed with a delete action
 - [ ] `run main` checks `restartTsId` against the newest set of the current

@@ -81,6 +81,7 @@ class CaseSnapshot:
     settled: List[int] = field(default_factory=list)
     unsettled: Dict[int, str] = field(default_factory=dict)
     rst: Dict[int, int] = field(default_factory=dict)         # step -> parts
+    rst_time: Dict[int, float] = field(default_factory=dict)  # step -> mtime of its oldest part
     binary: Dict[int, PltCheck] = field(default_factory=dict)
     ascii: Set[int] = field(default_factory=set)
     run_size: int = 0
@@ -336,6 +337,8 @@ def observe_case(case_dir, jobs: List[slurm.Job], ended: List[slurm.Job],
             if m:
                 step = int(m.group(1))
                 snap.rst[step] = snap.rst.get(step, 0) + 1
+                when = _mtime(f) or 0.0
+                snap.rst_time[step] = min(when, snap.rst_time.get(step, when))
                 snap.rst_files.setdefault(step, {})[f"{snap.run_rel}/{f.name}"] = size
                 continue
             m = plt_pat.match(f.name)
