@@ -120,8 +120,9 @@ from a step other than the newest set has no failsafe either.
 Idea: after a restart from step S at time T, a file for a step above S that
 was written before T belongs to an earlier run.
 
-- [ ] Find where `auto` gets the run's start time and how it decides "above
+- [x] Find where `auto` gets the run's start time and how it decides "above
       the solver's step"; write down what it uses today
+      (`docs/architecture/stale_run.md`)
 - [ ] A stale classifier (steps above the restart step, written before the
       run started) for local `rst`, `plt`, `out` and for the cloud listing;
       test

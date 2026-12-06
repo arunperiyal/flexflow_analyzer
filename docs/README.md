@@ -35,6 +35,7 @@ stay as they are.
 | [architecture/auto_flow.html](architecture/auto_flow.html) | | Flowchart of the `auto` workflow (open in a browser) |
 | [architecture/webapp.md](architecture/webapp.md) | `webapp` | The web UI: layout, node picker, HTTP API |
 | [architecture/render_frame.md](architecture/render_frame.md) | | What a `field render` image is framed on |
+| [architecture/stale_run.md](architecture/stale_run.md) | | How `auto` tells files of an earlier run from the current one, and where it fails |
 | [architecture/flowreel.md](architecture/flowreel.md) | | Files FlowReel expects from FlexFlow (not built yet) |
 
 ## Development
