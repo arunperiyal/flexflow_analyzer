@@ -36,7 +36,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from .observe import CaseSnapshot, _parse_time
-from .stale import remote_times, run_boundary, stale_steps
+from .stale import declared_boundary, remote_times, run_boundary, stale_steps
 from .stretches import gaps as stretch_gaps, stretches
 
 RUNNING = ('RUNNING', 'COMPLETING', 'CONFIGURING')
@@ -422,10 +422,12 @@ def _restart_view(w):
     # The run's own start (step and time) says which files are an earlier run's even when the
     # live history is gone (docs/architecture/stale_run.md); a queued restart has no start yet.
     boundary = None if pending else run_boundary(snap.restart_flag, snap.restart_tsid, snap.main_start)
+    declared = declared_boundary(snap.since)
+    marks = (boundary, declared)
     plt_path = re.compile(rf'^binary/{re.escape(p)}\.(\d+)\.plt$')
-    earlier_plt = set(stale_steps(remote_times(snap.cloud_mtime, plt_path), boundary))
-    earlier_here = set(stale_steps(snap.binary_time, boundary))
-    earlier_rst = set(stale_steps(snap.rst_time, boundary))
+    earlier_plt = set(stale_steps(remote_times(snap.cloud_mtime, plt_path), *marks))
+    earlier_here = set(stale_steps(snap.binary_time, *marks))
+    earlier_rst = set(stale_steps(snap.rst_time, *marks))
     stale_plt = (lambda t: (restarted and t > T and not fresh_plt(t))
                  or (t in earlier_plt and not sent_new(f"binary/{p}.{t}.plt")))
     stale_rst = (lambda t: (T is not None and not pending and bool(snap.live)
@@ -434,7 +436,7 @@ def _restart_view(w):
                 and not stale_plt(t))
     local_ok = (lambda t: t in snap.binary and snap.binary[t].ok and t not in earlier_here
                 and (not stale_plt(t) or snap.binary_time.get(t, 0) >= snap.main_start))
-    if (restarted or boundary is not None) and cloud is not None:
+    if (restarted or boundary is not None or declared is not None) and cloud is not None:
         old_plt = sorted(int(m.group(1)) for k in cloud
                          for m in [re.match(rf'binary/{re.escape(p)}\.(\d+)\.plt$', k)]
                          if m and stale_plt(int(m.group(1))))
@@ -452,7 +454,11 @@ def _restart_view(w):
                 what.append(f"restart sets {steps_text(old_rst)} here (of the earlier run; not "
                             f"counted as the newest, not sent, not deleted)")
             began = (f"Restarted from {T}" if restarted
-                     else f"The run began at step {boundary.step}")
+                     else f"The run began at step {boundary.step}" if boundary
+                     else "A reset to step 0 was declared")
+            if declared is not None:
+                began += (f" (declared: the case was computed again from step 0 at "
+                          f"{datetime.fromtimestamp(declared.time):%Y-%m-%d %H:%M})")
             plan.add('flag', f"{began}: the earlier run's files above it are still "
                              f"around: " + '; '.join(what) + ".")
     w.provisional = provisional

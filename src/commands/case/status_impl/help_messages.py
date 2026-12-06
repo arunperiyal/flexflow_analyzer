@@ -17,7 +17,7 @@ saved, so they cannot go stale).
 
 {Colors.BOLD}USAGE:{Colors.RESET}
     case status [--case {Colors.YELLOW}NAME{Colors.RESET}] [--no-create]
-    case status update [--case {Colors.YELLOW}NAME{Colors.RESET}] [-m {Colors.YELLOW}TEXT{Colors.RESET}] [--state {Colors.YELLOW}STATE{Colors.RESET}]
+    case status update [--case {Colors.YELLOW}NAME{Colors.RESET}] [-m {Colors.YELLOW}TEXT{Colors.RESET}] [--state {Colors.YELLOW}STATE{Colors.RESET}] [--since {Colors.YELLOW}TIME{Colors.RESET}]
     case status --case '*'
 
 {Colors.BOLD}SHOW:{Colors.RESET}
@@ -29,6 +29,9 @@ saved, so they cannot go stale).
     {Colors.YELLOW}-m TEXT{Colors.RESET}        Add a timestamped line to the ## Log section
     {Colors.YELLOW}--state STATE{Colors.RESET}  new | meshing | running | stopped | done | failed | archived
                    (the change is logged too)
+    {Colors.YELLOW}--since TIME{Colors.RESET}   When the case was computed again from step 0, e.g. '2026-12-02 09:30'.
+                   Files written before it are an earlier run's: `auto show` does not count
+                   them as present or newest (it is kept as run_since: in the header)
     A case directory named 'update' is ./update.
 
 {Colors.BOLD}THE FILE:{Colors.RESET}

@@ -2,7 +2,8 @@
 
 import re
 
-from src.core.auto.stale import Boundary, remote_times, run_boundary, stale_steps
+from src.core.auto.stale import (Boundary, declared_boundary, remote_times, run_boundary,
+                                 stale_steps)
 
 
 def test_a_restart_has_its_step_and_the_job_start():
@@ -22,9 +23,17 @@ def test_no_job_start_means_no_boundary():
     assert run_boundary(True, 5250, None) is None
 
 
-def test_a_declared_time_wins_over_the_job_start():
-    assert run_boundary(False, None, 1000.0, since=400.0) == Boundary(0, 400.0)
-    assert run_boundary(False, None, None, since=400.0) == Boundary(0, 400.0)
+def test_a_declared_reset_is_a_second_boundary():
+    # a reset to 0 at time 400 nobody recorded; the run now restarted from 5250 at 1000
+    times = {100: 300.0, 5000: 500.0, 5300: 600.0, 6000: 1500.0}
+    declared = declared_boundary(400.0)
+    assert declared == Boundary(0, 400.0)
+    assert stale_steps(times, run_boundary(True, 5250, 1000.0)) == [5300]
+    assert stale_steps(times, run_boundary(True, 5250, 1000.0), declared) == [100, 5300]
+
+
+def test_no_declaration_is_no_boundary():
+    assert declared_boundary(None) is None
 
 
 def test_old_run_above_the_start_step_is_stale():

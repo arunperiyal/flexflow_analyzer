@@ -148,6 +148,49 @@ def set_state(case_dir, state: str, when: Optional[float] = None) -> Optional[st
     return old
 
 
+def set_header(case_dir, key: str, value: str):
+    """Set one `key: value` line of the header (added if absent)."""
+    ensure(case_dir)
+    path = path_for(case_dir)
+    text = path.read_text(errors='replace')
+    m = _FRONT.match(text)
+    if m:
+        head = m.group(1)
+        if re.search(rf'^{re.escape(key)}:', head, re.MULTILINE):
+            head = re.sub(rf'^{re.escape(key)}:.*$', f'{key}: {value}', head, count=1,
+                          flags=re.MULTILINE)
+        else:
+            head = head + f'\n{key}: {value}'
+        text = f"---\n{head}\n---\n" + text[m.end():]
+    else:
+        text = f"---\n{key}: {value}\n---\n" + text
+    _write(path, text)
+
+
+_TIME_FORMATS = ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%dT%H:%M',
+                 '%Y-%m-%d')
+
+
+def parse_time(text: str) -> Optional[float]:
+    """'2026-12-02 09:30' (seconds, T and a bare date also read) -> epoch seconds, or None."""
+    for fmt in _TIME_FORMATS:
+        try:
+            return time.mktime(time.strptime(str(text).strip(), fmt))
+        except ValueError:
+            continue
+    return None
+
+
+def run_since(case_dir) -> Optional[float]:
+    """When the user declared the case was computed again from step 0
+    (`run_since:` in the header), or None."""
+    loaded = read(case_dir)
+    if not loaded:
+        return None
+    value = loaded[0].get('run_since')
+    return parse_time(value) if value else None
+
+
 def last_log_line(body: str) -> Optional[str]:
     at = body.find(f"{LOG_HEADING}\n")
     if at < 0:

@@ -880,3 +880,24 @@ def test_the_restart_step_is_named_while_a_post_job_runs():
     text = kinds(plan, 'note')[-1]
     assert '--time 400' in text and 'submit it after that job ends' in text
     assert not any('Stopped at step' in t for t in kinds(plan, 'needs'))
+
+
+def test_a_declared_reset_marks_files_below_the_restart_step_too():
+    # restarted from 300 at START, but the whole case was computed again from 0 at START-1000:
+    # the PLTs 50-300 written before that are the first run's, though they are below 300
+    old, new = START - 5000, START - 500
+    s = stopped_with_sets(since=START - 1000, restart_tsid=300,
+                          cloud_mtime={f"binary/riser.{t}.plt": (old if t <= 100 else new)
+                                       for t in range(50, 601, 50)})
+    plan = decide(s, CONF, True, True)
+    assert plan.ctx['stale_plt'][:2] == [50, 100]
+    assert any('A reset to step 0 was declared' in t or 'declared' in t for t in kinds(plan, 'flag'))
+
+
+def test_without_a_declaration_files_below_the_restart_step_are_trusted():
+    old, new = START - 5000, START - 500
+    s = stopped_with_sets(restart_tsid=300,
+                          cloud_mtime={f"binary/riser.{t}.plt": (old if t <= 100 else new)
+                                       for t in range(50, 601, 50)})
+    plan = decide(s, CONF, True, True)
+    assert 50 not in (plan.ctx.get('stale_plt') or [])

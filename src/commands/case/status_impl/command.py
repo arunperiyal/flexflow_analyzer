@@ -14,6 +14,7 @@ never out of date. See src/core/case_status.py for the format.
 
 import os
 import shlex
+import time
 import shutil
 import subprocess
 from pathlib import Path
@@ -186,16 +187,31 @@ def _queued_jobs(case_dir):
 def _update(console, case_dir: Path, args) -> int:
     message = getattr(args, 'message', None)
     state = getattr(args, 'state', None)
+    since = getattr(args, 'since', None)
     path = cs.path_for(case_dir)
+    when = cs.parse_time(since) if since else None
+    if since and when is None:
+        console.print(f"[red]Error:[/red] --since: '{escape(since)}' is not a time "
+                      f"(write it as 2026-12-02 09:30)")
+        return 2
+    if when is not None and when > time.time():
+        console.print("[red]Error:[/red] --since is in the future")
+        return 2
     if cs.ensure(case_dir):
         console.print(f"[dim]wrote {path.name}[/dim]")
+    if when is not None:
+        cs.set_header(case_dir, 'run_since', cs.stamp(when))
+        cs.add_log(case_dir, f"declared: the case was computed again from step 0 at "
+                             f"{cs.stamp(when)}; files of the run before are not the current run's")
+        console.print(f"run_since: {cs.stamp(when)}  [dim](auto treats files written before it "
+                      f"as an earlier run's)[/dim]")
     if state:
         old = cs.set_state(case_dir, state)
         console.print(f"state: {old or '—'} → [{STATE_STYLE.get(state, 'white')}]{state}[/]")
     if message:
         cs.add_log(case_dir, message)
         console.print(f"logged: {escape(message.strip().splitlines()[0])}")
-    if state or message:
+    if state or message or when is not None:
         return 0
     return _edit(console, path)
 

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 📅 `case status update --since` declares a reset nobody recorded
+
+- `case status update --since '2026-12-02 09:30'` says when the case was
+  computed again from step 0. It is kept in `.casestatus.md` (`run_since:`,
+  logged too). `auto show` then treats restart sets and PLTs, here and on the
+  remote, written before that time as the earlier run's, also for steps below
+  the restart step, and lists them as an old run instead of present. A restart
+  later is judged on its own, as before.
+
 ### 🔁 `auto show` names the step to restart from, also while a post job runs
 
 - A stopped run is offered `run main restart --case C --time N`, N being the

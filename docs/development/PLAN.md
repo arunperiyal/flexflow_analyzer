@@ -136,7 +136,7 @@ was written before T belongs to an earlier run.
       question and must not delete data)
 - [x] `auto show` names the step to restart from ("set restartTsId 6350"),
       also while a post job runs
-- [ ] A one-time declaration (`--since`) for a reset nobody recorded
+- [x] A one-time declaration (`case status update --since`) for a reset nobody recorded
 - [ ] Tests with a dummy case run to 10950 and restarted from 1; docs;
       `CHANGELOG.md`
 

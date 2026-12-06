@@ -57,6 +57,7 @@ class CaseSnapshot:
     max_steps: Optional[int] = None
     restart_tsid: Optional[int] = None          # restartTsId when restartFlag is on
     restart_flag: bool = False                  # restartFlag in simflow.config
+    since: Optional[float] = None               # when the user declared a reset to step 0 (.casestatus.md)
     run_rel: str = ''                           # run dir relative to the case (RUN_1)
     jobs: List[slurm.Job] = field(default_factory=list)       # in the queue now
     ended: List[slurm.Job] = field(default_factory=list)      # from sacct, oldest first
@@ -251,6 +252,11 @@ def observe_case(case_dir, jobs: List[slurm.Job], ended: List[slurm.Job],
     except Exception:
         snap.max_steps = None
     snap.restart_flag = bool(cfg.restart_flag)
+    try:
+        from .. import case_status
+        snap.since = case_status.run_since(case_dir)
+    except OSError:
+        snap.since = None
     if cfg.restart_flag and cfg.restart_tsid is not None:
         snap.restart_tsid = int(cfg.restart_tsid)
     run_dir = cfg.run_dir(case_dir)

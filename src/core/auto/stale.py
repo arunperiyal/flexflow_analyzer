@@ -17,30 +17,34 @@ class Boundary(NamedTuple):
 
 
 def run_boundary(restart_flag: bool, restart_tsid: Optional[int],
-                 main_start: Optional[float],
-                 since: Optional[float] = None) -> Optional[Boundary]:
+                 main_start: Optional[float]) -> Optional[Boundary]:
     """Where the current run began, or None when it cannot be said.
 
-    `since` is a time the user declared for a reset nobody recorded; it wins
-    over the start of the newest main job. A restart with no restartTsId
-    (the solver takes the last written set) has no known step: None.
+    A restart with no restartTsId (the solver takes the last written set) has
+    no known step: None.
     """
-    when = since if since is not None else main_start
-    if when is None:
+    if main_start is None:
         return None
     if not restart_flag:
-        return Boundary(0, when)
+        return Boundary(0, main_start)
     if restart_tsid is None:
         return None
-    return Boundary(int(restart_tsid), when)
+    return Boundary(int(restart_tsid), main_start)
 
 
-def stale_steps(times: Dict[int, float], boundary: Optional[Boundary]) -> List[int]:
-    """The steps of `times` ({step: when written}) that are of an earlier run."""
-    if boundary is None:
-        return []
+def declared_boundary(since: Optional[float]) -> Optional[Boundary]:
+    """A reset the user declared (`case status update --since`): the case was
+    computed again from step 0 at that time. A run's own start, the later
+    restarts, is kept besides it; a file is old when any boundary says so."""
+    return None if since is None else Boundary(0, since)
+
+
+def stale_steps(times: Dict[int, float], *boundaries: Optional[Boundary]) -> List[int]:
+    """The steps of `times` ({step: when written}) that are of an earlier run,
+    by any of the boundaries (None ones are left out)."""
+    marks = [b for b in boundaries if b is not None]
     return sorted(t for t, when in times.items()
-                  if t > boundary.step and when < boundary.time)
+                  if any(t > b.step and when < b.time for b in marks))
 
 
 def remote_times(mtimes: Dict[str, float], pattern: "re.Pattern") -> Dict[int, float]:
