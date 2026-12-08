@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 🧹 `history clean` says which runs have different headers
+
+- "runs have different headers" now lists the runs of each header, the first
+  line where an older group differs from the newest, and the command that
+  cleans only the runs that belong together (`case organise history clean
+  5-6 --case X`).
+
 ### 🧹 `history clean` reads a file two jobs wrote at once
 
 - When two jobs of one case wrote the same `.othd`/`.oisd` (a step twice, a

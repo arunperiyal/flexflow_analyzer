@@ -145,7 +145,7 @@ them.
       which steps; `check_file` reports it instead of failing; test with a
       dummy file built like the user's (`history.unmix`)
 - [x] Docs, help text, `CHANGELOG.md`
-- [ ] Found on the cluster (`CS4SG3U5P0`, 2026-12-08): the othd file cleans,
+- [x] Found on the cluster (`CS4SG3U5P0`, 2026-12-08): the othd file cleans,
       but `clean` stops on oisd with "runs have different headers" and does
       not say which. The message names the runs, shows the first line where
       their headers differ, and says how to clean only the runs that belong

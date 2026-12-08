@@ -123,6 +123,49 @@ def unmix(ts_ids, interval: Optional[int] = None) -> Tuple[List[int], List[int]]
     return keep, sorted(dropped)
 
 
+def _run_list(numbers) -> str:
+    """[1, 2, 3, 5] -> "1-3, 5"."""
+    out, numbers = [], sorted(numbers)
+    for n in numbers:
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in out)
+
+
+def header_mismatch(runs, case_flag: str = "") -> List[str]:
+    """
+    Why runs cannot be joined: their headers differ. `runs` are (run number,
+    header bytes). The runs are grouped by header; the group of the newest
+    run is the one to keep, the first line where each other group differs from
+    it is shown, and the command that cleans only the newest group is named.
+    """
+    groups: Dict[bytes, List[int]] = {}
+    for n, header in runs:
+        groups.setdefault(header, []).append(n)
+    newest = max(n for n, _ in runs)
+    keep = next(h for h, ns in groups.items() if newest in ns)
+    lines = lambda h: h.decode(errors='replace').splitlines()
+    text = lambda l: (l[:60] + '…') if len(l) > 60 else l
+    out = []
+    for header, ns in sorted(groups.items(), key=lambda kv: min(kv[1])):
+        if header == keep:
+            out.append(f"runs {_run_list(ns)}: the newest header")
+            continue
+        a, b = lines(header), lines(keep)
+        for i in range(max(len(a), len(b))):
+            x, y = (a[i] if i < len(a) else '(none)'), (b[i] if i < len(b) else '(none)')
+            if x != y:
+                out.append(f"runs {_run_list(ns)}: line {i + 1} is '{text(x)}', the newest has '{text(y)}'")
+                break
+    mine = groups[keep]
+    if len(mine) == max(mine) - min(mine) + 1:
+        out.append(f"clean only the runs that belong together: "
+                   f"`case organise history clean {_run_list(mine).replace(', ', ',')}{case_flag}`")
+    return out
+
+
 def scan_blocks(path: Path) -> Tuple[bytes, List[Tuple[int, int, int]]]:
     """
     Split an OTHD/OISD file into its header (everything before the first
@@ -478,6 +521,10 @@ class HistoryMixin:
         if len({header for _, _, header, blocks, _ in scanned if blocks}) > 1:
             say(f"  [red]✗[/red]  {label} runs have different headers "
                 f"(different probe/surface sets) — cannot join them")
+            case = getattr(getattr(self, 'args', None), 'case', None)
+            for text in header_mismatch([(n, h) for n, _, h, b, _ in scanned if b],
+                                        f" --case {case}" if case else ""):
+                say(f"      {text}")
             return None
 
         merged: List[Tuple[int, int, Path, int, int]] = []   # (tsId, run, file, start, end)

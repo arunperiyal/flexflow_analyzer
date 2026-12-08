@@ -100,3 +100,22 @@ def test_clean_of_the_file_with_the_second_header(tmp_path):
     cleaned = (tmp_path / 'othd_files' / 'cleaned' / 'riser6.othd').read_text()
     assert sorted(values(tmp_path / 'othd_files' / 'cleaned' / 'riser6.othd')) == list(range(5651, 5671))
     assert cleaned.count('mask') == 1 and 'unusual layout' not in out
+
+
+def test_different_headers_name_the_runs_and_the_line(tmp_path):
+    old = "mask 400\nnOths 1\n"
+    archive(tmp_path, {'riser1.oisd': old + "tsId 1\nx 1\n", 'riser2.oisd': old + "tsId 2\nx 1\n",
+                       'riser3.oisd': HEADER + "tsId 3\nx 1\n", 'riser4.oisd': HEADER + "tsId 4\nx 1\n"},
+            ext='oisd')
+    organizer, out = run(tmp_path, clean=True)
+    assert 'different headers' in out
+    assert "runs 1-2: line 1 is 'mask 400', the newest has 'mask 455'" in out
+    assert 'runs 3-4: the newest header' in out
+    assert '`case organise history clean 3-4`' in out
+
+
+def test_the_clean_command_is_not_offered_when_the_newest_group_has_a_gap():
+    from src.commands.case.organise_impl.history import header_mismatch
+    a, b = b"mask 1\n", b"mask 2\n"
+    text = ' '.join(header_mismatch([(1, b), (2, a), (3, b)]))
+    assert 'runs 2: line 1' in text and 'clean only' not in text
