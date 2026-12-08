@@ -1114,6 +1114,10 @@ This runs the primary FlexFlow simulation (mpiSimflow).
                           without --time:   from the last written (unnumbered) .rst file
     {Colors.YELLOW}reset{Colors.RESET}                 Comment out restartFlag/restartTsId and start fresh
 
+A main job of the case already queued or running is not doubled: nothing is
+submitted (two jobs mix the history and restart files). --dependency chains
+the job behind it instead; --dry-run only warns.
+
 {Colors.BOLD}OPTIONS:{Colors.RESET}
     {Colors.YELLOW}--time TSID{Colors.RESET}           With restart: the step to restart from
     {Colors.YELLOW}-y, --yes{Colors.RESET}             With restart: do not ask for confirmation

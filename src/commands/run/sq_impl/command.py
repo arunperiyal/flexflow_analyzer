@@ -814,6 +814,10 @@ def show_sq_help():
     {Colors.YELLOW}-n, --lines{Colors.RESET} Number of StdOut lines with --out (default: 20)
     {Colors.YELLOW}-h, --help{Colors.RESET}  Show this help message
 
+A case with more than one main job queued or running (also one submitted
+outside this program) is warned about under the table; a job chained with a
+dependency is not counted.
+
 {Colors.BOLD}COLUMNS (queue view):{Colors.RESET}
     Job ID · Name · State · Time · Nodes · Partition · CPUs · Memory · Submitted · Reason
 

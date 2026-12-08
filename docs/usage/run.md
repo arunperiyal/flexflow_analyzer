@@ -271,6 +271,13 @@ run main restart Case001 --time 5000
 run main Case001 --dependency <job_id>
 ```
 
+One main job per case: while a main job of the case is queued or running,
+`run main` submits nothing and names the job (two jobs write the same history
+and restart files and mix them). `--dependency` chains behind it; `--dry-run`
+only warns. `run sq` and `auto show` warn when a case has two main jobs anyway
+(e.g. submitted outside the program), and `case organise history clean` reads
+the mixed file (`docs/architecture/double_job_history.md`).
+
 **Recommended SLURM Partition:** `medium` (up to 120 workers, 72 hour limit)
 
 ---

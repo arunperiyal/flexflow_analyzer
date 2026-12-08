@@ -26,7 +26,7 @@ same shape):
 - The blocks are **whole**. The `tsId` lines are 304 lines apart through the
   whole stretch, so each job wrote complete blocks: the damage is order and
   duplicates, not values cut in the middle. (The very first block is 2 lines
-  longer; to look at when the cleaner is built.)
+  longer; the cleaner copies blocks by their bytes, so it does not matter.)
 
 ## Why `history clean` fails
 

@@ -144,7 +144,7 @@ them.
       writes one clean sequence, and says how many blocks it dropped and
       which steps; `check_file` reports it instead of failing; test with a
       dummy file built like the user's (`history.unmix`)
-- [ ] Docs, help text, `CHANGELOG.md`
+- [x] Docs, help text, `CHANGELOG.md`
 
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
