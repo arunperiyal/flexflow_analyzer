@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 🧹 `history clean`: a header written twice at the top is one header
+
+- When two jobs opened the same `.oisd` before either wrote a step, the file
+  begins with the header twice (`nOsfs 1`, `nOsfs 1`). It no longer counts as
+  a different header from the other runs, so the oisd history joins again.
+
 ### 🧹 `history clean` says which runs have different headers
 
 - "runs have different headers" now lists the runs of each header, the first

@@ -123,6 +123,17 @@ def unmix(ts_ids, interval: Optional[int] = None) -> Tuple[List[int], List[int]]
     return keep, sorted(dropped)
 
 
+def _collapse_header(lines: list) -> list:
+    """A header that is its own pattern written 2 or more times is the pattern:
+    two jobs that opened the file before either wrote a step each wrote the
+    header (`nOsfs 1` `nOsfs 1`)."""
+    n = len(lines)
+    for size in range(1, n // 2 + 1):
+        if n % size == 0 and lines == lines[:size] * (n // size):
+            return lines[:size]
+    return lines
+
+
 def _run_list(numbers) -> str:
     """[1, 2, 3, 5] -> "1-3, 5"."""
     out, numbers = [], sorted(numbers)
@@ -195,6 +206,7 @@ def scan_blocks(path: Path) -> Tuple[bytes, List[Tuple[int, int, int]]]:
                     ts_id = None
                 current = (ts_id, offset)
                 if tail is None:
+                    header = b''.join(_collapse_header(header.splitlines(keepends=True)))
                     tail = deque(maxlen=len(header.splitlines(keepends=True)))
                     repeat = len(header)
                 tail.clear()
@@ -203,7 +215,9 @@ def scan_blocks(path: Path) -> Tuple[bytes, List[Tuple[int, int, int]]]:
             elif tail is not None:
                 tail.append(line)
             offset += len(line)
-    if current is not None:
+    if current is None:
+        header = b''.join(_collapse_header(header.splitlines(keepends=True)))
+    else:
         close(offset)
     return header, blocks
 
@@ -248,6 +262,7 @@ def check_file(path: Path) -> dict:
                     ts_id = None
                 shape = []
                 if tail is None:
+                    header_lines[:] = _collapse_header(header_lines)
                     tail = deque(maxlen=len(header_lines))
                 tail.clear()
                 continue

@@ -119,3 +119,39 @@ def test_the_clean_command_is_not_offered_when_the_newest_group_has_a_gap():
     a, b = b"mask 1\n", b"mask 2\n"
     text = ' '.join(header_mismatch([(1, b), (2, a), (3, b)]))
     assert 'runs 2: line 1' in text and 'clean only' not in text
+
+
+OISD_HEADER = "nOsfs 1\n"
+
+
+def oisd(ts_ids, header):
+    return header + "".join(f"tsId {t}\ntime {t}\nosgId 0\nosdFlag 1\n0.5 {t}\n" for t in ts_ids)
+
+
+def test_a_header_written_twice_before_the_first_step_is_one_header(tmp_path):
+    """CS4SG3U5P0 oisd: riser6 began `nOsfs 1` `nOsfs 1` (both jobs opened the
+    file before either wrote a step); runs 4 and 5 have it once, and the
+    different-headers refusal stopped `clean`."""
+    from src.commands.case.organise_impl.history import scan_blocks
+    path = tmp_path / 'riser6.oisd'
+    path.write_text(oisd(range(5651, 5655), OISD_HEADER * 2))
+    header, blocks = scan_blocks(path)
+    assert header == OISD_HEADER.encode() and len(blocks) == 4
+    assert check_file(path)['problems'] == []
+
+
+def test_clean_joins_runs_when_one_has_the_header_twice(tmp_path):
+    archive(tmp_path, {'riser4.oisd': oisd(range(1, 5), OISD_HEADER),
+                       'riser5.oisd': oisd(range(5, 9), OISD_HEADER),
+                       'riser6.oisd': oisd(range(9, 13), OISD_HEADER * 2)}, ext='oisd')
+    _, out = run(tmp_path, clean=True)
+    cleaned = tmp_path / 'oisd_files' / 'cleaned'
+    assert 'different headers' not in out
+    assert names(cleaned) == ['riser4.oisd', 'riser5.oisd', 'riser6.oisd']
+    assert (cleaned / 'riser6.oisd').read_text().startswith(OISD_HEADER + 'tsId 9')
+
+
+def test_a_header_with_different_lines_is_not_collapsed():
+    from src.commands.case.organise_impl.history import _collapse_header
+    assert _collapse_header([b'mask 455\n', b'nOths 1\n']) == [b'mask 455\n', b'nOths 1\n']
+    assert _collapse_header([b'a\n', b'b\n', b'a\n', b'b\n']) == [b'a\n', b'b\n']

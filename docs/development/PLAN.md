@@ -150,6 +150,10 @@ them.
       not say which. The message names the runs, shows the first line where
       their headers differ, and says how to clean only the runs that belong
       together (`clean 5-6`); test; `CHANGELOG.md`
+- [x] Found with it: `riser6.oisd` begins `nOsfs 1` `nOsfs 1` (both jobs wrote
+      the header before either wrote a step), so its header differed from
+      runs 1-5; a header that is its own pattern repeated counts as one
+      header (`_collapse_header`); test; `CHANGELOG.md`
 
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 

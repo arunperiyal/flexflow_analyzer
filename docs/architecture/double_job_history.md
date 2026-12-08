@@ -33,6 +33,12 @@ same shape):
   reader now ignores a header repeated at the end of a block, and a cleaned
   file does not copy it.
 
+- In the `oisd` file the header came twice **before** the first block
+  (`nOsfs 1`, `nOsfs 1`: both jobs opened the file before either wrote a
+  step), so it differed from the one-line header of the older runs and `clean`
+  refused to join them. A header that is its own pattern repeated is read as
+  that pattern.
+
 ## Why `history clean` fails
 
 It reads a step going back as a restart of the run and a step seen twice as a
