@@ -172,7 +172,14 @@ def _execute_main_on_case(case_dir: Path, args):
 
     # Handle --dry-run flag
     if hasattr(args, 'dry_run') and args.dry_run:
+        from .guard import check_no_main_job
+        check_no_main_job(case_dir, args, console, dry=True)
         show_dry_run(script_path, case_dir, args, console)
+        return
+
+    # One main job per case: before anything in the case is changed
+    from .guard import check_no_main_job
+    if not check_no_main_job(case_dir, args, console):
         return
 
     # run main reset: comment out restart keys then submit fresh

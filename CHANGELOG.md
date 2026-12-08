@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 🚫 `run main` does not submit a second main job
+
+- When a main job of the case is queued or running, `run main` says which
+  (id and state) and submits nothing, before it changes `simflow.config` or
+  the script. Two jobs write the same history and restart files and mix them.
+  `--dependency` still chains a job after the running one; `--dry-run` only
+  warns. If the queue cannot be read it says so and goes on.
+
 ### 📥 The download bar names the file being fetched
 
 - `case download` says which file is coming (`Fetching <file> (3/41)`; a whole

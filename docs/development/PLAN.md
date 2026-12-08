@@ -124,9 +124,10 @@ decided with the user from the file, and the rst/plt of the same steps may
 be written by two jobs too: the clean only reports that, it does not touch
 them.
 
-- [ ] `run main` refuses when a main job of the case is queued or running
-      (names its id and state); no flag waives it, `--dry-run` still shows
-      the script; test with a stubbed queue
+- [x] `run main` refuses when a main job of the case is queued or running
+      (names its id and state); only `--dependency` (a chained job waits)
+      gets past it, `--dry-run` warns and still shows the script; test with a
+      stubbed queue (`main_impl/guard.py`)
 - [ ] `run sq` marks a case that has more than one main job ("2 main jobs in
       one case: ids ..."), also when the jobs were submitted outside the
       program; test
