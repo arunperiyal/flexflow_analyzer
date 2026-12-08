@@ -135,10 +135,10 @@ them.
 - [x] `auto show` warns about two main jobs of a case (two running: needs
       you; a queued one beside a running one: a note); `auto` never submits a
       main job, so there is nothing to stop; test (`decide._double_main`)
-- [ ] Look at `CS4SG3U5P0/othd_files/archive/riser6.othd` and the oisd file:
-      how the blocks interleave (pairs, out-of-order tsIds), write it down in
-      `docs/architecture/`; decide with the user which block of a duplicate
-      step is kept
+- [x] Look at `CS4SG3U5P0/othd_files/archive/riser6.othd` and the oisd file:
+      how the blocks interleave (pairs, out-of-order tsIds), written down in
+      `docs/architecture/double_job_history.md`; decided with the user's
+      `sacct` output: keep the stream that runs furthest (the surviving job)
 - [ ] `case organise history clean` separates interleaved blocks (a tsId seen
       twice, a tsId going back by one or two inside a run is not a restart),
       writes one clean sequence, and says how many blocks it dropped and
