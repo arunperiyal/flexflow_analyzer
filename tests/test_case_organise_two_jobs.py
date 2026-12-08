@@ -15,9 +15,15 @@ TWO_JOBS = ([(t, 1.0) for t in (5651,)] + [(5651, 2.0)]
             + [(t, 1.0) for t in range(5664, 5671)])
 
 
-def file_of(blocks):
-    return HEADER + "".join(f"tsId {t}\ntime {t * 0.05}\nothId 0\naleDisp 3 1\n{v} {t} 0.0\n"
-                            for t, v in blocks)
+def file_of(blocks, header_again_after=None):
+    """`header_again_after`: the index of the block after which the second job's
+    header is written (it opened the file after the first job's first block)."""
+    out = HEADER
+    for i, (t, v) in enumerate(blocks):
+        out += f"tsId {t}\ntime {t * 0.05}\nothId 0\naleDisp 3 1\n{v} {t} 0.0\n"
+        if i == header_again_after:
+            out += HEADER
+    return out
 
 
 def test_unmix_keeps_one_block_per_step_of_the_stream_that_runs_furthest():
@@ -71,3 +77,26 @@ def test_verify_says_the_archive_has_a_second_writer(tmp_path):
     archive(tmp_path, {'riser6.othd': file_of(TWO_JOBS)})
     _, out = run(tmp_path, verify=True)
     assert 'second job writing at once' in out
+
+
+def test_the_header_a_second_job_writes_again_is_not_part_of_a_block(tmp_path):
+    """CS4SG3U5P0: `tsId 5651` was "an unusual layout": the second job's header
+    (mask / nOths) sat after the first job's block, 2 lines longer than the rest."""
+    path = tmp_path / 'riser6.othd'
+    path.write_text(file_of(TWO_JOBS, header_again_after=0))
+    check = check_file(path)
+    assert check['problems'] == [] and check['mixed'] == len(TWO_JOBS) - 20
+    from src.commands.case.organise_impl.history import scan_blocks
+    header, blocks = scan_blocks(path)
+    data = path.read_bytes()
+    assert header == HEADER.encode() and len(blocks) == len(TWO_JOBS)
+    first = data[blocks[0][1]:blocks[0][2]]
+    assert first.startswith(b'tsId 5651') and b'mask' not in first
+
+
+def test_clean_of_the_file_with_the_second_header(tmp_path):
+    archive(tmp_path, {'riser6.othd': file_of(TWO_JOBS, header_again_after=0)})
+    _, out = run(tmp_path, clean=True)
+    cleaned = (tmp_path / 'othd_files' / 'cleaned' / 'riser6.othd').read_text()
+    assert sorted(values(tmp_path / 'othd_files' / 'cleaned' / 'riser6.othd')) == list(range(5651, 5671))
+    assert cleaned.count('mask') == 1 and 'unusual layout' not in out

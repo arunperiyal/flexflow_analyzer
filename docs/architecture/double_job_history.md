@@ -25,8 +25,13 @@ same shape):
   5662, after job A had written 5663. From 5664 on there is one block per step.
 - The blocks are **whole**. The `tsId` lines are 304 lines apart through the
   whole stretch, so each job wrote complete blocks: the damage is order and
-  duplicates, not values cut in the middle. (The very first block is 2 lines
-  longer; the cleaner copies blocks by their bytes, so it does not matter.)
+  duplicates, not values cut in the middle.
+- The very first block is 306 lines, not 304: the **second job's header**
+  (`mask`, `nOths`, 2 lines) was written when it opened the file, after the
+  first job's first block. `check_file` read it as part of that block ("1
+  step(s) with an unusual layout (tsId 5651)") and refused the file, so the
+  reader now ignores a header repeated at the end of a block, and a cleaned
+  file does not copy it.
 
 ## Why `history clean` fails
 

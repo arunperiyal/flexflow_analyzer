@@ -9,7 +9,9 @@
   as a restart, which dropped a step and kept the shorter-lived job's blocks.
   It keeps one block per step, from the job that ran furthest, and names the
   left-out blocks and their steps; `verify` says the archive has a second
-  writer. A restart far back is still a restart. The restart and PLT files of
+  writer. The header the second job writes again when it opens the file is
+  not read as part of the first job's last block (it made `clean` refuse the
+  file: "unusual layout"). A restart far back is still a restart. The restart and PLT files of
   the shared steps may be mixed: the clean only reports that.
 
 ### ⚠️ `auto show` warns about two main jobs in one case

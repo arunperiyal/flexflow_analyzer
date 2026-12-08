@@ -14,6 +14,7 @@ only files whose every step is in cleaned/.
 
 import os
 import shutil
+from collections import deque
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -132,21 +133,35 @@ def scan_blocks(path: Path) -> Tuple[bytes, List[Tuple[int, int, int]]]:
     blocks = []
     offset = 0
     current = None  # (tsId, start)
+    tail = None     # the last lines of the block being read, as long as the header
+    repeat = 0      # bytes of the header repeated at the end of the block (see below)
+
+    def close(end):
+        # A second job that opens the file writes the header again, after
+        # the first job's last block: those lines are not part of that block.
+        blocks.append((current[0], current[1], end - (repeat if tail and b''.join(tail) == header else 0)))
+
     with open(path, 'rb') as f:
         for line in f:
             if line.startswith(b'tsId '):
                 if current is not None:
-                    blocks.append((current[0], current[1], offset))
+                    close(offset)
                 try:
                     ts_id = int(line.split()[1])
                 except (IndexError, ValueError):
                     ts_id = None
                 current = (ts_id, offset)
+                if tail is None:
+                    tail = deque(maxlen=len(header.splitlines(keepends=True)))
+                    repeat = len(header)
+                tail.clear()
             elif current is None:
                 header += line
+            elif tail is not None:
+                tail.append(line)
             offset += len(line)
     if current is not None:
-        blocks.append((current[0], current[1], offset))
+        close(offset)
     return header, blocks
 
 
@@ -168,21 +183,35 @@ def check_file(path: Path) -> dict:
     bad_values = []  # block indices with a non-numeric value
     ts_id = None
     last_line = b''
+    header_lines = []   # the lines before the first tsId
+    tail = None         # the last lines of the block, as many as the header has
+
+    def finish():
+        # the header written again by a second job after this block is not part of it
+        if tail is not None and header_lines and list(tail) == header_lines:
+            del shape[len(shape) - len(header_lines):]
+        shapes.append((ts_id, tuple(shape)))
+
     with open(path, 'rb') as f:
         for line in f:
             last_line = line
             tokens = line.split()
             if tokens and tokens[0] == b'tsId':
                 if shape is not None:
-                    shapes.append((ts_id, tuple(shape)))
+                    finish()
                 try:
                     ts_id = int(tokens[1])
                 except (IndexError, ValueError):
                     ts_id = None
                 shape = []
+                if tail is None:
+                    tail = deque(maxlen=len(header_lines))
+                tail.clear()
                 continue
             if shape is None:
+                header_lines.append(line)
                 continue  # header
+            tail.append(line)
             if tokens and tokens[0][:1].isalpha():
                 shape.append((tokens[0], len(tokens)))
                 numbers = tokens[1:]
@@ -196,7 +225,7 @@ def check_file(path: Path) -> dict:
                 if not bad_values or bad_values[-1] != len(shapes):
                     bad_values.append(len(shapes))
     if shape is not None:
-        shapes.append((ts_id, tuple(shape)))
+        finish()
 
     result = {'blocks': len(shapes), 'ts_ids': [t for t, _ in shapes if t is not None],
               'restarts': 0, 'mixed': 0, 'cut': [], 'problems': []}
