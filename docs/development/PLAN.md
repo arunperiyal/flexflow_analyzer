@@ -132,8 +132,9 @@ them.
       one case: ids ..."), also when the jobs were submitted outside the
       program; test (`double_main_jobs`, also in `run sq watch`; a job with a
       dependency is not counted)
-- [ ] `auto show` / `auto` treat two main jobs of a case as a warning and
-      never submit a third; test
+- [x] `auto show` warns about two main jobs of a case (two running: needs
+      you; a queued one beside a running one: a note); `auto` never submits a
+      main job, so there is nothing to stop; test (`decide._double_main`)
 - [ ] Look at `CS4SG3U5P0/othd_files/archive/riser6.othd` and the oisd file:
       how the blocks interleave (pairs, out-of-order tsIds), write it down in
       `docs/architecture/`; decide with the user which block of a duplicate

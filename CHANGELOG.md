@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### ⚠️ `auto show` warns about two main jobs in one case
+
+- Two main jobs running in one case is a "needs you" item with the job ids,
+  `scancel` and the history check to run afterwards. A queued job beside a
+  running one is a note (it may be chained with `--dependency`). `auto` itself
+  never submits a main job.
+
 ### ⚠️ `run sq` warns about two main jobs in one case
 
 - When a case has more than one main job queued or running (also ones
