@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 🧹 `history clean` reads a file two jobs wrote at once
+
+- When two jobs of one case wrote the same `.othd`/`.oisd` (a step twice, a
+  step going back by a few), `case organise history clean` no longer reads it
+  as a restart, which dropped a step and kept the shorter-lived job's blocks.
+  It keeps one block per step, from the job that ran furthest, and names the
+  left-out blocks and their steps; `verify` says the archive has a second
+  writer. A restart far back is still a restart. The restart and PLT files of
+  the shared steps may be mixed: the clean only reports that.
+
 ### ⚠️ `auto show` warns about two main jobs in one case
 
 - Two main jobs running in one case is a "needs you" item with the job ids,

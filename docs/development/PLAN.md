@@ -139,11 +139,11 @@ them.
       how the blocks interleave (pairs, out-of-order tsIds), written down in
       `docs/architecture/double_job_history.md`; decided with the user's
       `sacct` output: keep the stream that runs furthest (the surviving job)
-- [ ] `case organise history clean` separates interleaved blocks (a tsId seen
+- [x] `case organise history clean` separates interleaved blocks (a tsId seen
       twice, a tsId going back by one or two inside a run is not a restart),
       writes one clean sequence, and says how many blocks it dropped and
       which steps; `check_file` reports it instead of failing; test with a
-      dummy file built like the user's
+      dummy file built like the user's (`history.unmix`)
 - [ ] Docs, help text, `CHANGELOG.md`
 
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
