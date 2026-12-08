@@ -128,9 +128,10 @@ them.
       (names its id and state); only `--dependency` (a chained job waits)
       gets past it, `--dry-run` warns and still shows the script; test with a
       stubbed queue (`main_impl/guard.py`)
-- [ ] `run sq` marks a case that has more than one main job ("2 main jobs in
+- [x] `run sq` marks a case that has more than one main job ("2 main jobs in
       one case: ids ..."), also when the jobs were submitted outside the
-      program; test
+      program; test (`double_main_jobs`, also in `run sq watch`; a job with a
+      dependency is not counted)
 - [ ] `auto show` / `auto` treat two main jobs of a case as a warning and
       never submit a third; test
 - [ ] Look at `CS4SG3U5P0/othd_files/archive/riser6.othd` and the oisd file:

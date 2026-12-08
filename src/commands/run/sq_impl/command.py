@@ -328,6 +328,36 @@ def enrich_jobs_with_workdir(jobs: list) -> list:
     return jobs
 
 
+def double_main_jobs(jobs: list) -> list:
+    """[(case_dir, [jobs])] for every case with more than one main job that is
+    queued or running and not chained behind another (a job with a
+    dependency waits, it does not write beside the other). Only jobs named
+    main* are looked up for their work directory."""
+    from src.core.slurm import ACTIVE_STATES
+    by_case = {}
+    for job in jobs:
+        if not job['name'].startswith('main') or job['state'] not in ACTIVE_STATES:
+            continue
+        if job.get('dependency') not in (None, '', '—'):
+            continue
+        if job.get('workdir') is None:
+            job['workdir'] = get_job_workdir(job['jobid'])
+        if not job['workdir']:
+            continue
+        by_case.setdefault(os.path.realpath(job['workdir']), []).append(job)
+    return [(d, js) for d, js in sorted(by_case.items()) if len(js) > 1]
+
+
+def double_main_lines(jobs: list) -> list:
+    """The warning for double_main_jobs, one line per case (rich markup)."""
+    return [f"[bold yellow]Warning:[/bold yellow] {len(js)} main jobs in one case "
+            f"[cyan]{os.path.basename(d)}[/cyan]: "
+            + ', '.join(f"{j['jobid']} ({j['state']})" for j in js)
+            + " [dim]- they write the same history files and mix them; cancel one "
+              "(scancel)[/dim]"
+            for d, js in double_main_jobs(jobs)]
+
+
 def group_jobs_by_workdir(jobs: list) -> dict:
     """Group jobs by parent directory of WorkDir. Returns dict: {parent_dir -> [jobs]}."""
     import os
@@ -555,6 +585,10 @@ def _print_jobs(args, jobs: list, title: str = 'SLURM Job Queue', group_by_dir: 
     pending = sum(1 for j in jobs if j['state'] == 'PENDING')
     console.print(f'[dim]Total: {len(jobs)} jobs  |  Running: {running}  |  Pending: {pending}[/dim]')
     console.print()
+    for text in double_main_lines(jobs):
+        console.print(text)
+    if double_main_jobs(jobs):
+        console.print()
 
 
 def watch_queue(args, interval: float = 10.0):
@@ -582,9 +616,11 @@ def watch_queue(args, interval: float = 10.0):
 
             if group_by_dir:
                 jobs = enrich_jobs_with_workdir(jobs)
-                return create_grouped_queue_renderable(jobs)
+                view = create_grouped_queue_renderable(jobs)
             else:
-                return create_queue_table(jobs)
+                view = create_queue_table(jobs)
+            warnings = double_main_lines(jobs)
+            return Group(view, *warnings) if warnings else view
 
         with Live(console=console, refresh_per_second=1 / interval) as live:
             while True:

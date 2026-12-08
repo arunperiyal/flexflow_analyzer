@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### ⚠️ `run sq` warns about two main jobs in one case
+
+- When a case has more than one main job queued or running (also ones
+  submitted outside the program), `run sq` and `run sq watch` end the table
+  with `2 main jobs in one case CS1: 11 (RUNNING), 12 (PENDING)`. A job
+  chained with a dependency waits and is not counted.
+
 ### 🚫 `run main` does not submit a second main job
 
 - When a main job of the case is queued or running, `run main` says which
