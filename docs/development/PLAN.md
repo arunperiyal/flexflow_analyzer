@@ -222,8 +222,9 @@ the cached `lambda2` was made from other data.
       that no cell crosses, a slice plane that misses the mesh; an empty
       mesh no longer fails the step; test with dummy meshes
       (`tests/test_field_render_empty.py`)
-- [ ] The first empty step warns once with the whole sentence and what to do:
-      for a surface zone the zone to use (the zones the file has), for a value
+- [x] The first empty step warns once with the whole sentence and what to do:
+      for a surface zone the zone to use (`FIELD`; the converted file does not
+      carry the other zone names), for a value
       outside the range one to try (a few percent of the minimum, as the help
       says); `CHANGELOG.md`; test
 - [ ] Before the sweep: when the zone chosen has no volume cells and the mode

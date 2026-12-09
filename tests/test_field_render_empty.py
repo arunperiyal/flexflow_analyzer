@@ -87,3 +87,34 @@ def test_a_step_with_points_has_no_reason_on_its_line(capsys):
         lines = []
     render_cmd._Progress(1, 'iso', '.png', False).done(1, 6500, Steplog(), ['a.png'], 1.0)
     assert 'empty' not in capsys.readouterr().out
+
+
+def test_an_empty_iso_warns_once_with_the_reason_and_a_value_to_try():
+    said = []
+    c = cfg([-1.0])
+    render._iso_surface(volume(), c, lambda *a: None, said.append)
+    [one] = said
+    assert "isosurface of 'lambda2' at -1 is empty: lambda2 -1 is outside [-0.4, 7.2]." in one
+    assert "--values" in one and "1% percentile" in one
+
+
+def test_a_surface_zone_warns_with_the_zone_not_a_value():
+    said = []
+    render._iso_surface(surface(), cfg([-1.0]), lambda *a: None, said.append)
+    [one] = said
+    assert 'FIELD' in one and '--values' not in one
+
+
+def test_a_sweep_says_it_once(capsys):
+    """The same sentence with another number each step is one warning."""
+    progress = render_cmd._Progress(3, 'iso', '.png', False)
+    for step in (6500, 6505, 6510):
+        class Steplog:
+            notes = {"points": 0, "why": "lambda2 -1 is outside [-0.4, 7.2]"}
+            lines = [("warn", f"the isosurface of 'lambda2' at -1 is empty: lambda2 -1 is outside "
+                              f"[-0.{step % 7}, 7.2]. A value inside the range, such as --values "
+                              f"-0.0{step % 9} (its 1% percentile), draws something.")]
+        progress.done(1, step, Steplog(), ['a.png'], 1.0)
+    out = capsys.readouterr().out
+    assert out.count('is empty:') == 1
+    assert out.count('empty iso') == 3

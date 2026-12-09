@@ -502,6 +502,20 @@ def empty_reason(mesh, cvar, values) -> str:
     return "%s is inside [%.4g, %.4g] but no cell crosses it" % (cvar, lo, hi)
 
 
+def _isovalue_hint(mesh, cvar) -> str:
+    """A value to try when the one given draws nothing: the data's own far-tail
+    percentile, the rule the automatic value follows (which tail depends on the
+    criterion). Empty when there is no data to take one from."""
+    import numpy as np
+
+    if mesh.n_cells == 0 or cvar not in mesh.point_data:
+        return ""
+    pct = 1.0 if cvar in NEGATIVE_IN_CORE else 99.0
+    value = float(np.percentile(np.asarray(mesh.point_data[cvar]), pct))
+    return " A value inside the range, such as --values %.4g (its %g%% percentile), draws something." % (
+        value, pct)
+
+
 def _iso_surface(mesh, cfg, log=print, warn=None):
     """The isosurface(s) of contour.variable at contour.isosurfaces."""
     cvar = cfg["contour"]["variable"]
@@ -528,7 +542,11 @@ def _iso_surface(mesh, cfg, log=print, warn=None):
     log("isosurface: %d points, %d cells" % (surf.n_points, surf.n_cells))
     if surf.n_points == 0:
         # Read back by _render for the caller's one line about the step
-        cfg["_empty_reason"] = empty_reason(mesh, cvar, values)
+        reason = empty_reason(mesh, cvar, values)
+        cfg["_empty_reason"] = reason
+        hint = "" if "volume cells" in reason or "no cells" in reason else _isovalue_hint(mesh, cvar)
+        (warn or log)("the isosurface of '%s' at %s is empty: %s.%s"
+                      % (cvar, ", ".join("%.4g" % float(v) for v in values), reason, hint))
     return surf
 
 
