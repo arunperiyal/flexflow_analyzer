@@ -244,14 +244,33 @@ def _folder_rule(w):
                          f"{', '.join(map(str, sorted(oisd_runs)))}. Run N of one is then not run N "
                          f"of the other; check which file is missing and number them alike.")
     if snap.restarts and snap.run_starts:
-        odd = [r for r in snap.restarts if r.get('first', '').isdigit()
-               and int(r['first']) not in snap.run_starts]
-        for r in odd:
-            plan.add('flag', f".restarts records a restart after step {r['after']} (first step "
-                             f"{r['first']}, {r.get('part', '?')}) but no history part starts "
-                             f"there (they start at {', '.join(map(str, snap.run_starts))}). "
-                             f"Check with `case check history`; .restarts is only rewritten by "
-                             f"`case organise history clean`.")
+        # `.restarts` only ever gains rows (a restart is not forgotten once the
+        # archive is pruned), so rows from before the runs were renumbered stay.
+        # A row whose run has no cleaned file was redone by a later run in
+        # full: no part starts there, as expected. A restart inside a part
+        # (an older history merged into one file, riser1 of 1-5000) is as
+        # recorded, not odd.
+        cleaned = set(snap.history['othd'].cleaned)
+        odd = []
+        for r in snap.restarts:
+            if not r.get('first', '').isdigit() or int(r['first']) in snap.run_starts:
+                continue
+            if any(a < int(r['first']) <= b for a, b in snap.run_spans):
+                continue
+            m = re.search(r'(\d+)\.othd$', r.get('part', ''))
+            if cleaned and m and int(m.group(1)) not in cleaned:
+                continue
+            odd.append(r)
+        if odd:
+            rows = ', '.join(f"after step {r['after']} (first step {r['first']}, {r.get('part', '?')})"
+                             for r in odd)
+            plan.add('flag', f".restarts records {len(odd)} restart(s) that no history part starts "
+                             f"at and no part runs across: {rows}. The parts start at "
+                             f"{', '.join(map(str, snap.run_starts))}: the history of those steps "
+                             f"is gone or was renumbered since these were recorded. "
+                             f"`case organise history clean` never removes a line, so a row that "
+                             f"is wrong is deleted from .restarts by hand; check with "
+                             f"`case check history`.")
     # run numbers that skip: history of a run that is in neither archive/ nor cleaned/
     for ext, h in snap.history.items():
         have_runs = set(h.archive) | set(h.cleaned)

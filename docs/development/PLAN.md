@@ -108,6 +108,24 @@ name only the set ("Transferring binary..."), and `--files` has no bar.
       place, `3/41`, where the count is known beforehand); `--files` gets a
       bar; test; `CHANGELOG.md`
 
+### Phase 62: the `.restarts` flag of `auto show` can be acted on (branch `restarts-flag`)
+
+From the user (2026-12-09, `CH4SG3U4P1`): `auto show` lists four lines
+"`.restarts` records a restart after step N ... but no history part starts
+there" and says `case organise history clean` rewrites `.restarts`. It does
+not: rows are only ever added (a restart is not forgotten after `prune`), so
+rows recorded when the runs were numbered otherwise stay for good and the
+flag can never go away. A row whose run was redone by a later run in full
+(no cleaned file of that number) is expected, not odd; so is a restart that
+lies inside a part (`riser1` of 1-5000 holds older runs merged into one file,
+as on `CH4SG3U4P1`: all four rows are fine).
+
+- [x] One flag for all the rows instead of one per row; a row whose run has
+      no cleaned file (redone by a later run) is not listed; the text says
+      why the rest are odd (renumbered or redone since) and the one way out
+      (delete those lines from `.restarts`, which `clean` never does);
+      tests, `CHANGELOG.md`
+
 ### Phase 61: two jobs of one case are refused, noticed and cleaned (branch `double-submit`)
 
 From the user (2026-12-08, `CS4SG3U5P0`): a case got more than one main job.

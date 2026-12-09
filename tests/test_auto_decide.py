@@ -680,12 +680,43 @@ def test_thinning_is_done_by_auto_apply_delete_and_says_it_has_no_copy():
 
 def test_a_restart_in_dot_restarts_that_no_history_part_starts_at_is_flagged():
     s = snap(run_starts=[1, 4951],
-             restarts=[{'after': '900', 'first': '901', 'part': 'riser2.othd'},
+             restarts=[{'after': '900', 'first': '901', 'part': 'riser1.othd'},
                        {'after': '4950', 'first': '4951', 'part': 'riser3.othd'}])
     flags = kinds(decide(s, CONF, True, True), 'flag')
-    assert len([t for t in flags if t.startswith('.restarts records')]) == 1
     [one] = [t for t in flags if t.startswith('.restarts records')]
-    assert 'after step 900 (first step 901, riser2.othd)' in one and 'start at 1, 4951' in one
+    assert 'after step 900 (first step 901, riser1.othd)' in one and 'start at 1, 4951' in one
+    assert 'after step 4950' not in one and 'by hand' in one
+
+
+def test_all_the_odd_rows_are_one_flag():
+    s = snap(run_starts=[1, 4501, 4901],
+             restarts=[{'after': '2600', 'first': '2601', 'part': 'riser1.othd'},
+                       {'after': '4100', 'first': '4101', 'part': 'riser1.othd'}])
+    flags = [t for t in kinds(decide(s, CONF, True, True), 'flag') if t.startswith('.restarts')]
+    assert len(flags) == 1 and '2 restart(s)' in flags[0]
+    assert 'after step 2600' in flags[0] and 'after step 4100' in flags[0]
+
+
+def test_restarts_inside_a_merged_part_are_not_odd():
+    """CH4SG3U4P1: riser1 holds steps 1-5000 (older runs merged into one file), so the
+    restarts recorded at 1151, 2601, 4001 and 4101 lie inside it."""
+    s = snap(run_starts=[1, 4501, 4901], run_spans=[(1, 4500), (4501, 4900), (4901, 6445)],
+             restarts=[{'after': str(a), 'first': str(a + 1), 'part': f'riser{n}.othd'}
+                       for a, n in ((1150, 2), (2600, 3), (4000, 2), (4100, 4))])
+    assert not [t for t in kinds(decide(s, CONF, True, True), 'flag') if t.startswith('.restarts')]
+
+
+def test_a_restart_beyond_every_part_is_still_odd():
+    s = snap(run_starts=[1], run_spans=[(1, 4500)],
+             restarts=[{'after': '7000', 'first': '7001', 'part': 'riser1.othd'}])
+    [flag] = [t for t in kinds(decide(s, CONF, True, True), 'flag') if t.startswith('.restarts')]
+    assert 'after step 7000' in flag
+
+
+def test_a_row_of_a_run_a_later_run_redid_in_full_is_not_odd():
+    """cleaned/ has run 1 only: run 2 was rewritten by a later run, so no part starts at 901."""
+    s = snap(run_starts=[1, 4951], restarts=[{'after': '900', 'first': '901', 'part': 'riser2.othd'}])
+    assert not [t for t in kinds(decide(s, CONF, True, True), 'flag') if t.startswith('.restarts')]
 
 
 def test_dot_restarts_that_agrees_with_the_history_says_nothing():
