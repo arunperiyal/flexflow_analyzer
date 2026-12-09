@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 🧭 `auto show`: one `.restarts` flag, and only for rows that are really odd
+
+- The flag about restarts no history part starts at is one line for all rows
+  (it was one per row), skips a row whose run a later run redid in full and a
+  restart that lies inside a part (older runs merged into one file), and
+  says why the others are odd and what to do: `.restarts` only ever gains
+  lines, so a wrong one is deleted by hand (`case organise history clean`
+  never rewrote it, as the old text said).
+
 ### 🧹 `history clean`: a header written twice at the top is one header
 
 - When two jobs opened the same `.oisd` before either wrote a step, the file
