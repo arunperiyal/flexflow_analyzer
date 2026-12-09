@@ -172,7 +172,14 @@ def _execute_main_on_case(case_dir: Path, args):
 
     # Handle --dry-run flag
     if hasattr(args, 'dry_run') and args.dry_run:
+        from .guard import check_no_main_job
+        check_no_main_job(case_dir, args, console, dry=True)
         show_dry_run(script_path, case_dir, args, console)
+        return
+
+    # One main job per case: before anything in the case is changed
+    from .guard import check_no_main_job
+    if not check_no_main_job(case_dir, args, console):
         return
 
     # run main reset: comment out restart keys then submit fresh
@@ -1106,6 +1113,10 @@ This runs the primary FlexFlow simulation (mpiSimflow).
                           with --time TSID: from that numbered restart set
                           without --time:   from the last written (unnumbered) .rst file
     {Colors.YELLOW}reset{Colors.RESET}                 Comment out restartFlag/restartTsId and start fresh
+
+A main job of the case already queued or running is not doubled: nothing is
+submitted (two jobs mix the history and restart files). --dependency chains
+the job behind it instead; --dry-run only warns.
 
 {Colors.BOLD}OPTIONS:{Colors.RESET}
     {Colors.YELLOW}--time TSID{Colors.RESET}           With restart: the step to restart from

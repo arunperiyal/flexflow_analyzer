@@ -14,6 +14,7 @@ only files whose every step is in cleaned/.
 
 import os
 import shutil
+from collections import deque
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -63,6 +64,119 @@ def _range(ts_ids) -> str:
     return f"{_fmt_tsid(min(ts_ids))} – {_fmt_tsid(max(ts_ids))}" if ts_ids else "—"
 
 
+INTERLEAVE_WINDOW = 20      # steps (in output intervals) two jobs of one case may differ by
+
+
+def unmix(ts_ids, interval: Optional[int] = None) -> Tuple[List[int], List[int]]:
+    """
+    Tell blocks of two jobs writing one file at once from a restart.
+
+    `ts_ids` are the tsIds in file order. Each block joins the stream whose
+    last step is below it and closest to it; one that no stream can take
+    (every stream is already at or past it) opens a new stream when it lies
+    within INTERLEAVE_WINDOW intervals of the furthest stream -- a second
+    writer -- and otherwise is a restart, which starts a new segment and is
+    left to the later-run-wins rule as before.
+
+    In a segment of several streams each step keeps the block of the stream
+    that reaches furthest (the job that survived; ties: the earlier stream)
+    and the other blocks are dropped; steps only another stream wrote stay.
+
+    Returns (indices to keep, in tsId order within a segment; indices
+    dropped). A file nobody wrote twice at once is returned whole.
+    """
+    interval = interval or _interval(ts_ids)
+    window = INTERLEAVE_WINDOW * interval
+    segments, streams = [], []          # streams: [last tsId, [indices]]
+
+    def close():
+        if streams:
+            segments.append(streams[:])
+            streams.clear()
+
+    for i, t in enumerate(ts_ids):
+        fits = [k for k, (last, _) in enumerate(streams) if last < t]
+        if fits:
+            k = max(fits, key=lambda k: (streams[k][0], -k))
+            streams[k][0] = t
+            streams[k][1].append(i)
+        elif streams and max(last for last, _ in streams) - t > window:
+            close()                     # a restart
+            streams.append([t, [i]])
+        else:
+            streams.append([t, [i]])    # the first block, or a second writer
+    close()
+
+    keep, dropped = [], []
+    for seg in segments:
+        if len(seg) == 1:
+            keep.extend(seg[0][1])
+            continue
+        order = sorted(range(len(seg)), key=lambda k: (-seg[k][0], k))   # furthest first
+        chosen = {}
+        for k in order:
+            for i in seg[k][1]:
+                chosen.setdefault(ts_ids[i], i)
+        picked = set(chosen.values())
+        keep.extend(sorted(picked, key=lambda i: ts_ids[i]))
+        dropped.extend(i for _, idx in seg for i in idx if i not in picked)
+    return keep, sorted(dropped)
+
+
+def _collapse_header(lines: list) -> list:
+    """A header that is its own pattern written 2 or more times is the pattern:
+    two jobs that opened the file before either wrote a step each wrote the
+    header (`nOsfs 1` `nOsfs 1`)."""
+    n = len(lines)
+    for size in range(1, n // 2 + 1):
+        if n % size == 0 and lines == lines[:size] * (n // size):
+            return lines[:size]
+    return lines
+
+
+def _run_list(numbers) -> str:
+    """[1, 2, 3, 5] -> "1-3, 5"."""
+    out, numbers = [], sorted(numbers)
+    for n in numbers:
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in out)
+
+
+def header_mismatch(runs, case_flag: str = "") -> List[str]:
+    """
+    Why runs cannot be joined: their headers differ. `runs` are (run number,
+    header bytes). The runs are grouped by header; the group of the newest
+    run is the one to keep, the first line where each other group differs from
+    it is shown, and the command that cleans only the newest group is named.
+    """
+    groups: Dict[bytes, List[int]] = {}
+    for n, header in runs:
+        groups.setdefault(header, []).append(n)
+    newest = max(n for n, _ in runs)
+    keep = next(h for h, ns in groups.items() if newest in ns)
+    lines = lambda h: h.decode(errors='replace').splitlines()
+    text = lambda l: (l[:60] + '…') if len(l) > 60 else l
+    out = []
+    for header, ns in sorted(groups.items(), key=lambda kv: min(kv[1])):
+        if header == keep:
+            out.append(f"runs {_run_list(ns)}: the newest header")
+            continue
+        a, b = lines(header), lines(keep)
+        for i in range(max(len(a), len(b))):
+            x, y = (a[i] if i < len(a) else '(none)'), (b[i] if i < len(b) else '(none)')
+            if x != y:
+                out.append(f"runs {_run_list(ns)}: line {i + 1} is '{text(x)}', the newest has '{text(y)}'")
+                break
+    mine = groups[keep]
+    if len(mine) == max(mine) - min(mine) + 1:
+        out.append(f"clean only the runs that belong together: "
+                   f"`case organise history clean {_run_list(mine).replace(', ', ',')}{case_flag}`")
+    return out
+
+
 def scan_blocks(path: Path) -> Tuple[bytes, List[Tuple[int, int, int]]]:
     """
     Split an OTHD/OISD file into its header (everything before the first
@@ -73,21 +187,38 @@ def scan_blocks(path: Path) -> Tuple[bytes, List[Tuple[int, int, int]]]:
     blocks = []
     offset = 0
     current = None  # (tsId, start)
+    tail = None     # the last lines of the block being read, as long as the header
+    repeat = 0      # bytes of the header repeated at the end of the block (see below)
+
+    def close(end):
+        # A second job that opens the file writes the header again, after
+        # the first job's last block: those lines are not part of that block.
+        blocks.append((current[0], current[1], end - (repeat if tail and b''.join(tail) == header else 0)))
+
     with open(path, 'rb') as f:
         for line in f:
             if line.startswith(b'tsId '):
                 if current is not None:
-                    blocks.append((current[0], current[1], offset))
+                    close(offset)
                 try:
                     ts_id = int(line.split()[1])
                 except (IndexError, ValueError):
                     ts_id = None
                 current = (ts_id, offset)
+                if tail is None:
+                    header = b''.join(_collapse_header(header.splitlines(keepends=True)))
+                    tail = deque(maxlen=len(header.splitlines(keepends=True)))
+                    repeat = len(header)
+                tail.clear()
             elif current is None:
                 header += line
+            elif tail is not None:
+                tail.append(line)
             offset += len(line)
-    if current is not None:
-        blocks.append((current[0], current[1], offset))
+    if current is None:
+        header = b''.join(_collapse_header(header.splitlines(keepends=True)))
+    else:
+        close(offset)
     return header, blocks
 
 
@@ -109,21 +240,36 @@ def check_file(path: Path) -> dict:
     bad_values = []  # block indices with a non-numeric value
     ts_id = None
     last_line = b''
+    header_lines = []   # the lines before the first tsId
+    tail = None         # the last lines of the block, as many as the header has
+
+    def finish():
+        # the header written again by a second job after this block is not part of it
+        if tail is not None and header_lines and list(tail) == header_lines:
+            del shape[len(shape) - len(header_lines):]
+        shapes.append((ts_id, tuple(shape)))
+
     with open(path, 'rb') as f:
         for line in f:
             last_line = line
             tokens = line.split()
             if tokens and tokens[0] == b'tsId':
                 if shape is not None:
-                    shapes.append((ts_id, tuple(shape)))
+                    finish()
                 try:
                     ts_id = int(tokens[1])
                 except (IndexError, ValueError):
                     ts_id = None
                 shape = []
+                if tail is None:
+                    header_lines[:] = _collapse_header(header_lines)
+                    tail = deque(maxlen=len(header_lines))
+                tail.clear()
                 continue
             if shape is None:
+                header_lines.append(line)
                 continue  # header
+            tail.append(line)
             if tokens and tokens[0][:1].isalpha():
                 shape.append((tokens[0], len(tokens)))
                 numbers = tokens[1:]
@@ -137,10 +283,10 @@ def check_file(path: Path) -> dict:
                 if not bad_values or bad_values[-1] != len(shapes):
                     bad_values.append(len(shapes))
     if shape is not None:
-        shapes.append((ts_id, tuple(shape)))
+        finish()
 
     result = {'blocks': len(shapes), 'ts_ids': [t for t, _ in shapes if t is not None],
-              'restarts': 0, 'cut': [], 'problems': []}
+              'restarts': 0, 'mixed': 0, 'cut': [], 'problems': []}
     if not shapes:
         result['cut'].append("no timesteps")
         return result
@@ -165,7 +311,10 @@ def check_file(path: Path) -> dict:
         problems.append(f"non-numeric values (tsId {listed})")
 
     ts_ids = result['ts_ids']
-    result['restarts'] = sum(1 for a, b in zip(ts_ids, ts_ids[1:]) if b <= a)
+    keep, dropped = unmix(ts_ids)
+    result['mixed'] = len(dropped)        # blocks of a second job writing the same file
+    kept = [ts_ids[i] for i in keep]
+    result['restarts'] = sum(1 for a, b in zip(kept, kept[1:]) if b <= a)
     return result
 
 
@@ -365,6 +514,7 @@ class HistoryMixin:
             else:
                 items = [(k, have[n]) for k, n in enumerate(sources, 1)]
         scanned = []
+        mixes = []      # (file, tsIds dropped, tsIds kept): two jobs wrote it at once
         for n, path in items:
             check = check_file(path)
             if check['problems']:
@@ -375,13 +525,21 @@ class HistoryMixin:
             dropped = None
             if check['cut'] and blocks:
                 dropped = blocks.pop()
+            keep, mixed = unmix([b[0] for b in blocks])
+            if mixed:
+                mixes.append((path, [blocks[i][0] for i in mixed], [blocks[i][0] for i in keep]))
+                blocks = [blocks[i] for i in keep]
             scanned.append((n, path, header, blocks, dropped))
         if not scanned:
             return {'header': b'', 'merged': [], 'runs': {}, 'superseded': 0, 'restarts': [],
-                    'dropped': [], 'swapped': [], 'sources': {}}
+                    'dropped': [], 'swapped': [], 'sources': {}, 'mixed': []}
         if len({header for _, _, header, blocks, _ in scanned if blocks}) > 1:
             say(f"  [red]✗[/red]  {label} runs have different headers "
                 f"(different probe/surface sets) — cannot join them")
+            case = getattr(getattr(self, 'args', None), 'case', None)
+            for text in header_mismatch([(n, h) for n, _, h, b, _ in scanned if b],
+                                        f" --case {case}" if case else ""):
+                say(f"      {text}")
             return None
 
         merged: List[Tuple[int, int, Path, int, int]] = []   # (tsId, run, file, start, end)
@@ -422,6 +580,7 @@ class HistoryMixin:
             'restarts': restarts,
             'dropped': [(path, d[0]) for _, path, _, _, d in scanned if d],
             'swapped': swapped,
+            'mixed': mixes,
             'sources': dict(enumerate(sources, 1)) if sources is not None else {},
         }
 
@@ -516,6 +675,13 @@ class HistoryMixin:
             if not plan['runs']:
                 self.console.print(f"  [dim]{label}: no runs in archive/ or cleaned/[/dim]")
                 continue
+            for path, ts_dropped, _ in plan['mixed']:
+                self.console.print(
+                    f"  [yellow]⚠[/yellow]  {label}: {self._rel(path)}: two jobs wrote it at once: "
+                    f"{len(ts_dropped):,} block(s) of the shorter-lived one left out "
+                    f"(tsId {_range(ts_dropped)}); "
+                    f"the one that ran furthest is kept. Their restart and PLT files of those steps "
+                    f"may be mixed too.")
             for path, ts in plan['dropped']:
                 self.console.print(f"  [yellow]⚠[/yellow]  {label}: {self._rel(path)}: last step "
                                    f"(tsId {ts}) cut off — left out")
@@ -739,6 +905,9 @@ class HistoryMixin:
                 status += " [yellow]" + "; ".join(notes) + "[/yellow]"
             if check['restarts']:
                 status += f" [dim]({check['restarts']} restart(s) inside)[/dim]"
+            if check.get('mixed'):
+                status += (f" [yellow]({check['mixed']} block(s) of a second job writing at "
+                           f"once; clean leaves them out)[/yellow]")
             table.add_row(self._rel(path), f"{check['blocks']:,}", _range(check['ts_ids']), status)
 
         for ext, label in self._types():

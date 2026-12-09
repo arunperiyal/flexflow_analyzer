@@ -108,6 +108,53 @@ name only the set ("Transferring binary..."), and `--files` has no bar.
       place, `3/41`, where the count is known beforehand); `--files` gets a
       bar; test; `CHANGELOG.md`
 
+### Phase 61: two jobs of one case are refused, noticed and cleaned (branch `double-submit`)
+
+From the user (2026-12-08, `CS4SG3U5P0`): a case got more than one main job.
+Both write `riser*.othd` and `riser*.oisd` at once, so the archive holds
+blocks of two jobs mixed (`tsId 5651 5651 5652 5652 ...`, then
+`5662 5663 5662 5664`), and `case organise history clean` cannot make sense
+of it. Three asks: `run main` must not submit when a job is already there;
+`run sq` must notice it for jobs submitted outside the program; `history
+clean` must deal with such a file.
+
+Open point for task 4: both jobs run the same steps, so the two blocks of a
+step are near-identical. Which one `clean` keeps (the first, the last) is
+decided with the user from the file, and the rst/plt of the same steps may
+be written by two jobs too: the clean only reports that, it does not touch
+them.
+
+- [x] `run main` refuses when a main job of the case is queued or running
+      (names its id and state); only `--dependency` (a chained job waits)
+      gets past it, `--dry-run` warns and still shows the script; test with a
+      stubbed queue (`main_impl/guard.py`)
+- [x] `run sq` marks a case that has more than one main job ("2 main jobs in
+      one case: ids ..."), also when the jobs were submitted outside the
+      program; test (`double_main_jobs`, also in `run sq watch`; a job with a
+      dependency is not counted)
+- [x] `auto show` warns about two main jobs of a case (two running: needs
+      you; a queued one beside a running one: a note); `auto` never submits a
+      main job, so there is nothing to stop; test (`decide._double_main`)
+- [x] Look at `CS4SG3U5P0/othd_files/archive/riser6.othd` and the oisd file:
+      how the blocks interleave (pairs, out-of-order tsIds), written down in
+      `docs/architecture/double_job_history.md`; decided with the user's
+      `sacct` output: keep the stream that runs furthest (the surviving job)
+- [x] `case organise history clean` separates interleaved blocks (a tsId seen
+      twice, a tsId going back by one or two inside a run is not a restart),
+      writes one clean sequence, and says how many blocks it dropped and
+      which steps; `check_file` reports it instead of failing; test with a
+      dummy file built like the user's (`history.unmix`)
+- [x] Docs, help text, `CHANGELOG.md`
+- [x] Found on the cluster (`CS4SG3U5P0`, 2026-12-08): the othd file cleans,
+      but `clean` stops on oisd with "runs have different headers" and does
+      not say which. The message names the runs, shows the first line where
+      their headers differ, and says how to clean only the runs that belong
+      together (`clean 5-6`); test; `CHANGELOG.md`
+- [x] Found with it: `riser6.oisd` begins `nOsfs 1` `nOsfs 1` (both jobs wrote
+      the header before either wrote a step), so its header differed from
+      runs 1-5; a header that is its own pattern repeated counts as one
+      header (`_collapse_header`); test; `CHANGELOG.md`
+
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
 `src/cli/completion.py` (1095 lines, used by the installer) holds three

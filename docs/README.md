@@ -36,6 +36,7 @@ stay as they are.
 | [architecture/webapp.md](architecture/webapp.md) | `webapp` | The web UI: layout, node picker, HTTP API |
 | [architecture/render_frame.md](architecture/render_frame.md) | | What a `field render` image is framed on |
 | [architecture/flowreel.md](architecture/flowreel.md) | | Files FlowReel expects from FlexFlow (not built yet) |
+| [architecture/double_job_history.md](architecture/double_job_history.md) | | History files written by two jobs of one case, and how `history clean` reads them |
 
 ## Development
 

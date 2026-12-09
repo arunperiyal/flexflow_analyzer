@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### 🧹 `history clean`: a header written twice at the top is one header
+
+- When two jobs opened the same `.oisd` before either wrote a step, the file
+  begins with the header twice (`nOsfs 1`, `nOsfs 1`). It no longer counts as
+  a different header from the other runs, so the oisd history joins again.
+
+### 🧹 `history clean` says which runs have different headers
+
+- "runs have different headers" now lists the runs of each header, the first
+  line where an older group differs from the newest, and the command that
+  cleans only the runs that belong together (`case organise history clean
+  5-6 --case X`).
+
+### 🧹 `history clean` reads a file two jobs wrote at once
+
+- When two jobs of one case wrote the same `.othd`/`.oisd` (a step twice, a
+  step going back by a few), `case organise history clean` no longer reads it
+  as a restart, which dropped a step and kept the shorter-lived job's blocks.
+  It keeps one block per step, from the job that ran furthest, and names the
+  left-out blocks and their steps; `verify` says the archive has a second
+  writer. The header the second job writes again when it opens the file is
+  not read as part of the first job's last block (it made `clean` refuse the
+  file: "unusual layout"). A restart far back is still a restart. The restart and PLT files of
+  the shared steps may be mixed: the clean only reports that.
+
+### ⚠️ `auto show` warns about two main jobs in one case
+
+- Two main jobs running in one case is a "needs you" item with the job ids,
+  `scancel` and the history check to run afterwards. A queued job beside a
+  running one is a note (it may be chained with `--dependency`). `auto` itself
+  never submits a main job.
+
+### ⚠️ `run sq` warns about two main jobs in one case
+
+- When a case has more than one main job queued or running (also ones
+  submitted outside the program), `run sq` and `run sq watch` end the table
+  with `2 main jobs in one case CS1: 11 (RUNNING), 12 (PENDING)`. A job
+  chained with a dependency waits and is not counted.
+
+### 🚫 `run main` does not submit a second main job
+
+- When a main job of the case is queued or running, `run main` says which
+  (id and state) and submits nothing, before it changes `simflow.config` or
+  the script. Two jobs write the same history and restart files and mix them.
+  `--dependency` still chains a job after the running one; `--dry-run` only
+  warns. If the queue cannot be read it says so and goes on.
+
 ### 📥 The download bar names the file being fetched
 
 - `case download` says which file is coming (`Fetching <file> (3/41)`; a whole
