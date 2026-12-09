@@ -960,6 +960,26 @@ def _steady(w):
              'steady')
 
 
+def _double_main(plan, main_now):
+    """Two main jobs of one case write the same history and restart files. Two
+    running is certain; a queued one beside a running one may be chained with
+    --dependency (the queue read here does not show it), so that is a note.
+    auto never submits a main job, so this only tells the user."""
+    if len(main_now) < 2:
+        return
+    ids = ', '.join(f"{j.jobid} ({j.state})" for j in main_now)
+    running = [j for j in main_now if j.state in RUNNING]
+    if len(running) >= 2:
+        plan.add('needs', f"{len(running)} main jobs run in this case at once: {ids}. They write the "
+                          f"same .othd/.oisd, restart and PLT files and mix them. Cancel one with "
+                          f"`scancel <id>`, then check the history with "
+                          f"`case organise history clean --case {plan.name} --dry-run`.")
+    else:
+        plan.add('note', f"{len(main_now)} main jobs of this case are in the queue: {ids}. If the "
+                         f"later one is not chained with --dependency, cancel it (`scancel <id>`): "
+                         f"two jobs mix the history files.")
+
+
 def decide(snap: CaseSnapshot, conf, cloud_ok: bool, sacct_ok: bool) -> CasePlan:
     if snap.error:
         plan = CasePlan(snap.name, 'skipped')
@@ -989,6 +1009,7 @@ def decide(snap: CaseSnapshot, conf, cloud_ok: bool, sacct_ok: bool) -> CasePlan
         resume = (f", restarts from {snap.restart_tsid}"
                   if job.kind == 'main' and job.pending and snap.restart_tsid is not None else '')
         plan.facts.append(f"{job.kind} job {job.jobid} {job.state.lower()}{resume}")
+    _double_main(plan, main_now)
     cloud = snap.cloud if cloud_ok else None
     rst_remote = {}                              # restart set step -> parts on the remote
     if cloud is not None:

@@ -55,6 +55,9 @@ Organize and clean up case directories. Pick one subcommand.
             left has no cleaned file. Records where each run took over in
             {Colors.CYAN}.restarts{Colors.RESET}. Once archive/ is pruned a cleaned file is the
             run's only copy: cutting one shorter asks first.
+            A file two jobs of one case wrote at once (a step twice, a step
+            going back by a few) is told from a restart: each step keeps the
+            block of the job that ran furthest, and the others are named.
 
         {Colors.CYAN}clean RUNS{Colors.RESET}   (1,2,3 or 1-3 or 1,3-5; ascending)
             Clean only those runs of archive/, and make cleaned/ hold exactly

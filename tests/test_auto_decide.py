@@ -817,3 +817,22 @@ def test_nothing_is_a_candidate_when_the_queue_or_the_remote_is_unknown():
 def test_a_running_post_job_blocks_every_candidate():
     plan = decide(deletable(jobs=[job('postcase', 'RUNNING')]), CONF, True, True)
     assert 'delete' not in plan.ctx
+
+
+def test_two_running_main_jobs_need_the_user():
+    plan = decide(snap(jobs=[job('maincase', 'RUNNING', jobid='11'),
+                             job('maincase', 'RUNNING', jobid='12')]), CONF, True, True)
+    text = next(t for t in kinds(plan, 'needs') if 'main jobs run in this case at once' in t)
+    assert '11 (RUNNING)' in text and '12 (RUNNING)' in text and 'scancel' in text
+
+
+def test_a_queued_main_job_beside_a_running_one_is_a_note():
+    plan = decide(snap(jobs=[job('maincase', 'RUNNING', jobid='11'),
+                             job('maincase', 'PENDING', jobid='12')]), CONF, True, True)
+    assert any('--dependency' in t for t in kinds(plan, 'note'))
+    assert not any('at once' in t for t in kinds(plan, 'needs'))
+
+
+def test_one_main_job_says_nothing_about_two():
+    plan = decide(snap(jobs=[job('maincase', 'RUNNING', jobid='11')]), CONF, True, True)
+    assert not any('main jobs' in i.text for i in plan.items)
