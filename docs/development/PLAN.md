@@ -125,6 +125,44 @@ name only the set ("Transferring binary..."), and `--files` has no bar.
       place, `3/41`, where the count is known beforehand); `--files` gets a
       bar; test; `CHANGELOG.md`
 
+### Phase 63: an upload or download survives a dropped connection (branch `upload-resume`)
+
+From the user (2026-12-09, `CS4SG3U6P0`, `case upload plt` to `cloud`): the
+connection is reset in the middle of a 2.5 GB PLT, twice in a row at
+different places (file 6 at 1.2 GB after 2 min; file 3 at 0.6 GB after
+3 min): `Socket exception: Connection reset by peer`, `SSHException: Server
+connection dropped`. It is not one file or one size, so the connection has to
+be expected to drop. What happens now: `send_checked` deletes the `.part` on
+any failure (the bytes sent are lost), the upload stops at that file (the
+others are never tried), `.casestatus.md` and `.restarts` are "not carried:
+Socket is closed", and `--resume` continues at the target (directory), not
+inside the file. The SSH connection sets only a connect timeout, no keep-alive.
+
+Design: a file is the unit that is retried. A dropped connection is told from
+a refused file (md5 differs, no space, no permission): only the first is
+retried. The `.part` of a dropped connection is kept and the send goes on
+from its size; the md5 at the end still decides whether the file is whole.
+
+- [ ] Find where the transfer commands connect and loop over files
+      (`case upload`, `case download`, `auto apply`); write down in
+      `docs/architecture/` what a drop does today and where a reconnect
+      goes
+- [ ] The SSH connection sends keep-alives, and says that it is lost
+      (`is_alive`) so a caller can tell a drop from a refusal; test with a
+      fake transport
+- [ ] `send_checked` keeps the `.part` of a dropped connection, and a later
+      send of the same file goes on from the size already there (SFTP
+      append from an offset); the md5 of the whole file is checked at the
+      end; a wrong-sized or changed local file starts over; test
+- [ ] On a drop the command reconnects (a few tries, each said on the line:
+      `connection lost, retrying 2/3`) and sends the file again from the
+      `.part`; the files after it are tried, and what still failed is listed at
+      the end (exit as incomplete); `.casestatus.md` and `.restarts` go after
+      the reconnect; test with a fake that drops mid-file
+- [ ] `case download` the same way (it already writes a `.part`), and the
+      bar shows `resumed at 1.2 GB`; test
+- [ ] Docs, help text (`--resume` says what it continues), `CHANGELOG.md`
+
 ### Phase 62: the `.restarts` flag of `auto show` can be acted on (branch `restarts-flag`)
 
 From the user (2026-12-09, `CH4SG3U4P1`): `auto show` lists four lines
