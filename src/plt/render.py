@@ -469,9 +469,47 @@ def _default_isovalue(mesh, cvar, log=print, warn=None):
     return value
 
 
+VOLUME_CELL_TYPES = frozenset({10, 11, 12, 13, 14, 41, 42})    # tet, voxel, hexa, wedge, pyramid, ...
+
+
+def has_volume_cells(mesh) -> bool:
+    """Whether the mesh has any 3-D cell. A surface zone (the cylinder wall, say) has
+    triangles and quads only: its velocity gradient, and so lambda2, has nothing to
+    work on, and an isosurface of it has no points."""
+    if mesh.n_cells == 0:
+        return False
+    types = getattr(mesh, "celltypes", None)
+    if types is None:               # PolyData: a surface by definition
+        return False
+    return bool(VOLUME_CELL_TYPES.intersection(set(int(t) for t in types)))
+
+
+def empty_reason(mesh, cvar, values) -> str:
+    """Why the isosurfaces of `cvar` at `values` have no points, in one short phrase
+    (for the step line of a sweep). Tells apart: nothing left of the mesh, a surface
+    zone with no volume, a value outside the variable's range, and a value inside
+    the range that no cell crosses."""
+    if mesh.n_cells == 0:
+        return "no cells left after the domain and threshold crop"
+    if not has_volume_cells(mesh):
+        return ("the zone has no volume cells (a surface zone); an isosurface needs "
+                "the volume zone, e.g. zone: FIELD")
+    lo, hi = (float(v) for v in mesh.get_data_range(cvar))
+    outside = [float(v) for v in values if not lo <= float(v) <= hi]
+    if outside and len(outside) == len(list(values)):
+        shown = ", ".join("%.4g" % v for v in outside)
+        return "%s %s is outside [%.4g, %.4g]" % (cvar, shown, lo, hi)
+    return "%s is inside [%.4g, %.4g] but no cell crosses it" % (cvar, lo, hi)
+
+
 def _iso_surface(mesh, cfg, log=print, warn=None):
     """The isosurface(s) of contour.variable at contour.isosurfaces."""
     cvar = cfg["contour"]["variable"]
+    if mesh.n_cells == 0:       # the crop took everything: there is no array left to read a range from
+        import pyvista as pv
+        cfg["_empty_reason"] = empty_reason(mesh, cvar, [])
+        log("contour '%s': no cells left after the domain and threshold crop" % cvar)
+        return pv.PolyData()
     log("contour '%s' range: [%.4g, %.4g]" % ((cvar,) + tuple(mesh.get_data_range(cvar))))
     values = cfg["contour"].get("isosurfaces")
     if values is None or (hasattr(values, "__len__") and len(values) == 0):
@@ -488,6 +526,9 @@ def _iso_surface(mesh, cfg, log=print, warn=None):
     cfg["contour"]["isosurfaces"] = values
     surf = mesh.contour(isosurfaces=list(values), scalars=cvar)
     log("isosurface: %d points, %d cells" % (surf.n_points, surf.n_cells))
+    if surf.n_points == 0:
+        # Read back by _render for the caller's one line about the step
+        cfg["_empty_reason"] = empty_reason(mesh, cvar, values)
     return surf
 
 
@@ -534,6 +575,11 @@ def _slice_surface(mesh, cfg, log=print, warn=None):
         log("slice: %d planes along %s" % (count, list(n)))
 
     log("surface: %d points, %d cells" % (surf.n_points, surf.n_cells))
+    if surf.n_points == 0:
+        b = mesh.bounds
+        cfg["_empty_reason"] = ("the plane misses the mesh (bounds x %.4g..%.4g, y %.4g..%.4g, "
+                                "z %.4g..%.4g)" % tuple(b)) if mesh.n_cells else \
+            "no cells left after the domain and threshold crop"
     return surf
 
 
@@ -1187,6 +1233,8 @@ def _render(cfg, mode, log=print, warn=None, state=None):
         state["color_range"] = merged["color"].get("range")
         # What the step made, for the caller's one line about it
         state["points"] = 0 if surf is None else surf.n_points
+        if merged.get("_empty_reason"):
+            state["why"] = merged["_empty_reason"]
         if mode == "iso":
             state["isovalues"] = [float(v) for v in merged["contour"].get("isosurfaces") or []]
     return outputs

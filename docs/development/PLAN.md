@@ -211,17 +211,24 @@ be told apart on the user's data: the value lies outside the variable's range
 the other side of it); the domain box or the zone holds none of the field;
 the cached `lambda2` was made from other data.
 
-- [ ] Find the reason on the user's case: one step with its messages
-      (`field render iso ... --t1 6500 --t2 6500`, the contour range line and
-      the isosurface line); write down what it was
-- [ ] The step line says why an iso or slice is empty: the value against the
-      range of the variable (`empty iso: lambda2 -1 is outside [-0.4, 7.2]`),
-      or the share of the points inside the domain; test with a dummy mesh
-- [ ] When the value is outside the range, the first step warns once and
-      names a value to try (a few percent of the minimum, as the help says);
-      test
-- [ ] The fix of the cause found in the first task (left open until then);
-      `CHANGELOG.md`
+- [x] Find the reason on the user's case: the user had typed `zone: cyl`, a
+      surface zone, not `FIELD`; a surface has no volume cells, so lambda2 has
+      nothing to work on and an isosurface of it has no points (the data and
+      the iso settings were fine)
+- [x] The step line says why an iso or slice is empty, from `empty_reason`:
+      a surface zone (no volume cells, name `FIELD`), nothing left after the
+      crop, a value outside the variable's range
+      (`empty iso (lambda2 -1 is outside [-0.4, 7.2])`), a value inside it
+      that no cell crosses, a slice plane that misses the mesh; an empty
+      mesh no longer fails the step; test with dummy meshes
+      (`tests/test_field_render_empty.py`)
+- [ ] The first empty step warns once with the whole sentence and what to do:
+      for a surface zone the zone to use (the zones the file has), for a value
+      outside the range one to try (a few percent of the minimum, as the help
+      says); `CHANGELOG.md`; test
+- [ ] Before the sweep: when the zone chosen has no volume cells and the mode
+      is iso, say so once and stop instead of rendering every step empty
+      (the zone is known from the first conversion); test
 
 ## Backlog
 
