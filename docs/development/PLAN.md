@@ -155,6 +155,39 @@ them.
       runs 1-5; a header that is its own pattern repeated counts as one
       header (`_collapse_header`); test; `CHANGELOG.md`
 
+### Phase 57: files of an earlier run are told apart (branch `stale-run-files`)
+
+From the user (2026-12-06, `CS4SG3U4P0`): the case ran to step 10950, was
+restarted from step 1 because the geometry was wrong, and nothing on the
+cluster or on cloud was deleted. `auto show` now takes the old run's 10950
+as the newest restart set and warns about history it cannot find. Nothing
+records that the run was reset, so old and current files look alike. A restart
+from a step other than the newest set has no failsafe either.
+
+Idea: after a restart from step S at time T, a file for a step above S that
+was written before T belongs to an earlier run.
+
+- [x] Find where `auto` gets the run's start time and how it decides "above
+      the solver's step"; write down what it uses today
+      (`docs/architecture/stale_run.md`)
+- [x] A stale classifier (steps above the restart step, written before the
+      run started) for local `rst`, `plt`, `out` and for the cloud listing;
+      test
+      (`src/core/auto/stale.py`; `auto show` does not use it yet)
+- [x] `auto show` uses it: stale files are not newest and not present, and
+      are listed (the delete action is the next task: `auto` has no command
+      that deletes a restart set by step)
+- [x] `run main` checks `restartTsId` against the newest set of the current
+      run; lists what lies above it; asks before deleting (`--dry-run`;
+      `--delete-above` instead of `--yes`, which only skips the restart
+      question and must not delete data)
+- [x] `auto show` names the step to restart from ("set restartTsId 6350"),
+      also while a post job runs
+- [x] A one-time declaration (`case status update --since`) for a reset nobody recorded
+- [x] Tests with a dummy case run to 10950 and restarted from 1; docs;
+      `CHANGELOG.md` (`tests/test_auto_stale_scenario.py`,
+      `docs/architecture/stale_run.md`)
+
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
 `src/cli/completion.py` (1095 lines, used by the installer) holds three

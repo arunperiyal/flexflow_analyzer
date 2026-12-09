@@ -836,3 +836,88 @@ def test_a_queued_main_job_beside_a_running_one_is_a_note():
 def test_one_main_job_says_nothing_about_two():
     plan = decide(snap(jobs=[job('maincase', 'RUNNING', jobid='11')]), CONF, True, True)
     assert not any('main jobs' in i.text for i in plan.items)
+
+
+
+def reset_snap(**kw):
+    """A run to step 600 was reset to the start (restartFlag off); the new job began at
+    START, reached 350 and ended. Sets 500, 550 and PLTs 350-600 are the first run's:
+    written before START. The live history is archived, so the solver's step is unknown."""
+    old, new = START - 5000, START + 500
+    base = dict(restart_flag=False, restart_tsid=None, live=None, archive_range=(1, 350),
+                main_start=START, jobs=[],
+                out={t: [] for t in (300, 350)}, settled=[300, 350],
+                rst={300: 4, 350: 4, 500: 4, 550: 4},
+                rst_time={300: new, 350: new, 500: old, 550: old},
+                rst_files={t: {f"RUN_1/riser.{t}_{k}.rst": 100 for k in range(4)}
+                           for t in (300, 350, 500, 550)},
+                cloud=cloud_with(*range(50, 601, 50)),
+                cloud_mtime={f"binary/riser.{t}.plt": (new if t <= 300 else old)
+                             for t in range(50, 601, 50)})
+    base.update(kw)
+    return snap(**base)
+
+
+def test_after_the_job_ends_old_sets_do_not_count_as_newest():
+    plan = decide(reset_snap(), CONF, True, True)
+    assert plan.ctx['stale_rst'] == [500, 550]
+    assert plan.ctx['rst_newest_kept'] == [300, 350]
+
+
+def test_cloud_plts_written_before_a_reset_are_posted_again():
+    plan = decide(reset_snap(), CONF, True, True)
+    assert plan.ctx['stale_plt'] == [350, 400, 450, 500, 550, 600]
+    assert any('The run began at step 0' in t for t in kinds(plan, 'flag'))
+
+
+def test_a_restart_without_a_step_is_not_judged():
+    plan = decide(reset_snap(restart_flag=True), CONF, True, True)
+    assert not plan.ctx.get('stale_rst') and not plan.ctx.get('stale_plt')
+
+
+def stopped_with_sets(**kw):
+    """Stopped at 600 after a restart from 300 (config still says 300); the run's own sets are
+    350 and 400, and the earlier run's 500, 550 (written before the run began) are not its."""
+    old, new = START - 5000, START + 500
+    base = dict(restart_flag=True, restart_tsid=300, live=None, archive_range=(301, 600),
+                main_start=START, ended=[job('maincase', 'TIMEOUT')],
+                rst={300: 4, 350: 4, 400: 4, 500: 4, 550: 4},
+                rst_time={300: new, 350: new, 400: new, 500: old, 550: old},
+                cloud=cloud_with(*range(50, 601, 50)))
+    base.update(kw)
+    return snap(**base)
+
+
+def test_the_restart_step_is_named_with_the_config_value():
+    text = kinds(decide(stopped_with_sets(), CONF, True, True), 'needs')[-1]
+    assert '--time 400' in text and 'restartTsId is 300 now' in text
+
+
+def test_the_restart_step_is_named_while_a_post_job_runs():
+    s = stopped_with_sets(jobs=[job('postcase', 'RUNNING')])
+    plan = decide(s, CONF, True, True)
+    assert plan.state == 'post running'
+    text = kinds(plan, 'note')[-1]
+    assert '--time 400' in text and 'submit it after that job ends' in text
+    assert not any('Stopped at step' in t for t in kinds(plan, 'needs'))
+
+
+def test_a_declared_reset_marks_files_below_the_restart_step_too():
+    # restarted from 300 at START, but the whole case was computed again from 0 at START-1000:
+    # the PLTs 50-300 written before that are the first run's, though they are below 300
+    old, new = START - 5000, START - 500
+    s = stopped_with_sets(since=START - 1000, restart_tsid=300,
+                          cloud_mtime={f"binary/riser.{t}.plt": (old if t <= 100 else new)
+                                       for t in range(50, 601, 50)})
+    plan = decide(s, CONF, True, True)
+    assert plan.ctx['stale_plt'][:2] == [50, 100]
+    assert any('A reset to step 0 was declared' in t or 'declared' in t for t in kinds(plan, 'flag'))
+
+
+def test_without_a_declaration_files_below_the_restart_step_are_trusted():
+    old, new = START - 5000, START - 500
+    s = stopped_with_sets(restart_tsid=300,
+                          cloud_mtime={f"binary/riser.{t}.plt": (old if t <= 100 else new)
+                                       for t in range(50, 601, 50)})
+    plan = decide(s, CONF, True, True)
+    assert 50 not in (plan.ctx.get('stale_plt') or [])

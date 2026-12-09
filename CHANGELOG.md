@@ -49,6 +49,44 @@
   `--dependency` still chains a job after the running one; `--dry-run` only
   warns. If the queue cannot be read it says so and goes on.
 
+### 📅 `case status update --since` declares a reset nobody recorded
+
+- `case status update --since '2026-12-02 09:30'` says when the case was
+  computed again from step 0. It is kept in `.casestatus.md` (`run_since:`,
+  logged too). `auto show` then treats restart sets and PLTs, here and on the
+  remote, written before that time as the earlier run's, also for steps below
+  the restart step, and lists them as an old run instead of present. A restart
+  later is judged on its own, as before.
+
+### 🔁 `auto show` names the step to restart from, also while a post job runs
+
+- A stopped run is offered `run main restart --case C --time N`, N being the
+  newest complete restart set of the run itself. This also appears while a
+  post job is running, with a note to submit the restart after that job ends
+  (the main job archives the run directory's output first). When
+  `restartTsId` in `simflow.config` is a different step, the line says what it
+  is now.
+
+### 🛑 `run main` lists the restart sets above its start step
+
+- Before it submits, `run main` finds the restart sets above the step the run
+  starts from (`reset` is step 0, `restart --time N` is N, a plain submit
+  follows `simflow.config`). The run computes those steps again, and until it
+  does they look like the newest sets. It lists them with their size and asks
+  whether to delete them (`y`, `N` keeps, `a` aborts). `--delete-above` answers
+  yes; `--dry-run` only lists. Nothing is deleted while a main job of the case
+  is queued or running.
+- A restart from a step below the newest complete set says so and names the
+  command to continue from that set.
+
+### 🧹 `auto show` tells the files of an earlier run from the current one
+
+- A restart set or a PLT (here or on the remote) above the step the run
+  started from, written before the run began, is the earlier run's. It is not
+  counted as the newest set, not trusted as a PLT, and `auto` lists it as an
+  old run. This holds after the job ends, when the live history is gone, and
+  after a restart from step 0, which had no restart step to compare with.
+
 ### 📥 The download bar names the file being fetched
 
 - `case download` says which file is coming (`Fetching <file> (3/41)`; a whole

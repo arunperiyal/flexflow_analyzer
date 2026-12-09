@@ -56,6 +56,8 @@ class CaseSnapshot:
     out_freq: Optional[int] = None
     max_steps: Optional[int] = None
     restart_tsid: Optional[int] = None          # restartTsId when restartFlag is on
+    restart_flag: bool = False                  # restartFlag in simflow.config
+    since: Optional[float] = None               # when the user declared a reset to step 0 (.casestatus.md)
     run_rel: str = ''                           # run dir relative to the case (RUN_1)
     jobs: List[slurm.Job] = field(default_factory=list)       # in the queue now
     ended: List[slurm.Job] = field(default_factory=list)      # from sacct, oldest first
@@ -81,6 +83,7 @@ class CaseSnapshot:
     settled: List[int] = field(default_factory=list)
     unsettled: Dict[int, str] = field(default_factory=dict)
     rst: Dict[int, int] = field(default_factory=dict)         # step -> parts
+    rst_time: Dict[int, float] = field(default_factory=dict)  # step -> mtime of its oldest part
     binary: Dict[int, PltCheck] = field(default_factory=dict)
     ascii: Set[int] = field(default_factory=set)
     run_size: int = 0
@@ -248,6 +251,12 @@ def observe_case(case_dir, jobs: List[slurm.Job], ended: List[slurm.Job],
         snap.max_steps = DefConfig.find(case_dir, p).max_time_steps
     except Exception:
         snap.max_steps = None
+    snap.restart_flag = bool(cfg.restart_flag)
+    try:
+        from .. import case_status
+        snap.since = case_status.run_since(case_dir)
+    except OSError:
+        snap.since = None
     if cfg.restart_flag and cfg.restart_tsid is not None:
         snap.restart_tsid = int(cfg.restart_tsid)
     run_dir = cfg.run_dir(case_dir)
@@ -336,6 +345,8 @@ def observe_case(case_dir, jobs: List[slurm.Job], ended: List[slurm.Job],
             if m:
                 step = int(m.group(1))
                 snap.rst[step] = snap.rst.get(step, 0) + 1
+                when = _mtime(f) or 0.0
+                snap.rst_time[step] = min(when, snap.rst_time.get(step, when))
                 snap.rst_files.setdefault(step, {})[f"{snap.run_rel}/{f.name}"] = size
                 continue
             m = plt_pat.match(f.name)

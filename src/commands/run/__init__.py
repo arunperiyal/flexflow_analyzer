@@ -103,6 +103,8 @@ class RunCommand(BaseCommand):
                                       '(default: the last written .rst file)')
         main_parser.add_argument('-y', '--yes', action='store_true',
                                  help='With restart: do not ask for confirmation')
+        main_parser.add_argument('--delete-above', action='store_true',
+                                 help='Delete the restart sets above the step the run starts from, without asking')
         main_parser.add_argument('--dependency', type=str, metavar='JOB_ID', help='Job dependency')
         main_parser.add_argument('--partition', type=str, metavar='NAME', help='Apply partition header to script')
         main_parser.add_argument('--account', type=str, metavar='NAME', help='Set SLURM account (passed to sbatch)')

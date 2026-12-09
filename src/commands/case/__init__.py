@@ -388,6 +388,10 @@ class CaseCommand(BaseCommand):
                                    help='update: add a timestamped line to the log')
         status_parser.add_argument('--state', choices=STATUS_STATES,
                                    help='update: set the state (logged too)')
+        status_parser.add_argument('--since', metavar='TIME',
+                                   help="update: when the case was computed again from step 0 "
+                                        "('2026-12-02 09:30'); files of the run before that "
+                                        "are not the current run's (auto)")
         status_parser.add_argument('--no-create', action='store_true',
                                    help='Do not write .casestatus.md if it is not there')
         status_parser.add_argument('-h', '--help', action='store_true',
