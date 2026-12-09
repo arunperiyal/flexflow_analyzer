@@ -250,6 +250,38 @@ plan.
       steps after them still get a post job (today the first one holds the
       whole plan back). Needs a decision on the holes rule first.
 
+### Phase 60: a sweep says why an isosurface came out empty (branch `empty-iso`)
+
+From the user (2026-12-07, `BR0SG0U1P0`): `field render iso` over 6500-7000
+every 5 ends every step with `cached · empty iso · 2 images`, with
+`lambda2 = -1`. The line says only that the surface has no points; the reason
+is in the step's own messages (the data range of the contour variable, the
+isosurface at the value) which a sweep keeps out of sight. Likely reasons, to
+be told apart on the user's data: the value lies outside the variable's range
+(lambda2 is quadratic in the velocity gradient, so -1 can be beyond it, or
+the other side of it); the domain box or the zone holds none of the field;
+the cached `lambda2` was made from other data.
+
+- [x] Find the reason on the user's case: the user had typed `zone: cyl`, a
+      surface zone, not `FIELD`; a surface has no volume cells, so lambda2 has
+      nothing to work on and an isosurface of it has no points (the data and
+      the iso settings were fine)
+- [x] The step line says why an iso or slice is empty, from `empty_reason`:
+      a surface zone (no volume cells, name `FIELD`), nothing left after the
+      crop, a value outside the variable's range
+      (`empty iso (lambda2 -1 is outside [-0.4, 7.2])`), a value inside it
+      that no cell crosses, a slice plane that misses the mesh; an empty
+      mesh no longer fails the step; test with dummy meshes
+      (`tests/test_field_render_empty.py`)
+- [x] The first empty step warns once with the whole sentence and what to do:
+      for a surface zone the zone to use (`FIELD`; the converted file does not
+      carry the other zone names), for a value
+      outside the range one to try (a few percent of the minimum, as the help
+      says); `CHANGELOG.md`; test
+- [ ] Before the sweep: when the zone chosen has no volume cells and the mode
+      is iso, say so once and stop instead of rendering every step empty
+      (the zone is known from the first conversion); test
+
 ## Backlog
 
 Not split into tasks yet. Each needs a decision before it becomes a phase.

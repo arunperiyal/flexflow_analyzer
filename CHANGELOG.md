@@ -11,6 +11,19 @@
   lines, so a wrong one is deleted by hand (`case organise history clean`
   never rewrote it, as the old text said).
 
+### 🔎 `field render` says why an iso or slice is empty
+
+- A sweep line that said only `empty iso` now names the reason in brackets:
+  `empty iso (the zone has no volume cells (a surface zone); an isosurface
+  needs the volume zone, e.g. zone: FIELD)`, `(lambda2 -1 is outside [-0.4,
+  7.2])`, `(no cells left after the domain and threshold crop)`, or for a
+  slice `(the plane misses the mesh ...)`. A crop that takes every cell no
+  longer fails the step.
+- The first empty step also warns once, in full: `the isosurface of 'lambda2'
+  at -1 is empty: lambda2 -1 is outside [-0.4, 7.2]. A value inside the
+  range, such as --values -0.09 (its 1% percentile), draws something.`; for
+  a surface zone it names `FIELD` instead.
+
 ### 🧹 `history clean`: a header written twice at the top is one header
 
 - When two jobs opened the same `.oisd` before either wrote a step, the file

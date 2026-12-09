@@ -442,7 +442,9 @@ class _Progress:
         else:
             points = notes.get("points")
             if points == 0:
-                parts.append(f"{Colors.YELLOW}empty {self.mode}{Colors.RESET}")
+                why = notes.get("why")
+                parts.append(f"{Colors.YELLOW}empty {self.mode}{Colors.RESET}"
+                             + (f" {Colors.DIM}({why}){Colors.RESET}" if why else ""))
             elif points is not None:
                 parts.append(f"{points:,} points")
             iso = notes.get("isovalues")
@@ -773,6 +775,7 @@ def _render_step(args, cfg, mode, step, binary_dir, problem, out_dir, stem, ext,
         sys.exit(1)
 
     _note(logger, "points", state.get("points"))
+    _note(logger, "why", state.get("why"))
     if state.get("isovalues") and cfg["contour"].get("isosurfaces") is None:
         _note(logger, "isovalues", state["isovalues"])    # automatic: it changes per step
     return outs
