@@ -206,6 +206,34 @@ was written before T belongs to an earlier run.
       `CHANGELOG.md` (`tests/test_auto_stale_scenario.py`,
       `docs/architecture/stale_run.md`)
 
+### Phase 58: a long command runs in the background (branch `background-jobs`)
+
+From the user (2026-12-06): while a transfer runs, the shell is held, so a
+second terminal is needed for the next task. Decided: the general part lives
+in shellkit (`command &`, a `jobs` builtin, a status record per job, a check
+at each prompt that prints the jobs that finished); this program makes its
+commands fit it. shellkit's own plan holds its tasks. The child is a separate
+process: `python3 main.py <line>` with the `use` context and the directory
+passed on, its output in a log file, its exit code written when it ends.
+
+- [ ] Write the contract with shellkit (`docs/architecture/background_jobs.md`):
+      the status record, the log, what the child receives, how a finished job
+      is reported (a line at the next prompt, also after the shell was closed)
+- [ ] Output that is not a terminal is plain lines: the upload and download
+      bars (and other progress bars) print one line per step instead of
+      redrawing; test
+- [ ] A command that asks a question (the deleting ones) is refused when run
+      detached unless `--yes` is given; test that the walk of all commands
+      names which are allowed
+- [ ] shellkit side (its own plan): `&`, `jobs` (`--log`, `--kill`), the
+      status record and the prompt check; the version this program needs
+- [ ] Docs, help text, `CHANGELOG.md`
+- [ ] Last, optional: a Unix socket per job (`~/.ff/jobs/<id>.sock`, only the
+      user can open it) so the shell shows progress and "done" as it
+      happens; the child falls back to the status file when no one listens.
+      Decide first whether a line is printed above the prompt or waits for
+      the next one
+
 ### Phase 50: outer-shell completion reads the real command tree (branch `shell-completion`)
 
 `src/cli/completion.py` (1095 lines, used by the installer) holds three
