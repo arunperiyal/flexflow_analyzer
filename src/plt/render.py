@@ -619,6 +619,45 @@ def _plane_origins(mesh, n, count):
     return [n * (lo + i * step) for i in range(1, count + 1)]
 
 
+def body_section(body, normal, origin):
+    """The cross-section of the surface `body` at a plane, filled: a flat
+    triangulated PolyData, concave outlines (grooves) followed. Returns
+    (section, None), or (None, why) when the plane misses the body or the
+    outline there does not close."""
+    import numpy as np
+    import pyvista as pv
+    import vtk
+
+    cut = body.slice(normal=list(normal), origin=list(origin))
+    if cut.n_cells == 0:
+        return None, "the plane misses the body"
+    # One point per place and one edge per pair: a plane through a ring of
+    # nodes is cut from the cells on both sides of it.
+    cut = cut.clean(tolerance=1e-7)
+    lines = cut.lines
+    edges, i = set(), 0
+    while i < len(lines):
+        n = lines[i]
+        ids = lines[i + 1:i + 1 + n]
+        edges.update((min(a, b), max(a, b)) for a, b in zip(ids[:-1], ids[1:]) if a != b)
+        i += n + 1
+    degree = np.zeros(cut.n_points, dtype=int)
+    for a, b in edges:
+        degree[a] += 1
+        degree[b] += 1
+    if not edges or np.any((degree != 0) & (degree != 2)):
+        return None, "the body's outline at the plane does not close"
+    outline = pv.PolyData(np.asarray(cut.points),
+                          lines=np.hstack([(2, a, b) for a, b in sorted(edges)]))
+    fill = vtk.vtkContourTriangulator()
+    fill.SetInputData(outline)
+    fill.Update()
+    section = pv.wrap(fill.GetOutput())
+    if section.n_cells == 0:
+        return None, "the body's outline at the plane could not be filled"
+    return section, None
+
+
 def _load_body(cfg, log=print):
     """The context surface, if one was asked for and converted."""
     import pyvista as pv
