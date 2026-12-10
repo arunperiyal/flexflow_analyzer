@@ -50,6 +50,7 @@ One row per variable instead of one row per timestep.
     {Colors.YELLOW}maxloc{Colors.RESET}   {Colors.BOLD}where{Colors.RESET} the maximum happens, not how big it is
     {Colors.YELLOW}minloc{Colors.RESET}   the same for the minimum
     {Colors.YELLOW}zeroloc{Colors.RESET}  where the signal crosses zero, both ways
+    {Colors.YELLOW}meanloc{Colors.RESET}  where the signal crosses its own mean, both ways
 
 {Colors.BOLD}MAXLOC / MINLOC:{Colors.RESET}
     Answer "which PLT should I render to see the wake at peak amplitude" --
@@ -75,13 +76,13 @@ One row per variable instead of one row per timestep.
     comes from outFreq in simflow.config, or {Colors.YELLOW}--freq{Colors.RESET}.
 
 {Colors.BOLD}PIPING:{Colors.RESET}
-    maxloc, minloc and zeroloc offer the PLT they chose to the command after a
+    maxloc, minloc, zeroloc and meanloc offer the PLT they chose to the command after a
     `|`, which then runs once per case with `case` and `time` set from it:
 
         use case:* last:1000 node:25 var:dy; data stats --func maxloc | case download plt
 
     Each case in `*` gets its own run. Several variables or both directions
-    of zeroloc offer one run each.
+    of zeroloc or meanloc offer one run each.
 
 {Colors.BOLD}ZEROLOC:{Colors.RESET}
     Where the cylinder passes through its undeflected position -- the frame
@@ -104,7 +105,15 @@ One row per variable instead of one row per timestep.
     the period, every file can land on a peak; the closest one is then still
     the answer, and how far from zero it sits is said out loud.
 
+{Colors.BOLD}MEANLOC:{Colors.RESET}
+    zeroloc for a signal that oscillates about an offset: the crossings of the
+    {Colors.BOLD}mean of the window{Colors.RESET} -- every sample that --last, --t1 and --t2 leave, not
+    trimmed to whole cycles, so a window ending mid-cycle moves it a little.
+    The mean is printed. How far the chosen PLT is from it is said as a share
+    of half the swing, (max - min) / 2.
+
 {Colors.BOLD}EXAMPLES:{Colors.RESET}
+    data stats --case CS4SG1U1 --var dy --node 25 --last 1000 --func meanloc
     data stats --case CS4SG1U1 --var aleDisp_y --node 24 --func max,rms
     data stats --case CS4SG1U1 --var aleDisp_y --node 24 --func maxloc,minloc
     data stats --case CS4SG1U1 --var aleDisp_y --node 24 --func zeroloc

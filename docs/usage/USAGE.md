@@ -74,7 +74,7 @@ plot --title "Analysis; Results"; data stats
 ### Piping Rows Between Commands
 
 A command that finds *where* something happens can hand that to the next one with
-`|`. `data stats --func maxloc` (also `minloc`, `zeroloc`) offers, for each case, the
+`|`. `data stats --func maxloc` (also `minloc`, `zeroloc`, `meanloc`) offers, for each case, the
 PLT step it chose; the command after the `|` then runs once per case, at that step, as
 if you had typed `use case:... time:...` for it:
 
@@ -488,7 +488,8 @@ ff data stats --case CS4SG1U1
 - Min, max, mean, std dev
 - Per node and component
 - Time-averaged values
-- `--func maxloc|minloc|zeroloc`: where it happens and which PLT shows it; pipe it into
+- `--func maxloc|minloc|zeroloc|meanloc`: where it happens and which PLT shows it
+  (`meanloc`: where the signal crosses the mean of the window); pipe it into
   a command (see Piping Rows Between Commands)
 
 ## Field Operations

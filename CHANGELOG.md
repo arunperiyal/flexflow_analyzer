@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 📍 `data stats --func meanloc`: where a signal crosses its own mean
+
+- For a signal that oscillates about an offset: `meanloc` finds the crossings of
+  the window's mean (`--last`, `--t1`, `--t2`), ascending and descending, and
+  the PLT closest to each, as `zeroloc` does for zero. The mean is printed, and
+  `| case download plt` works with it.
+
 ### 🧭 `auto show`: one `.restarts` flag, and only for rows that are really odd
 
 - The flag about restarts no history part starts at is one line for all rows
