@@ -36,7 +36,7 @@ Decided by the user (2026-12-10): the mean is that of the window given by
 `--last`, `--t1` and `--t2` (all the samples in it, not trimmed to whole
 cycles).
 
-- [ ] `meanloc` in `data stats`: the mean, the crossings of it and the PLTs
+- [x] `meanloc` in `data stats`: the mean, the crossings of it and the PLTs
       closest; `zeroloc` unchanged; test
 - [ ] `--func` completion and help text, `docs/usage/`, `CHANGELOG.md`
 
