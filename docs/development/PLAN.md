@@ -32,10 +32,9 @@ mean printed, the same `| case download plt` row. How far a PLT is from the
 crossing is told as a share of half the swing, `(max - min) / 2`. A coarse
 output frequency still limits how near a file can be.
 
-Open question, asked before task 1: the mean of the whole window, or of the
-whole cycles in it? A part cycle shifts the mean. Suggested: whole cycles
-(first to last ascending crossing of the window's mean), the window's mean
-when there are fewer than two.
+Decided by the user (2026-12-10): the mean is that of the window given by
+`--last`, `--t1` and `--t2` (all the samples in it, not trimmed to whole
+cycles).
 
 - [ ] `meanloc` in `data stats`: the mean, the crossings of it and the PLTs
       closest; `zeroloc` unchanged; test
