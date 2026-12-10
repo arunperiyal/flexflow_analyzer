@@ -52,9 +52,13 @@ _BODY_AND_COLOR = """\
 body:                            # a surface zone drawn alongside, for context
   zone: null                     # e.g. cyl -- the body the wake comes off; null = none
                                  # Re-read every timestep, so a deforming body
-                                 # follows the flow. Not cropped by domain:
-                                 # below, so the whole span stays in frame
-                                 # wherever the box leaves an end null.
+                                 # follows the flow. Cropped by domain: below.
+  trim: null                     # slice mode: `slice` fills the body's
+                                 # cross-section at the cut plane in `color`
+                                 # (grooves followed), instead of drawing its
+                                 # surface -- which, seen along the body, is a
+                                 # ring showing its inner wall. variable: must
+                                 # then be null.
   color: lightgray               # solid colour, used when `variable` is null
   variable: null                 # or colour the body by a scalar (e.g. Pressure).
                                  # `relief` is computed from the body's own

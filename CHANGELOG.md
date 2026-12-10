@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 🟢 `field render slice`: the body as its cross-section (`body.trim: slice`)
+
+- The body drawn beside a slice can be trimmed to the cut plane: its outline
+  there is filled flat in `body.color` and cropped to `domain:`, grooves
+  followed. Without it the body is its surface, which seen along its axis is a
+  ring with a white middle. Not for `iso`.
+
 ### 🧭 `auto show`: one `.restarts` flag, and only for rows that are really odd
 
 - The flag about restarts no history part starts at is one line for all rows
