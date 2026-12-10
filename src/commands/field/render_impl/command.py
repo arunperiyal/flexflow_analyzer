@@ -917,6 +917,11 @@ def _render_one_case(args, mode, logger, shared=None):
         sys.exit(1)
     _apply_camera(args, cfg, logger)
     _check_config(cfg, logger)
+    try:
+        render.check_body_trim(cfg, mode)
+    except ValueError as e:
+        logger.error(str(e))
+        sys.exit(1)
 
     name, ext = _resolve_output(args, mode, logger)
     steps, binary_dir, problem = _resolve_steps(args, cfg, mode, logger)

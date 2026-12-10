@@ -90,6 +90,9 @@ DEFAULTS = {
                 "opacity": 1.0, "show_edges": False, "lighting": None,
                 "ambient": None, "diffuse": None, "specular": None,
                 "specular_power": None, "smooth_shading": None,
+                # trim: "slice" fills the body's cross-section at the cut
+                # plane instead of drawing its surface. See body_sections.
+                "trim": None,
                 # feature_edges: outline creases sharper than N degrees.
                 "feature_edges": None, "edge_color": None, "edge_width": 2.0,
                 # variable: "relief" is computed from the body's own geometry.
@@ -580,14 +583,18 @@ def _slice_surface(mesh, cfg, log=print, warn=None):
     n = np.array(_normal_vector(sl.get("normal", "z")), dtype=float)
     n /= np.linalg.norm(n)
     count = max(int(sl.get("count") or 1), 1)
+    # The planes cut, for a body trimmed to them (_load_body).
+    cfg["_planes"] = []
 
     if count == 1:
         origin = sl.get("origin") or list(mesh.center)
+        cfg["_planes"].append((list(n), list(origin)))
         surf = mesh.slice(normal=list(n), origin=list(origin))
         log("slice: normal %s at %s" % (list(n), [round(float(c), 6) for c in origin]))
     else:
         surf = None
         for origin in _plane_origins(mesh, n, count):
+            cfg["_planes"].append((list(n), list(origin)))
             plane = mesh.slice(normal=list(n), origin=list(origin))
             surf = plane if surf is None else surf.merge(plane)
         log("slice: %d planes along %s" % (count, list(n)))
@@ -617,6 +624,22 @@ def _plane_origins(mesh, n, count):
     lo, hi = proj.min(), proj.max()
     step = (hi - lo) / (count + 1)
     return [n * (lo + i * step) for i in range(1, count + 1)]
+
+
+def check_body_trim(cfg, mode):
+    """ValueError for a body.trim that cannot be drawn."""
+    spec = cfg.get("body") or {}
+    trim = spec.get("trim")
+    if trim in (None, False):
+        return
+    if trim != "slice":
+        raise ValueError(f"body.trim is 'slice' or null, not {trim!r}")
+    if mode != "slice":
+        raise ValueError("body.trim: slice cuts the body with the plane of a slice; "
+                         "there is none in `field render iso`. Leave it null there")
+    if spec.get("variable"):
+        raise ValueError("body.trim: slice fills the section in body.color; "
+                         "leave body.variable null")
 
 
 def body_section(body, normal, origin):
@@ -658,6 +681,26 @@ def body_section(body, normal, origin):
     return section, None
 
 
+def _trimmed_body(body, cfg, log):
+    """The body as its sections at the planes cut, cropped to the domain box.
+    Cut before cropping, so a box holding half a cylinder still shows a filled
+    shape. None when there is nothing to draw (said through `log`)."""
+    found = []
+    for normal, origin in cfg.get("_planes") or []:
+        section, why = body_section(body, normal, origin)
+        if section is None:
+            log(f"body not drawn at one plane: {why}")
+            continue
+        found.append(section)
+    if not found:
+        return None
+    whole = found[0]
+    for section in found[1:]:
+        whole = whole.merge(section, merge_points=False)
+    whole = _apply_domain_clip(whole, cfg["domain"])
+    return whole if whole.n_points else None
+
+
 def _load_body(cfg, log=print):
     """The context surface, if one was asked for and converted."""
     import pyvista as pv
@@ -666,7 +709,12 @@ def _load_body(cfg, log=print):
     if not vtu:
         return None
     body = pv.read(vtu)
-    body = _apply_domain_clip(body, cfg["domain"])
+    if cfg["body"].get("trim") == "slice":
+        body = _trimmed_body(body, cfg, log)
+        if body is None:
+            return None
+    else:
+        body = _apply_domain_clip(body, cfg["domain"])
     log("body: %d points, %d cells" % (body.n_points, body.n_cells))
     return body
 
@@ -805,6 +853,9 @@ def _add_body(p, body, cfg, text_color):
     common = dict(opacity=float(spec.get("opacity", 1.0)),
                   show_edges=bool(spec.get("show_edges")),
                   **shading_kwargs(cfg, "body"))
+    if spec.get("trim") == "slice":
+        # A flat section has no shape to shade: it is body.color exactly.
+        common["lighting"] = False
     _add_feature_edges(p, body, spec, text_color)
     if variable and variable in body.point_data:
         # Greys for relief: it is the body's shape, not a field, and should
@@ -1272,6 +1323,7 @@ def pick_camera(cfg, surf, path, log=print):
 def build_surface(cfg, mode, log=print, warn=None):
     """The cut surface for a mode, without rendering it. Returns (cfg, surf)."""
     cfg = deep_merge(DEFAULTS, cfg or {})
+    check_body_trim(cfg, mode)
     mesh = _prepare(cfg, mode, log)
     maker = {"iso": _iso_surface, "slice": _slice_surface}[mode]
     return cfg, maker(mesh, cfg, log, warn)
