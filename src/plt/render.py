@@ -129,7 +129,10 @@ DEFAULTS = {
                 "fade_weak": None,
                 # wall_gap: D, an isosurface is not drawn nearer than D to the
                 # body of body.zone. See apply_wall_gap.
-                "wall_gap": None},
+                "wall_gap": None,
+                # color: one colour (name, #rrggbb or [r, g, b]) instead of the
+                # colour variable; no legend.
+                "color": None},
     # bounds_grid: a labelled box around the data, to read coordinates off when
     # you do not yet know where to put a ruler.
     "axes":    {"orientation_axes": True, "bounds_grid": False},
@@ -406,7 +409,9 @@ def _setup_camera(p, view, center, span, frame=None):
 
 def wanted_variables(cfg, mode):
     """The variables a layer of this mode reads, which may have to be computed."""
-    wanted = [cfg["color"]["variable"], cfg["threshold"].get("variable")]
+    wanted = [cfg["threshold"].get("variable")]
+    if (cfg.get("surface") or {}).get("color") is None:
+        wanted.append(cfg["color"]["variable"])
     if mode == "iso":
         wanted.append(cfg["contour"]["variable"])
     return wanted
@@ -431,8 +436,10 @@ def read_mesh(vtu, wanted, cache, log=print):
 
 def crop_mesh(mesh, cfg, log=print):
     """What one layer cuts its surface from: the domain box, then the threshold."""
-    color = cfg["color"]["variable"]
-    log("colour  '%s' range: [%.4g, %.4g]" % ((color,) + tuple(mesh.get_data_range(color))))
+    if (cfg.get("surface") or {}).get("color") is None:
+        color = cfg["color"]["variable"]
+        log("colour  '%s' range: [%.4g, %.4g]"
+            % ((color,) + tuple(mesh.get_data_range(color))))
     mesh = _apply_domain_clip(mesh, cfg["domain"])
     return _apply_threshold(mesh, cfg["threshold"])
 
@@ -763,6 +770,25 @@ def check_streamlines(cfg, mode):
                          "body.zone; set it (--body ZONE)")
 
 
+def plain_color(value):
+    """surface.color as [r, g, b] floats; ValueError for what is not a colour
+    (to_rgb, used for the picture's own colours, would give white)."""
+    if isinstance(value, str):
+        key = value.lower().replace(" ", "")
+        if key in NAMED_COLORS:
+            return NAMED_COLORS[key]
+        from matplotlib.colors import to_rgb as named
+        try:
+            return list(named(key))
+        except ValueError:
+            pass
+    elif isinstance(value, (list, tuple)) and len(value) == 3 \
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value):
+        return to_rgb(value)
+    raise ValueError(f"surface.color is a colour name, #rrggbb or [r, g, b], "
+                     f"not {value!r}")
+
+
 def check_surface(cfg, mode):
     """ValueError for a surface: setting that cannot be drawn."""
     surface = cfg.get("surface") or {}
@@ -777,9 +803,15 @@ def check_surface(cfg, mode):
         if not body.get("zone") and not body.get("vtu"):
             raise ValueError("surface.wall_gap is measured from the body; set body.zone "
                              "(--body ZONE)")
+    solid = surface.get("color")
+    if solid is not None:
+        plain_color(solid)
     fade = surface.get("fade_weak")
     if fade is None:
         return
+    if solid is not None:
+        raise ValueError("surface.fade_weak fades by the colour variable's values; "
+                         "leave surface.color null")
     if mode != "slice":
         raise ValueError("surface.fade_weak fades a slice where its values are weak; "
                          "leave it null for an isosurface")
@@ -1319,6 +1351,8 @@ class Layer:
 def _colour_range(layer, warn, log, checked):
     """The layer's colour scale, taken from its surface when the config fixes
     none, and written back so a sweep can hold it for its later steps."""
+    if layer.cfg["surface"].get("color") is not None:
+        return                              # nothing is read from a colour variable
     color = layer.cfg["color"]["variable"]
     fixed = layer.cfg["color"].get("range")
     crange = fixed or (list(layer.surf.get_data_range(color)) if not layer.empty
@@ -1344,7 +1378,8 @@ def scalar_bars(layers):
     seen, titles = {}, []
     for layer in layers:
         color = layer.cfg["color"]
-        if not color.get("show_scalar_bar", True):
+        if layer.cfg["surface"].get("color") is not None \
+                or not color.get("show_scalar_bar", True):
             titles.append(None)
             continue
         title = color.get("title") or color["variable"]
@@ -1399,6 +1434,12 @@ def _add_layer(p, layer, title=""):
     """The layer's surface, coloured, with its legend. `title` None: no legend;
     "": the layer's own title."""
     cfg, surf = layer.cfg, layer.surf
+    solid = cfg["surface"].get("color")
+    if solid is not None:
+        return p.add_mesh(surf, color=plain_color(solid), show_scalar_bar=False,
+                          opacity=float(cfg["surface"].get("opacity", 1.0)),
+                          show_edges=bool(cfg["surface"].get("show_edges")),
+                          **shading_kwargs(cfg))
     color = cfg["color"]["variable"]
     text_color = to_rgb(cfg["color"].get("text_color", [0.0, 0.0, 0.0]))
     # Discrete bands, the way a Tecplot legend is banded. n_labels follows the
@@ -1599,12 +1640,15 @@ def pick_camera(cfg, surf, path, log=print):
     color = cfg["color"]["variable"]
     p = pv.Plotter(window_size=list(cfg["image"].get("resolution", [1600, 1000])))
     p.set_background(to_rgb(cfg["image"].get("background", [1.0, 1.0, 1.0])))
-    p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
-               clim=cfg["color"].get("range") or list(surf.get_data_range(color)),
-               opacity=float(cfg["surface"].get("opacity", 1.0)),
-               show_edges=bool(cfg["surface"].get("show_edges")),
-               scalar_bar_args={"title": cfg["color"].get("title") or color},
-               **shading_kwargs(cfg))
+    if cfg["surface"].get("color") is not None:
+        _add_layer(p, Layer(cfg, surf))
+    else:
+        p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
+                   clim=cfg["color"].get("range") or list(surf.get_data_range(color)),
+                   opacity=float(cfg["surface"].get("opacity", 1.0)),
+                   show_edges=bool(cfg["surface"].get("show_edges")),
+                   scalar_bar_args={"title": cfg["color"].get("title") or color},
+                   **shading_kwargs(cfg))
     if cfg["axes"].get("orientation_axes", True):
         p.add_axes()
     # Draw the annotations here too: this is the one window where a ruler's

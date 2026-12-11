@@ -123,3 +123,32 @@ def test_wall_gap_needs_an_isosurface_and_a_body():
     with pytest.raises(ValueError, match="above 0"):
         render.check_surface(render.deep_merge(with_body, {"surface": {"wall_gap": 0}}),
                              "iso")
+
+
+@pytest.mark.parametrize("value", ["not a colour", [1, 2], 5, "#12"])
+def test_what_is_not_a_colour_is_refused(value):
+    with pytest.raises(ValueError, match="surface.color"):
+        render.check_surface(config(color=value), "iso")
+
+
+def test_colours_by_name_hex_and_triple():
+    assert render.plain_color("light gray") == [0.82, 0.82, 0.82]
+    assert render.plain_color("#ff0000") == [1.0, 0.0, 0.0]
+    assert render.plain_color([0, 255, 0]) == [0.0, 1.0, 0.0]
+
+
+def test_a_plain_surface_needs_no_variable_and_has_no_legend(tmp_path):
+    base = {"input": {"vtu": step_field(tmp_path)},
+            "slice": {"normal": "x", "origin": [0, 0, 0]},
+            "color": {"variable": "no_such_variable"},
+            "surface": {"color": "#ff00ff", "lighting": False}}
+    img = shot(tmp_path, base)
+    assert (img[100, 100] == [255, 0, 255]).all()
+    assert not (img[150:] == [0, 0, 0]).all(axis=2).any()       # no legend text
+    cfg = render.deep_merge(render.DEFAULTS, base)
+    assert render.scalar_bars([render.Layer(cfg, None, "a")]) == [None]
+
+
+def test_a_plain_colour_cannot_be_faded():
+    with pytest.raises(ValueError, match="surface.color null"):
+        render.check_surface(config(color="red", fade_weak=[0, 1]), "slice")

@@ -48,7 +48,7 @@ angles, smoothing of faceted surfaces.
 
 - [x] `surface.fade_weak`, with depth peeling where it is used; test
 - [x] `surface.wall_gap`; an isosurface left empty by it is said; test
-- [ ] `surface.color`; test
+- [x] `surface.color`; test
 - [ ] Config templates, help text, `docs/usage/`, `CHANGELOG.md`
 
 **Done when** on `CS4SG3U1P0` at tsId 6960 one slice layer with `fade_weak`

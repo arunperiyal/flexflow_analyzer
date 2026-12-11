@@ -252,15 +252,17 @@ def _render_layer_colorbars(args, cfg, user_cfg, logger):
         sys.exit(1)
     picture = layered.read(user_cfg)
     stem, ext = os.path.splitext(_resolve_colorbar_output(args, logger))
+    # A plain-coloured layer has no legend.
+    scaled = [la for la in picture["_layers"] if la["cfg"]["surface"].get("color") is None]
     # Every range is looked at before any file is written.
-    for layer in picture["_layers"]:
+    for layer in scaled:
         layer["cfg"]["image"] = cfg["image"]
         _check_config(layer["cfg"], logger)
         if layer["cfg"]["color"].get("range") is None:
             logger.error(f"layer {layer['name']}: color.range is null -- a legend on "
                          f"its own has no surface to take a scale from")
             sys.exit(1)
-    for layer in picture["_layers"]:
+    for layer in scaled:
         try:
             render.render_colorbar(layer["cfg"], f"{stem}_{layer['name']}{ext}",
                                    log=logger.info)
@@ -972,6 +974,9 @@ def _surface_text(cfg, mode):
 
 
 def _colour_text(cfg):
+    solid = cfg["surface"].get("color")
+    if solid is not None:
+        return f"plain {solid}"
     rng = cfg["color"].get("range")
     return cfg["color"]["variable"] + (f" [{rng[0]:g}, {rng[1]:g}]" if rng else "")
 
@@ -1059,7 +1064,8 @@ def _render_one_case(args, mode, logger, shared=None):
     _print_header(args, cfg, mode, steps, out_dir, jobs)
     progress = _Progress(total, mode, ext, verbose)
     pictured = [layer["cfg"] for layer in cfg.get("_layers") or []] or [cfg]
-    if total > 1 and any(one["color"].get("range") is None for one in pictured):
+    if total > 1 and any(one["color"].get("range") is None
+                         and one["surface"].get("color") is None for one in pictured):
         # The *effective* range, not the flag: a config file's color.range
         # fixes the scale just as well as --color-range. The first step is
         # not necessarily the strongest, and anything past its range clips.
