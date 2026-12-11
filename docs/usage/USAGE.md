@@ -609,6 +609,20 @@ layers:
   `--slices` are not taken; set them in the layer.
 - `field render colorbar --config layers.yml --output bar.pdf` writes `bar_<layer>.pdf`.
 
+### Seeing through, and round the wall
+
+Three keys of `surface:`, for `slice`, `iso` and each layer of `layers`:
+
+```yaml
+surface:
+  fade_weak: [0.5, 2.0]   # slice: nothing where |color.variable| <= 0.5, solid from 2.0
+  wall_gap: 0.1           # iso: hidden nearer than 0.1 to body.zone
+  color: "#6f8796"        # one plain colour instead of color.variable
+```
+
+`fade_weak` leaves the legend's colours as they are. `wall_gap` is measured from the body
+at that time step and needs `body.zone`. A plain-coloured surface has no legend.
+
 ### What a `field render --config` may hold
 
 Only keys the renderer reads. A mistyped one stops the run, with the file, the key and

@@ -123,7 +123,16 @@ DEFAULTS = {
     # swatch exactly; ambient lifts the shadowed side while keeping the form.
     "surface": {"opacity": 1.0, "show_edges": False, "lighting": None,
                 "ambient": None, "diffuse": None, "specular": None,
-                "specular_power": None, "smooth_shading": None},
+                "specular_power": None, "smooth_shading": None,
+                # fade_weak: [low, high], a slice is see-through where the
+                # colour variable is weak. See fade_opacity.
+                "fade_weak": None,
+                # wall_gap: D, an isosurface is not drawn nearer than D to the
+                # body of body.zone. See apply_wall_gap.
+                "wall_gap": None,
+                # color: one colour (name, #rrggbb or [r, g, b]) instead of the
+                # colour variable; no legend.
+                "color": None},
     # bounds_grid: a labelled box around the data, to read coordinates off when
     # you do not yet know where to put a ruler.
     "axes":    {"orientation_axes": True, "bounds_grid": False},
@@ -400,7 +409,9 @@ def _setup_camera(p, view, center, span, frame=None):
 
 def wanted_variables(cfg, mode):
     """The variables a layer of this mode reads, which may have to be computed."""
-    wanted = [cfg["color"]["variable"], cfg["threshold"].get("variable")]
+    wanted = [cfg["threshold"].get("variable")]
+    if (cfg.get("surface") or {}).get("color") is None:
+        wanted.append(cfg["color"]["variable"])
     if mode == "iso":
         wanted.append(cfg["contour"]["variable"])
     return wanted
@@ -425,8 +436,10 @@ def read_mesh(vtu, wanted, cache, log=print):
 
 def crop_mesh(mesh, cfg, log=print):
     """What one layer cuts its surface from: the domain box, then the threshold."""
-    color = cfg["color"]["variable"]
-    log("colour  '%s' range: [%.4g, %.4g]" % ((color,) + tuple(mesh.get_data_range(color))))
+    if (cfg.get("surface") or {}).get("color") is None:
+        color = cfg["color"]["variable"]
+        log("colour  '%s' range: [%.4g, %.4g]"
+            % ((color,) + tuple(mesh.get_data_range(color))))
     mesh = _apply_domain_clip(mesh, cfg["domain"])
     return _apply_threshold(mesh, cfg["threshold"])
 
@@ -755,6 +768,93 @@ def check_streamlines(cfg, mode):
             and not (cfg.get("body") or {}).get("vtu"):
         raise ValueError("streamlines.relative_to_body takes the body's velocity from "
                          "body.zone; set it (--body ZONE)")
+
+
+def plain_color(value):
+    """surface.color as [r, g, b] floats; ValueError for what is not a colour
+    (to_rgb, used for the picture's own colours, would give white)."""
+    if isinstance(value, str):
+        key = value.lower().replace(" ", "")
+        if key in NAMED_COLORS:
+            return NAMED_COLORS[key]
+        from matplotlib.colors import to_rgb as named
+        try:
+            return list(named(key))
+        except ValueError:
+            pass
+    elif isinstance(value, (list, tuple)) and len(value) == 3 \
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value):
+        return to_rgb(value)
+    raise ValueError(f"surface.color is a colour name, #rrggbb or [r, g, b], "
+                     f"not {value!r}")
+
+
+def check_surface(cfg, mode):
+    """ValueError for a surface: setting that cannot be drawn."""
+    surface = cfg.get("surface") or {}
+    gap = surface.get("wall_gap")
+    if gap is not None:
+        if mode != "iso":
+            raise ValueError("surface.wall_gap hides an isosurface near the body; "
+                             "leave it null for a slice")
+        if isinstance(gap, bool) or not isinstance(gap, (int, float)) or gap <= 0:
+            raise ValueError(f"surface.wall_gap is a distance above 0, not {gap!r}")
+        body = cfg.get("body") or {}
+        if not body.get("zone") and not body.get("vtu"):
+            raise ValueError("surface.wall_gap is measured from the body; set body.zone "
+                             "(--body ZONE)")
+    solid = surface.get("color")
+    if solid is not None:
+        plain_color(solid)
+    fade = surface.get("fade_weak")
+    if fade is None:
+        return
+    if solid is not None:
+        raise ValueError("surface.fade_weak fades by the colour variable's values; "
+                         "leave surface.color null")
+    if mode != "slice":
+        raise ValueError("surface.fade_weak fades a slice where its values are weak; "
+                         "leave it null for an isosurface")
+    if not (isinstance(fade, (list, tuple)) and len(fade) == 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in fade)
+            and 0 <= fade[0] < fade[1]):
+        raise ValueError(f"surface.fade_weak is [low, high] with 0 <= low < high, "
+                         f"not {fade!r}")
+
+
+def apply_wall_gap(surf, cfg, log=print, warn=None):
+    """The surface without what lies nearer than surface.wall_gap to the body,
+    as it stands at this step (whole, before any trim or crop)."""
+    gap = (cfg.get("surface") or {}).get("wall_gap")
+    if gap is None or surf is None or surf.n_points == 0:
+        return surf
+    import numpy as np
+    import pyvista as pv
+
+    vtu = (cfg.get("body") or {}).get("vtu")
+    if not vtu:
+        (warn or log)("surface.wall_gap: there is no body at this step, so nothing is "
+                      "hidden")
+        return surf
+    body = pv.read(vtu).extract_surface().triangulate()
+    surf = surf.compute_implicit_distance(body)
+    # The sign says inside or outside, which a tube open at its ends has not.
+    surf.point_data["implicit_distance"] = np.abs(surf.point_data["implicit_distance"])
+    out = surf.clip_scalar(scalars="implicit_distance", value=float(gap), invert=False)
+    del out.point_data["implicit_distance"]
+    log("wall gap %g: %d of %d points left" % (gap, out.n_points, surf.n_points))
+    if out.n_points == 0:
+        cfg["_empty_reason"] = f"nothing is farther than wall_gap {gap:g} from the body"
+    return out
+
+
+def fade_opacity(values, low, high, opacity=1.0):
+    """Per point: 0 where |value| <= low, `opacity` where >= high, smooth between
+    (as FlowReel's fade_weak)."""
+    import numpy as np
+
+    t = np.clip((np.abs(np.asarray(values, dtype=float)) - low) / (high - low), 0.0, 1.0)
+    return opacity * t * t * (3.0 - 2.0 * t)
 
 
 def _body_velocity(cfg, normal, origin, warn):
@@ -1251,6 +1351,8 @@ class Layer:
 def _colour_range(layer, warn, log, checked):
     """The layer's colour scale, taken from its surface when the config fixes
     none, and written back so a sweep can hold it for its later steps."""
+    if layer.cfg["surface"].get("color") is not None:
+        return                              # nothing is read from a colour variable
     color = layer.cfg["color"]["variable"]
     fixed = layer.cfg["color"].get("range")
     crange = fixed or (list(layer.surf.get_data_range(color)) if not layer.empty
@@ -1276,7 +1378,8 @@ def scalar_bars(layers):
     seen, titles = {}, []
     for layer in layers:
         color = layer.cfg["color"]
-        if not color.get("show_scalar_bar", True):
+        if layer.cfg["surface"].get("color") is not None \
+                or not color.get("show_scalar_bar", True):
             titles.append(None)
             continue
         title = color.get("title") or color["variable"]
@@ -1331,6 +1434,12 @@ def _add_layer(p, layer, title=""):
     """The layer's surface, coloured, with its legend. `title` None: no legend;
     "": the layer's own title."""
     cfg, surf = layer.cfg, layer.surf
+    solid = cfg["surface"].get("color")
+    if solid is not None:
+        return p.add_mesh(surf, color=plain_color(solid), show_scalar_bar=False,
+                          opacity=float(cfg["surface"].get("opacity", 1.0)),
+                          show_edges=bool(cfg["surface"].get("show_edges")),
+                          **shading_kwargs(cfg))
     color = cfg["color"]["variable"]
     text_color = to_rgb(cfg["color"].get("text_color", [0.0, 0.0, 0.0]))
     # Discrete bands, the way a Tecplot legend is banded. n_labels follows the
@@ -1340,8 +1449,13 @@ def _add_layer(p, layer, title=""):
                 "color": text_color}
     if levels:
         bar_args["n_labels"] = int(levels) + 1
+    opacity = float(cfg["surface"].get("opacity", 1.0))
+    fade = cfg["surface"].get("fade_weak")
+    if fade:
+        # An array fades the surface alone: the legend keeps its full colours.
+        opacity = fade_opacity(surf.point_data[color], *fade, opacity=opacity)
     return p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
-               clim=cfg["color"]["range"], opacity=float(cfg["surface"].get("opacity", 1.0)),
+               clim=cfg["color"]["range"], opacity=opacity,
                show_edges=bool(cfg["surface"].get("show_edges")),
                log_scale=bool(cfg["color"].get("log_scale")),
                n_colors=int(levels) if levels else 256,
@@ -1406,9 +1520,10 @@ def render_scene(cfg, layers, log=print, warn=None, state=None):
     titles = [""] if len(drawn) == 1 and drawn[0].name is None else scalar_bars(drawn)
     stacked = stack_order(drawn)
     # Only a composed picture: iso and slice draw as they always have.
-    see_through = any(la.name is not None for la in drawn) and (
-        any(float(la.cfg["surface"].get("opacity", 1.0)) < 1 for la in drawn)
-        or float(cfg["body"].get("opacity", 1.0)) < 1)
+    see_through = any(la.cfg["surface"].get("fade_weak") for la in drawn) or (
+        any(la.name is not None for la in drawn) and (
+            any(float(la.cfg["surface"].get("opacity", 1.0)) < 1 for la in drawn)
+            or float(cfg["body"].get("opacity", 1.0)) < 1))
 
     body = _load_body(cfg, log)
     # Frame both, or a body sticking out past the isosurface gets cut off -- and
@@ -1525,12 +1640,15 @@ def pick_camera(cfg, surf, path, log=print):
     color = cfg["color"]["variable"]
     p = pv.Plotter(window_size=list(cfg["image"].get("resolution", [1600, 1000])))
     p.set_background(to_rgb(cfg["image"].get("background", [1.0, 1.0, 1.0])))
-    p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
-               clim=cfg["color"].get("range") or list(surf.get_data_range(color)),
-               opacity=float(cfg["surface"].get("opacity", 1.0)),
-               show_edges=bool(cfg["surface"].get("show_edges")),
-               scalar_bar_args={"title": cfg["color"].get("title") or color},
-               **shading_kwargs(cfg))
+    if cfg["surface"].get("color") is not None:
+        _add_layer(p, Layer(cfg, surf))
+    else:
+        p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
+                   clim=cfg["color"].get("range") or list(surf.get_data_range(color)),
+                   opacity=float(cfg["surface"].get("opacity", 1.0)),
+                   show_edges=bool(cfg["surface"].get("show_edges")),
+                   scalar_bar_args={"title": cfg["color"].get("title") or color},
+                   **shading_kwargs(cfg))
     if cfg["axes"].get("orientation_axes", True):
         p.add_axes()
     # Draw the annotations here too: this is the one window where a ruler's
@@ -1573,7 +1691,8 @@ def build_layer(mesh, cfg, mode, log=print, warn=None):
     """One layer's surface (and streamlines) out of the whole mesh."""
     cropped = crop_mesh(mesh, cfg, log)
     maker = {"iso": _iso_surface, "slice": _slice_surface}[mode]
-    return Layer(cfg, maker(cropped, cfg, log, warn))
+    surf = maker(cropped, cfg, log, warn)
+    return Layer(cfg, apply_wall_gap(surf, cfg, log, warn))
 
 
 def build_surface(cfg, mode, log=print, warn=None):
@@ -1581,6 +1700,7 @@ def build_surface(cfg, mode, log=print, warn=None):
     cfg = deep_merge(DEFAULTS, cfg or {})
     check_body_trim(cfg, mode)
     check_streamlines(cfg, mode)
+    check_surface(cfg, mode)
     mesh = read_mesh(cfg["input"]["vtu"], wanted_variables(cfg, mode),
                      cfg["input"].get("cache_derived"), log)
     return cfg, build_layer(mesh, cfg, mode, log, warn).surf

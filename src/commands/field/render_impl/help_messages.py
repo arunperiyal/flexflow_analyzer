@@ -77,6 +77,11 @@ _COMMON_MISC = f"""\
     {Colors.BOLD}streamlines:{Colors.RESET}            In a slice, a --config section drawing the in-plane
                            flow as lines: density, color, width, arrows,
                            relative_to_body (less the body's own velocity)
+    {Colors.BOLD}surface.fade_weak:{Colors.RESET}      [low, high]: a slice is see-through where the
+                           colour variable is weak, solid where it is strong
+    {Colors.BOLD}surface.wall_gap:{Colors.RESET}       A distance: an isosurface is hidden nearer than
+                           this to body.zone
+    {Colors.BOLD}surface.color:{Colors.RESET}          One plain colour for the surface, with no legend
     {Colors.YELLOW}--nen N{Colors.RESET}                Force nodes-per-element when converting (e.g. 8 for bricks)
     {Colors.YELLOW}--camera FILE{Colors.RESET}          Render from a saved view: {Colors.BOLD}one{Colors.RESET} image per step, the
                            camera pinned across every one of them. Takes a .yml
@@ -298,6 +303,8 @@ def print_layers_help():
     What a layer leaves out comes from the same block at the top level.
     image:, body:, views:, lights:, axes:, annotations: and the top-level
     domain: (which frames the camera) belong to the picture.
+    surface.fade_weak (slice), surface.wall_gap (iso) and surface.color make
+    a composed picture readable.
 
     All layers are in one 3D scene. Slices in one plane draw in list order, the
     later on top. surface.opacity makes a layer see-through.

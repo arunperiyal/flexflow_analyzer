@@ -14,6 +14,10 @@ import copy
 from . import render
 
 
+# surface: keys a kind of layer does not take from the top level.
+_NOT_FOR = {"slice": ("wall_gap",), "iso": ("fade_weak",)}
+
+
 def default_picture():
     cfg = copy.deepcopy(render.DEFAULTS)
     cfg["output"]["prefix"] = "layers"
@@ -48,7 +52,11 @@ def read(user_cfg):
             # A cut plane is shown in the legend's own colours unless asked.
             base["surface"]["lighting"] = False
         own = {k: v for k, v in entry.items() if k not in ("name", "type") and v is not None}
-        cfg = render.deep_merge(render.deep_merge(base, shared), own)
+        cfg = render.deep_merge(base, shared)
+        # What the top level sets for the other kind of layer is not this one's.
+        for key in _NOT_FOR[entry["type"]]:
+            cfg["surface"][key] = None
+        cfg = render.deep_merge(cfg, own)
         if entry["type"] == "iso":
             cfg["streamlines"] = None           # a top-level one is for the slices
         layers.append({"name": name, "type": entry["type"], "cfg": cfg})
@@ -78,6 +86,7 @@ def check(picture):
     for layer in picture["_layers"]:
         try:
             render.check_streamlines(layer["cfg"], layer["type"])
+            render.check_surface(layer["cfg"], layer["type"])
             render.followed_axes(layer["cfg"]["domain"])
         except ValueError as e:
             raise ValueError(f"layer {layer['name']}: {e}") from e
