@@ -20,6 +20,143 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
+### Phase 70: `field render layers`, several surfaces in one picture (branch `render-layers`)
+
+From the user (2026-12-11): layered PNGs, generalised: slice + slice,
+slice + isosurface, isosurface + isosurface. Decided the same day: one
+combined picture, no PNG per layer.
+
+Command: `field render layers --config FILE`, a third mode beside `slice` and
+`iso`, which stay as they are.
+
+```yaml
+domain: {xmin: 4, xmax: 10, relative_to: cyl, follow: [y]}   # the picture
+layers:
+  - name: plane
+    type: slice
+    slice: {normal: x, origin: [6, 0, 0]}
+    color: {variable: xVor, range: [-200, 200]}
+    domain: {ymin: 0, ymax: 0.7, zmin: -0.5, zmax: 0.5}
+    streamlines: {density: 2.0}
+  - name: cores
+    type: iso
+    contour: {variable: QCriterion, isosurfaces: [1.0]}
+    color: {variable: U, range: [0, 1.2]}
+    surface: {opacity: 0.5}
+```
+
+**A layer** has `type` (`slice` or `iso`), an optional `name` (default
+`slice1`, `iso1`, ...; no two alike) and its own `slice` or `contour`,
+`color`, `domain`, `threshold`, `surface` and, for a slice, `streamlines`.
+Each is merged key by key over the same block at the top level. Unlit slices
+and lit isosurfaces are the defaults, as in the two modes.
+
+**The picture** has `input`, `output`, `image`, `body`, `views`, `lights`,
+`axes`, `annotations` and the top-level `domain`; a layer naming one of these
+is refused.
+
+- All layers are in one 3D scene: what is in front hides what is behind.
+- The top-level `domain` frames the camera and crops the body. A layer's
+  `domain` crops that layer only. With no top-level box the frame is the box
+  of everything drawn.
+- With no `views:`, slices that share a normal are looked at along it, in
+  parallel projection; anything else gets the `iso` views.
+- Slices in one plane draw in list order, the later on top (lifted towards the
+  camera, per view). `threshold` or `opacity` lets the lower one show.
+- `body.trim: slice` needs every layer to be a slice in one plane; otherwise
+  refused.
+- Scalar bars are titled so that two layers of one variable stay apart, and
+  sit side by side. `show_scalar_bar: false` per layer.
+- `.vtp` and `--output x.vtp` write one file per layer, named with `name`.
+- Flags that would apply to one layer (`--contour`, `--values`, `--normal`,
+  `--origin`, `--slices`, `--color`, `--color-range`) are refused here.
+  `--camera`, `--pick-camera`, `--body`, `--zone`, `--no-vtp`, `--output` and
+  the time flags work as in the other modes.
+
+Not in this phase: a PNG per layer, layers from different time steps or
+cases, a web UI page.
+
+- [x] Reading `layers:` into one full config per layer; every refusal above
+      says the layer and the key; test
+- [x] Building the layers from one read of the `.vtu` (derived variables once,
+      each layer its own crop and `follow`); an empty layer said and skipped;
+      test
+- [x] One scene: framing, default views, coplanar order, depth peeling for
+      semi-transparent layers, scalar bars, `body.trim`; tests for slice +
+      slice, slice + iso, iso + iso
+- [x] `field render layers` for one step: flags, `--write-template`; the
+      completion test
+- [x] Sweeps, `*` and `-j`: each layer's automatic colour range taken from the
+      first step and held; test
+- [x] `field render colorbar --config` on a layers file writes one strip per
+      layer; test
+- [x] Help text, `docs/usage/`, `CHANGELOG.md`
+
+Needs Phase 69.
+
+**Done when** one config of each of the three mixes renders on a real case
+with every layer visible, and a sweep keeps one colour scale per layer.
+
+### Phase 69: one renderer for `field render`, and the config checked (branch `render-core`)
+
+From the user (2026-12-11): revisit `field render` before adding layers.
+`iso` and `slice` already share their flags and 12 of 13 config sections, so
+the commands stay; what changes is underneath. A flag of the other mode is
+already refused and a `contour:`/`slice:` section of the other mode warned
+about, but a mistyped or unknown key is taken without a word: `body.trim` on
+a version without it just drew the whole body.
+
+Design: a picture is a list of layers (surface, colour scale, shading,
+streamlines) and a scene (camera, lights, body, annotations). `iso` and
+`slice` build a list of one. Their config files, flags and output do not
+change.
+
+A `--config` for `iso`, `slice` or `layers` is checked against the keys the
+code reads, at every depth. An unknown key, and a section the mode does not
+read, are refused with the file, the key and the nearest known name. This
+replaces today's warning, so one file can no longer serve both `iso` and
+`slice` with a section for each. `colorbar` takes any known section, as it is
+given the config of the picture it labels.
+
+- [x] The list of known keys, from what the renderer reads; the templates and
+      their commented-out keys all pass; test
+- [x] Refusal of unknown keys and unread sections; test
+- [x] `render.py` split into building a layer and drawing a scene of layers;
+      `iso` and `slice` pass one; existing tests unchanged
+- [x] Help text, `docs/usage/`, `CHANGELOG.md` (what is now refused)
+
+Needs Phases 67 and 68.
+
+**Done when** the `slice_xVor_zoomed.yml` configs render the same pixels
+before and after, and a mistyped key stops the run with its name.
+
+### Phase 68: streamlines on a slice (branch `slice-streamlines`)
+
+From the user (2026-12-11, `CS4SG3U1P0`, a slice normal to x): show what
+happens inside the grooves. A preview with in-plane streamlines over `xVor`
+showed a vortex in each groove; the narrow colour range that also shows them
+clips the shear layer. Streaklines were set aside: they need velocity closely
+spaced in time, and the case keeps a few PLTs hundreds of steps apart.
+
+Design: a `streamlines:` section of the slice config, off when absent:
+`density`, `color`, `width`, `arrows`, `relative_to_body`. The lines follow
+the velocity (`U`, `V`, `W`) projected onto the cut plane, so any normal
+works; they stay inside the `domain` box and out of the body. With
+`relative_to_body: true` the body's own velocity (that of the nodes of
+`body.zone`, which move with it) is subtracted first. In `iso` the section is
+refused.
+
+- [x] Lines on a cut surface from the projected velocity, seeded evenly over
+      the box; a test flow with a known vortex
+- [x] `streamlines:` in `field render slice`, refused in `iso`; works over a
+      sweep and `*`; test
+- [x] `relative_to_body`; said when there is no body zone to take it from;
+      test
+- [x] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
+
+**Done when** `CS4SG3U1P0` at tsId 6960 renders with a vortex visible in both
+grooves, from the config alone.
+
 ### Phase 67: the body cut to the slice plane in `field render slice` (branch `body-trim`)
 
 From the user (2026-12-11, `BR0SG0U1P0`, a slice normal to x of the
