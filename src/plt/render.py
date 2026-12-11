@@ -1235,9 +1235,10 @@ class Layer:
     """One surface of a picture, and the config that says how it is drawn
     (color, surface, streamlines)."""
 
-    def __init__(self, cfg, surf):
+    def __init__(self, cfg, surf, name=None):
         self.cfg = cfg
         self.surf = surf
+        self.name = name                # None: the one layer of iso or slice
 
     @property
     def empty(self):

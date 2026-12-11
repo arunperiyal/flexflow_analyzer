@@ -66,3 +66,73 @@ def test_layers_belong_to_layers_and_colorbar_takes_them():
     cfg = yaml.safe_load(TWO)
     assert any("is for `field render layers`" in p for p in said(cfg, "slice"))
     assert said(cfg, None) == []
+
+
+def flow(tmp_path):
+    """A box with a vortex about x and a radius field to contour."""
+    pv = pytest.importorskip("pyvista")
+    mesh = pv.ImageData(dimensions=(21, 21, 21), spacing=(0.1, 0.1, 0.1),
+                        origin=(-1, -1, -1)).cast_to_unstructured_grid()
+    p = mesh.points
+    mesh.point_data["U"] = p[:, 1] + 3.0
+    mesh.point_data["V"] = -p[:, 2]
+    mesh.point_data["W"] = p[:, 1]
+    mesh.point_data["R"] = np.linalg.norm(p, axis=1)
+    mesh.save(tmp_path / "flow.vtu")
+    return str(tmp_path / "flow.vtu")
+
+
+def picture(tmp_path, text, **extra):
+    cfg = yaml.safe_load(text)
+    cfg.update(extra)
+    assert said(cfg) == []
+    cfg = layers.read(cfg)
+    cfg["input"]["vtu"] = flow(tmp_path)
+    return cfg
+
+
+def test_each_layer_has_its_own_crop_from_one_read(tmp_path, monkeypatch):
+    cfg = picture(tmp_path, TWO)
+    reads = []
+    real = render.read_mesh
+    monkeypatch.setattr(render, "read_mesh",
+                        lambda *a, **k: reads.append(1) or real(*a, **k))
+    plane, shell = layers.build(cfg, log=lambda m: None)
+    assert len(reads) == 1
+    assert (plane.name, shell.name) == ("slice1", "shell")
+    assert plane.surf.bounds[4] == pytest.approx(-0.5)
+    assert shell.surf.bounds[4] == pytest.approx(0.0)
+    assert plane.cfg["_streamlines"] and not shell.cfg.get("_streamlines")
+    assert "_streamlines" not in cfg["_layers"][0]["cfg"]       # the given one is kept
+
+
+def test_an_empty_layer_is_said_and_kept(tmp_path):
+    cfg = picture(tmp_path, TWO)
+    cfg["_layers"][1]["cfg"]["contour"]["isosurfaces"] = [99]
+    heard = []
+    plane, shell = layers.build(cfg, log=lambda m: None, warn=heard.append)
+    assert shell.empty and not plane.empty
+    assert any(h.startswith("layer shell: empty") for h in heard)
+
+
+PLANES = """
+color: {variable: U, range: [0, 6]}
+body: {zone: cyl, trim: slice}
+layers:
+  - {type: slice, slice: {normal: x, origin: [0, 0, 0]}}
+  - {type: slice, slice: {normal: -x, origin: [0, 0.3, 0]}}
+"""
+
+
+def test_body_trim_needs_slices_in_one_plane(tmp_path):
+    cfg = picture(tmp_path, PLANES)
+    layers.check(cfg)
+    layers.build(cfg, log=lambda m: None)
+    assert cfg["_planes"][0][0] == [1.0, 0.0, 0.0]
+    cfg["_layers"][1]["cfg"]["slice"]["origin"] = [0.2, 0, 0]
+    with pytest.raises(ValueError, match="one plane"):
+        layers.build(cfg, log=lambda m: None)
+    with pytest.raises(ValueError, match="shell is not one"):
+        mixed = picture(tmp_path, TWO)
+        mixed["body"]["trim"] = "slice"
+        layers.check(mixed)

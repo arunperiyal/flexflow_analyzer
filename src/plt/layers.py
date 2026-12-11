@@ -54,3 +54,71 @@ def read(user_cfg):
         layers.append({"name": name, "type": entry["type"], "cfg": cfg})
     picture["_layers"] = layers
     return picture
+
+
+def check(picture):
+    """ValueError for what a layer or the picture asks that cannot be drawn."""
+    for layer in picture["_layers"]:
+        try:
+            render.check_streamlines(layer["cfg"], layer["type"])
+            render.followed_axes(layer["cfg"]["domain"])
+        except ValueError as e:
+            raise ValueError(f"layer {layer['name']}: {e}") from e
+    trim = picture["body"].get("trim")
+    if trim is None:
+        return
+    iso = [layer["name"] for layer in picture["_layers"] if layer["type"] != "slice"]
+    if iso:
+        raise ValueError(f"body.trim: slice cuts the body to the plane of the slices; "
+                         f"layer {', '.join(iso)} is not one. Leave body.trim null")
+    render.check_body_trim(picture, "slice")
+
+
+def _one_plane(planes):
+    """The plane all of `planes` [(normal, origin)] lie in, or None."""
+    import numpy as np
+
+    normal, origin = (np.asarray(v, dtype=float) for v in planes[0])
+    normal = normal / np.linalg.norm(normal)
+    for n, o in planes[1:]:
+        n = np.asarray(n, dtype=float) / np.linalg.norm(n)
+        off = abs(np.dot(np.asarray(o, dtype=float) - origin, normal))
+        if np.linalg.norm(np.cross(n, normal)) > 1e-6 or off > 1e-6:
+            return None
+    return planes[0]
+
+
+def _named(log, name):
+    return lambda message: log(f"layer {name}: {message}")
+
+
+def build(picture, log=print, warn=None):
+    """Every layer's surface, from one read of the .vtu. An empty one is said,
+    and kept (it is left out of the drawing). Returns render.Layer objects."""
+    warn = warn or log
+    wanted = []
+    for layer in picture["_layers"]:
+        wanted += render.wanted_variables(layer["cfg"], layer["type"])
+    mesh = render.read_mesh(picture["input"]["vtu"], wanted,
+                            picture["input"].get("cache_derived"), log)
+    built = []
+    for layer in picture["_layers"]:
+        name = layer["name"]
+        # A copy: building writes what it found into the config, and a sweep
+        # reuses the one given.
+        cfg = copy.deepcopy(layer["cfg"])
+        one = render.build_layer(mesh, cfg, layer["type"], _named(log, name),
+                                 _named(warn, name))
+        one.name = name
+        if one.empty:
+            warn(f"layer {name}: empty" + (f" ({cfg['_empty_reason']})"
+                                           if cfg.get("_empty_reason") else ""))
+        built.append(one)
+    if picture["body"].get("trim") == "slice":
+        planes = [p for one in built for p in one.cfg["_planes"]]
+        plane = _one_plane(planes)
+        if plane is None:
+            raise ValueError("body.trim: slice needs every slice layer in one plane; "
+                             "leave body.trim null")
+        picture["_planes"] = [plane]
+    return built

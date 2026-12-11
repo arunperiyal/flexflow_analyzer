@@ -78,7 +78,7 @@ cases, a web UI page.
 
 - [x] Reading `layers:` into one full config per layer; every refusal above
       says the layer and the key; test
-- [ ] Building the layers from one read of the `.vtu` (derived variables once,
+- [x] Building the layers from one read of the `.vtu` (derived variables once,
       each layer its own crop and `follow`); an empty layer said and skipped;
       test
 - [ ] One scene: framing, default views, coplanar order, depth peeling for
