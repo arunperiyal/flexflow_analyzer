@@ -21,7 +21,7 @@ from ....utils.colors import Colors
 from ....utils.logger import Logger
 from ....plt import layers as layered
 from ....plt import render, render_config
-from ....plt.convert import to_vtu
+from ....plt.convert import to_vtu, vorticity_mark
 from ...case_iteration import is_wildcard_case, load_cases_from_directory
 from ..locate import problem_name, find_plt, resolve_zone_or_exit, resolve_steps
 from .templates import TEMPLATES
@@ -384,11 +384,19 @@ def _convert_zone(plt_path, zone_name, args, logger):
     sidecar = Path(str(plt_path)[:-4] + suffix)
 
     if sidecar.exists() and sidecar.stat().st_mtime >= plt_path.stat().st_mtime:
-        if _vtu_complete(sidecar):
+        mark = vorticity_mark(sidecar)
+        if mark is None:
+            logger.info(f"{sidecar.name} was converted before the vorticity was "
+                        "corrected -- converting it again")
+        elif _vtu_complete(sidecar):
+            if mark == 0:
+                logger.warning(f"{sidecar.name}: its xVor, yVor, zVor are the PLT's "
+                               "nodal sums, which could not be corrected")
             logger.info(f"using cached {sidecar.name}")
             _note(logger, "cached", sidecar.name)
             return str(sidecar)
-        logger.warning(f"{sidecar.name} is truncated -- an interrupted "
+        else:
+            logger.warning(f"{sidecar.name} is truncated -- an interrupted "
                        f"conversion. Rebuilding it.")
 
     logger.info(f"converting {plt_path.name} -> {sidecar.name}")
@@ -411,6 +419,9 @@ def _convert_zone(plt_path, zone_name, args, logger):
     except BaseException:
         tmp.unlink(missing_ok=True)      # BaseException: KeyboardInterrupt too
         raise
+    if info.get("vorticity") == "stored":
+        logger.warning(f"{info['unused_nodes']:.0%} of the nodes belong to no element, "
+                       "so xVor, yVor, zVor stay the PLT's nodal sums (is --nen right?)")
     if info.get("truncated"):
         logger.warning(f"connectivity incomplete: {info['nhex_valid']:,}/{info['nelem']:,} cells")
     _note(logger, "converted", time.time() - started)

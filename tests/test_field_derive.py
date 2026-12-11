@@ -80,6 +80,6 @@ class TestEnsure:
 
     def test_registry(self):
         assert derive.is_derived("lambda2")
-        assert not derive.is_derived("QCriterion")   # solver-written, not ours
+        assert derive.is_derived("QCriterion")       # the stored one is a sum
         assert "lambda2" in derive.names()
         assert all(len(row) == 3 for row in derive.describe())

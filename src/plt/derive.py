@@ -61,10 +61,24 @@ def lambda2(mesh, log=print):
     return l2
 
 
+def q_criterion(mesh, log=print):
+    """Q = (|Omega|^2 - |S|^2) / 2: positive where rotation outweighs strain."""
+    g = _velocity_gradient(mesh, log)
+    gt = np.transpose(g, (0, 2, 1))
+    strain = 0.5 * (g + gt)
+    rotation = 0.5 * (g - gt)
+    q = 0.5 * ((rotation ** 2).sum(axis=(1, 2)) - (strain ** 2).sum(axis=(1, 2)))
+    q = q.astype(np.float32)
+    log("QCriterion: %.4g .. %.4g" % (q.min(), q.max()))
+    return q
+
+
 # name -> (function, what it needs, one-line description)
 DERIVED = {
     "lambda2": (lambda2, "U,V,W",
                 "Jeong & Hussain vortex criterion; negative in a vortex core"),
+    "QCriterion": (q_criterion, "U,V,W",
+                   "rotation over strain; positive in a vortex core"),
 }
 
 

@@ -693,7 +693,7 @@ Tasks:
       the nodes have no element (`CT4SG3U1P0`) the stored values are kept
 - [x] `field compute wall_shear` uses it; the tables' header says the values
       are corrected, and `separation` refuses tables from before
-- [ ] Render, extract and convert use it, `QCriterion` included; old converted
+- [x] Render, extract and convert use it, `QCriterion` included; old converted
       files
 - [ ] Templates, help text, `docs/usage/`, `CHANGELOG.md`
 

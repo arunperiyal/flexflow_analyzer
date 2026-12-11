@@ -24,7 +24,7 @@ import numpy as np
 from ....utils.logger import Logger
 from ....utils.progress import progress_enabled, spinner, step_bar
 from ....plt.fxplt import PltFile
-from ....plt.convert import cell_name, crop_mesh, has_domain, node_in_box
+from ....plt.convert import cell_name, crop_mesh, has_domain, load_zone, node_in_box
 from ..locate import (problem_name, find_plt, resolve_zone_or_exit, write_pvd,
                       resolve_steps as _resolve_steps)
 from . import interp
@@ -92,11 +92,11 @@ def _resolve_cols(plt, columns, requested, logger, zone=None):
     return cols
 
 
-def _load_step(plt_path, zone, logger, want_conn, nen=None):
+def _load_step(plt_path, zone, logger, want_conn, nen=None, wanted=()):
     """Load a zone; return (plt, zi, pts, conn, pdata). Exits on bad zone/shared data."""
     plt = PltFile(plt_path)
     zi = resolve_zone_or_exit(plt, zone, plt_path, logger)
-    pts, conn, pdata, info = plt.load_zone(zi, nen=nen)
+    pts, conn, pdata, info = load_zone(plt, zi, nen=nen, wanted=wanted)
     if not pdata:
         logger.error(f"Zone '{zone}' has no variable data at all (every variable is passive).")
         sys.exit(1)
@@ -116,7 +116,8 @@ def _load_step(plt_path, zone, logger, want_conn, nen=None):
 def _write_mesh(plt_path, zone, requested, domain, out_vtu, logger, nen=None):
     """Write one trimmed mesh (cells + selected non-coordinate vars) to out_vtu."""
     import meshio
-    plt, zi, pts, conn, pdata, info = _load_step(plt_path, zone, logger, want_conn=True, nen=nen)
+    plt, zi, pts, conn, pdata, info = _load_step(plt_path, zone, logger, want_conn=True, nen=nen,
+                                                 wanted=requested)
     columns = {plt.vars[0]: pts[:, 0], plt.vars[1]: pts[:, 1], plt.vars[2]: pts[:, 2]}
     columns.update(pdata)
     cols = _resolve_cols(plt, columns, requested, logger, zone)
@@ -151,7 +152,8 @@ def _extract_csv(steps, mode, binary_dir, problem, args, requested, out_path, lo
             with spinner(f"Reading {Path(plt_path).name}", enabled=spin_on):
                 plt, zi, pts, conn, pdata, info = _load_step(plt_path, args.zone, logger,
                                                              want_conn=False,
-                                                             nen=getattr(args, "nen", None))
+                                                             nen=getattr(args, "nen", None),
+                                                             wanted=requested)
             columns = {plt.vars[0]: pts[:, 0], plt.vars[1]: pts[:, 1], plt.vars[2]: pts[:, 2]}
             columns.update(pdata)
             if cols is None:

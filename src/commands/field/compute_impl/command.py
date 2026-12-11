@@ -336,7 +336,7 @@ def _compute_lambda2(args, steps, binary_dir, problem, logger):
     array to it rather than producing a table of rows.
     """
     from ....plt import derive
-    from ....plt.convert import to_vtu
+    from ....plt.convert import to_vtu, vorticity_mark
     import pyvista as pv
 
     raw = getattr(args, "output_file", None)
@@ -364,7 +364,7 @@ def _compute_lambda2(args, steps, binary_dir, problem, logger):
         if many:
             print(f"  [{i}/{len(steps)}] timestep {step}", flush=True)
         sidecar = Path(str(plt_path)[:-4] + ".vtu")
-        if not sidecar.exists():
+        if not sidecar.exists() or vorticity_mark(sidecar) is None:
             logger.info(f"converting {plt_path.name} -> {sidecar.name}")
             to_vtu(str(plt_path), str(sidecar), nen=getattr(args, "nen", None))
         mesh = pv.read(str(sidecar))

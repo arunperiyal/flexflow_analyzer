@@ -43,6 +43,10 @@ SURFACE_ZTYPES = (2, 3)
 # mesh, about 24 inside a tetrahedral one). Everything else it writes is a
 # solved variable.
 VORTICITY_SUMS = ("xVor", "yVor", "zVor")
+# Summed the same way, but a quadratic of the per-element gradients, so no
+# division gets it back: it is dropped here and computed from U,V,W when asked
+# for (plt/derive.py).
+STORED_Q = "QCriterion"
 # More nodes than this with no element means the connectivity is not the mesh's
 # (a mislabelled or truncated zone), so the counts cannot be used.
 MAX_UNUSED_NODES = 0.001
@@ -361,7 +365,7 @@ class PltFile:
         (then 'unused_nodes' says what fraction has no element), and nothing
         when the zone carries no vorticity.
         """
-        names = [n for n in VORTICITY_SUMS if cols.get(n) is not None]
+        names = [n for n in VORTICITY_SUMS + (STORED_Q,) if cols.get(n) is not None]
         if not names:
             return
         owner = self.variable_owner(zi, self.vars.index(names[0]))
@@ -377,7 +381,10 @@ class PltFile:
             return
         count = np.maximum(count, 1).astype(np.float32)
         for name in names:
-            cols[name] = cols[name] / count
+            if name == STORED_Q:
+                cols[name], info["q_dropped"] = None, True
+            else:
+                cols[name] = cols[name] / count
         info["vorticity"] = "true"
 
 

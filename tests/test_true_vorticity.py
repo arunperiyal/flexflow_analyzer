@@ -5,8 +5,10 @@ import argparse
 
 import numpy as np
 import pytest
+import pyvista as pv
 
 from src.commands.field.compute_impl import separation as sep
+from src.plt import convert, render
 from src.plt.fxplt import PltFile, element_count
 from plt_files import write_field_plt
 
@@ -137,3 +139,63 @@ def test_separation_refuses_tables_from_before(case, capsys):
     with pytest.raises(SystemExit):
         compute(case, "separation", zone=None, body="cyl", timestep=None)
     assert "wall_shear` again" in capsys.readouterr().err
+
+
+# -- QCriterion, converted files and extract -----------------------------------
+
+Q = float((OMEGA ** 2).sum())          # rigid rotation: |Omega|^2 = 2|w|^2, S = 0
+
+
+def with_stored_q(path, cells=None):
+    pts, conn, bottom = bricks()
+    count = element_count(conn, len(pts))
+    vel = np.cross(OMEGA, pts)
+    fields = {"U": vel[:, 0], "V": vel[:, 1], "W": vel[:, 2]}
+    fields.update({n: 2 * OMEGA[i] * count for i, n in enumerate(NAMES)})
+    fields["QCriterion"] = 99.0 * count
+    return write_field_plt(path, pts, conn if cells is None else conn[:cells],
+                           fields, surface=bottom)
+
+
+def test_the_stored_q_is_not_handed_on_and_is_computed_when_asked(tmp_path):
+    plt = PltFile(with_stored_q(tmp_path / "riser.10.plt"))
+    assert "QCriterion" not in plt.load_zone(0)[2]
+    for zone, nodes in ((0, 64), (1, 16)):
+        data = convert.load_zone(plt, zone, wanted=("qcriterion",))[2]
+        assert len(data["QCriterion"]) == nodes
+        np.testing.assert_allclose(data["QCriterion"], Q, rtol=1e-5)
+
+
+def test_a_converted_file_is_marked_and_holds_the_true_values(tmp_path):
+    path = with_stored_q(tmp_path / "riser.10.plt")
+    out, _ = convert.to_vtu(str(path), str(tmp_path / "a.vtu"), q=True)
+    mesh = pv.read(out)
+    assert int(mesh.field_data[convert.MARK][0]) == 1
+    assert convert.vorticity_mark(out) == 1
+    np.testing.assert_allclose(mesh["QCriterion"], Q, rtol=1e-5)
+    mesh.save(out)                                  # as a derived write-back does
+    assert convert.vorticity_mark(out) == 1
+
+
+def test_a_conversion_that_could_not_correct_says_so(tmp_path):
+    path = with_stored_q(tmp_path / "riser.10.plt", cells=9)
+    out, info = convert.to_vtu(str(path), str(tmp_path / "a.vtu"))
+    assert info["vorticity"] == "stored" and convert.vorticity_mark(out) == 0
+    assert "QCriterion" in pv.read(out).point_data
+
+
+def old_conversion(tmp_path):
+    out, _ = convert.to_vtu(str(with_stored_q(tmp_path / "riser.10.plt", cells=9)),
+                            str(tmp_path / "old.vtu"))
+    mesh = pv.read(out)
+    del mesh.field_data[convert.MARK]
+    mesh.save(out)
+    return out
+
+
+def test_an_old_conversion_is_refused_for_what_it_got_wrong(tmp_path):
+    out = old_conversion(tmp_path)
+    assert convert.vorticity_mark(out) is None
+    with pytest.raises(ValueError, match="field convert"):
+        render.read_mesh(out, ["xVor"], False, log=lambda *_: None)
+    render.read_mesh(out, ["U"], False, log=lambda *_: None)      # velocity is fine

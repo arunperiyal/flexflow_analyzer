@@ -16,7 +16,7 @@ import numpy as np
 from ...commands.field.extract_impl import interp
 from ...commands.field.extract_impl import probe as probe_util
 from ...commands.field.locate import find_plt, list_steps, zone_index
-from ...plt.convert import cell_name
+from ...plt.convert import cell_name, load_zone
 from ...plt.fxplt import PltFile
 
 _AXES_XYZ = np.array([0, 1, 2])
@@ -77,7 +77,7 @@ def run_probe_extract(binary_dir, problem, zone_name, variables, points, steps,
             names = ', '.join(z['name'] for z in plt.zones)
             raise ValueError(f"zone '{zone_name}' not found in {Path(plt_path).name}. "
                              f"Available: {names}")
-        pts, conn, pdata, info = plt.load_zone(zi, nen=nen)
+        pts, conn, pdata, info = load_zone(plt, zi, nen=nen, wanted=variables)
         columns = {plt.vars[0]: pts[:, 0], plt.vars[1]: pts[:, 1], plt.vars[2]: pts[:, 2]}
         columns.update(pdata)
         if cols is None:
@@ -155,7 +155,7 @@ def write_mesh_vtu(plt_path, zone_name, out_path, nen=None):
     if zi is None:
         names = ', '.join(z['name'] for z in plt.zones)
         raise ValueError(f"zone '{zone_name}' not found in {Path(plt_path).name}. Available: {names}")
-    pts, conn, pdata, info = plt.load_zone(zi, nen=nen)
+    pts, conn, pdata, info = load_zone(plt, zi, nen=nen, wanted=('QCriterion',))
     if conn is None:
         raise ValueError(f"zone '{zone_name}' has no connectivity of its own "
                          "(it shares from another zone); cannot export a mesh")
