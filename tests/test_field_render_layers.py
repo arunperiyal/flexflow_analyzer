@@ -136,3 +136,99 @@ def test_body_trim_needs_slices_in_one_plane(tmp_path):
         mixed = picture(tmp_path, TWO)
         mixed["body"]["trim"] = "slice"
         layers.check(mixed)
+
+
+RED = "{variable: A, preset: autumn, range: [1, 2], show_scalar_bar: false}"
+BLUE = "{variable: A, preset: winter, range: [1, 2], show_scalar_bar: false}"
+
+
+def shot(tmp_path, text):
+    """Render a layers config looking along x; the picture's pixels."""
+    Image = pytest.importorskip("PIL.Image")
+    cfg = yaml.safe_load(text)
+    cfg.update({"image": {"resolution": [200, 200]}, "axes": {"orientation_axes": False},
+                "views": [{"name": "v", "direction": "+x", "up": [0, 1, 0],
+                           "parallel": True}]})
+    assert said(cfg) == []
+    cfg = layers.read(cfg)
+    pv = pytest.importorskip("pyvista")
+    mesh = pv.read(flow(tmp_path))
+    mesh.point_data["A"] = np.ones(mesh.n_points)
+    mesh.save(tmp_path / "flow.vtu")
+    cfg["input"]["vtu"] = str(tmp_path / "flow.vtu")
+    cfg["output"].update({"prefix": str(tmp_path / "out" / "p"), "save_vtp": False})
+    try:
+        files = render.render_layers(cfg, log=lambda m: None)
+    except RuntimeError as e:
+        pytest.skip(f"no off-screen rendering here: {e}")
+    return np.array(Image.open(files[0]).convert("RGB")).astype(int)
+
+
+def red(px):
+    return px[0] > 200 and px[2] < 60
+
+
+def blue(px):
+    return px[2] > 200 and px[0] < 60
+
+
+@pytest.mark.parametrize("normal", ["x", "-x"])
+def test_slice_on_slice_draws_the_later_on_top(tmp_path, normal):
+    img = shot(tmp_path, f"""
+layers:
+  - {{type: slice, slice: {{normal: {normal}, origin: [0, 0, 0]}}, color: {RED}}}
+  - {{type: slice, slice: {{normal: x, origin: [0, 0, 0]}}, color: {BLUE},
+     domain: {{ymin: -0.3, ymax: 0.3, zmin: -0.3, zmax: 0.3}}}}
+""")
+    assert blue(img[100, 100]) and red(img[100, 55])
+
+
+def test_slice_and_iso(tmp_path):
+    img = shot(tmp_path, f"""
+layers:
+  - {{type: slice, slice: {{normal: x, origin: [0, 0, 0]}}, color: {RED}}}
+  - {{type: iso, contour: {{variable: R, isosurfaces: [0.4]}}, color: {BLUE},
+     surface: {{lighting: false}}}}
+""")
+    assert blue(img[100, 100]) and red(img[100, 55])
+
+
+def test_iso_in_a_see_through_iso(tmp_path):
+    img = shot(tmp_path, f"""
+layers:
+  - {{type: iso, contour: {{variable: R, isosurfaces: [0.3]}}, color: {RED},
+     surface: {{lighting: false}}}}
+  - {{type: iso, contour: {{variable: R, isosurfaces: [0.8]}}, color: {BLUE},
+     surface: {{lighting: false, opacity: 0.4}}}}
+""")
+    centre = img[100, 100]
+    assert centre[0] > 60 and centre[2] > 60            # red seen through blue
+
+
+def test_default_views_look_down_slices_that_share_a_normal():
+    slices = {"layers": [{"type": "slice", "slice": {"normal": "x"}},
+                         {"type": "slice", "slice": {"normal": "-x"}}]}
+    assert layers.read(slices)["views"] == [
+        {"name": "plane", "direction": "+x", "parallel": True}]
+    slices["layers"].append({"type": "iso"})
+    assert layers.read(slices)["views"] == render.DEFAULTS["views"]
+    slices = {"layers": [{"type": "slice"}, {"type": "slice", "slice": {"normal": "x"}}]}
+    assert layers.read(slices)["views"] == render.DEFAULTS["views"]
+
+
+def test_two_legends_of_one_variable_stay_apart():
+    def layer(name, **color):
+        cfg = render.deep_merge(render.DEFAULTS, {"color": color})
+        return render.Layer(cfg, None, name)
+
+    got = render.scalar_bars([layer("a", range=[0, 1]), layer("b", range=[0, 2]),
+                              layer("c", range=[0, 1]),
+                              layer("d", show_scalar_bar=False)])
+    assert got == ["U", "U (b)", None, None]
+
+
+def test_geometry_is_a_file_per_layer(tmp_path):
+    cfg = picture(tmp_path, TWO)
+    cfg["output"].update({"geometry": str(tmp_path / "g.vtp"), "images": False})
+    files = render.render_layers(cfg, log=lambda m: None)
+    assert sorted(f.split("/")[-1] for f in files) == ["g_shell.vtp", "g_slice1.vtp"]

@@ -53,7 +53,24 @@ def read(user_cfg):
             cfg["streamlines"] = None           # a top-level one is for the slices
         layers.append({"name": name, "type": entry["type"], "cfg": cfg})
     picture["_layers"] = layers
+    if "views" not in user_cfg:
+        picture["views"] = _default_views(layers)
     return picture
+
+
+def _default_views(layers):
+    """Slices that share a normal are looked at along it; anything else gets the
+    views of `iso`."""
+    import numpy as np
+
+    if all(layer["type"] == "slice" for layer in layers):
+        normals = [np.asarray(render._normal_vector(layer["cfg"]["slice"]["normal"]),
+                              dtype=float) for layer in layers]
+        parallel = all(np.linalg.norm(np.cross(n, normals[0])) < 1e-9 for n in normals[1:])
+        direction = render.view_direction_for(layers[0]["cfg"]["slice"]["normal"])
+        if parallel and direction:
+            return [{"name": "plane", "direction": direction, "parallel": True}]
+    return copy.deepcopy(render.DEFAULTS["views"])
 
 
 def check(picture):
@@ -72,20 +89,6 @@ def check(picture):
         raise ValueError(f"body.trim: slice cuts the body to the plane of the slices; "
                          f"layer {', '.join(iso)} is not one. Leave body.trim null")
     render.check_body_trim(picture, "slice")
-
-
-def _one_plane(planes):
-    """The plane all of `planes` [(normal, origin)] lie in, or None."""
-    import numpy as np
-
-    normal, origin = (np.asarray(v, dtype=float) for v in planes[0])
-    normal = normal / np.linalg.norm(normal)
-    for n, o in planes[1:]:
-        n = np.asarray(n, dtype=float) / np.linalg.norm(n)
-        off = abs(np.dot(np.asarray(o, dtype=float) - origin, normal))
-        if np.linalg.norm(np.cross(n, normal)) > 1e-6 or off > 1e-6:
-            return None
-    return planes[0]
 
 
 def _named(log, name):
@@ -116,9 +119,8 @@ def build(picture, log=print, warn=None):
         built.append(one)
     if picture["body"].get("trim") == "slice":
         planes = [p for one in built for p in one.cfg["_planes"]]
-        plane = _one_plane(planes)
-        if plane is None:
+        if not all(render.same_plane(planes[0], p) for p in planes[1:]):
             raise ValueError("body.trim: slice needs every slice layer in one plane; "
                              "leave body.trim null")
-        picture["_planes"] = [plane]
+        picture["_planes"] = planes[:1]
     return built

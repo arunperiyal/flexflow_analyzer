@@ -794,12 +794,15 @@ def _streamlines(mesh, surf, cfg, log, warn):
 
 def _add_streamlines(p, cfg, span):
     spec = streamline_settings(cfg)
+    actors = []
     for normal, chains in cfg.get("_streamlines") or []:
         lines, heads = streamlines.as_polydata(chains, normal, span, spec["arrows"])
         for mesh in (lines, heads):
             if mesh is not None:
-                p.add_mesh(mesh, color=to_rgb(spec["color"]), lighting=False,
-                           line_width=float(spec["width"]), show_scalar_bar=False)
+                actors.append(p.add_mesh(
+                    mesh, color=to_rgb(spec["color"]), lighting=False,
+                    line_width=float(spec["width"]), show_scalar_bar=False))
+    return actors
 
 
 def _load_body(cfg, log=print):
@@ -1245,41 +1248,105 @@ class Layer:
         return self.surf is None or self.surf.n_points == 0
 
 
-def _colour_range(layer, warn, log, state):
+def _colour_range(layer, warn, log, checked):
     """The layer's colour scale, taken from its surface when the config fixes
     none, and written back so a sweep can hold it for its later steps."""
     color = layer.cfg["color"]["variable"]
     fixed = layer.cfg["color"].get("range")
     crange = fixed or (list(layer.surf.get_data_range(color)) if not layer.empty
                        else [0.0, 1.0])
-    if fixed and not layer.empty and not (state or {}).get("range_checked"):
+    if fixed and not layer.empty and not checked:
         # Once per run, not once per step: a sweep of 100 frames shares one
         # range, so the same sentence 100 times is noise, not a warning.
-        _check_color_range(layer.surf, color, crange, warn)
-        if state is not None:
-            state["range_checked"] = True
+        said = warn if layer.name is None else \
+            (lambda m: warn(f"layer {layer.name}: {m}"))
+        _check_color_range(layer.surf, color, crange, said)
     elif not fixed and not layer.empty:
         log("colour scale taken from the surface: [%.4g, %.4g]" % (crange[0], crange[1]))
     layer.cfg["color"]["range"] = list(crange)
 
 
-def _add_layer(p, layer):
-    """The layer's surface, coloured, with its legend."""
+def scalar_bars(layers):
+    """Each layer's legend title, or None for no legend of its own.
+
+    pyvista keys a legend by its title, so two layers of one variable would
+    share one scale whatever their ranges: the later is named after its layer.
+    One that reads exactly like an earlier one needs no second copy.
+    """
+    seen, titles = {}, []
+    for layer in layers:
+        color = layer.cfg["color"]
+        if not color.get("show_scalar_bar", True):
+            titles.append(None)
+            continue
+        title = color.get("title") or color["variable"]
+        reads = (color.get("preset"), tuple(color.get("range") or ()), color.get("levels"),
+                 bool(color.get("log_scale")))
+        if title in seen:
+            if seen[title] == reads:
+                titles.append(None)
+                continue
+            title = f"{title} ({layer.name})"
+        seen[title] = reads
+        titles.append(title)
+    return titles
+
+
+def same_plane(a, b):
+    """Do two (normal, origin) pairs describe one plane?"""
+    import numpy as np
+
+    n, m = (np.asarray(v, dtype=float) / np.linalg.norm(v) for v in (a[0], b[0]))
+    off = abs(np.dot(np.asarray(b[1], dtype=float) - np.asarray(a[1], dtype=float), n))
+    return bool(np.linalg.norm(np.cross(n, m)) < 1e-6 and off < 1e-6)
+
+
+def stack_order(layers):
+    """For each layer, how many cuts it lies on top of in a shared plane, and
+    that plane's normal: [(level, normal or None)]."""
+    placed, out = [], []
+    for layer in layers:
+        planes = layer.cfg.get("_planes") or []
+        under = [(level, p) for level, ps in placed for p in ps
+                 if any(same_plane(p, q) for q in planes)]
+        level = 1 + max(lv for lv, _ in under) if under else 0
+        placed.append((level, planes))
+        out.append((level, planes[0][0] if under else None))
+    return out
+
+
+def _lift(p, actors, normal, distance):
+    """Move actors off their plane towards the camera, so they draw on top."""
+    import numpy as np
+
+    n = np.asarray(normal, dtype=float) / np.linalg.norm(normal)
+    toward = np.asarray(p.camera.position) - np.asarray(p.camera.focal_point)
+    if np.dot(toward, n) < 0:
+        n = -n
+    for actor in actors:
+        actor.SetPosition(*(n * distance))
+
+
+def _add_layer(p, layer, title=""):
+    """The layer's surface, coloured, with its legend. `title` None: no legend;
+    "": the layer's own title."""
     cfg, surf = layer.cfg, layer.surf
     color = cfg["color"]["variable"]
     text_color = to_rgb(cfg["color"].get("text_color", [0.0, 0.0, 0.0]))
     # Discrete bands, the way a Tecplot legend is banded. n_labels follows the
     # bands so a tick lands on every boundary rather than at arbitrary values.
     levels = cfg["color"].get("levels")
-    bar_args = {"title": cfg["color"].get("title") or color, "color": text_color}
+    bar_args = {"title": title or cfg["color"].get("title") or color,
+                "color": text_color}
     if levels:
         bar_args["n_labels"] = int(levels) + 1
-    p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
+    return p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
                clim=cfg["color"]["range"], opacity=float(cfg["surface"].get("opacity", 1.0)),
                show_edges=bool(cfg["surface"].get("show_edges")),
                log_scale=bool(cfg["color"].get("log_scale")),
                n_colors=int(levels) if levels else 256,
-               show_scalar_bar=bool(cfg["color"].get("show_scalar_bar", True)),
+               show_scalar_bar=(title is not None
+                                and bool(cfg["color"].get("show_scalar_bar", True))),
                scalar_bar_args=bar_args, **shading_kwargs(cfg))
 
 
@@ -1311,25 +1378,37 @@ def render_scene(cfg, layers, log=print, warn=None, state=None):
         log("drawing the body alone for this step")
 
     geometry = cfg["output"].get("geometry")
+    saved = []
     for layer in drawn:
+        tail = "" if layer.name is None else f"_{layer.name}"
         if geometry:
-            save_geometry(layer.surf, geometry, log)
+            stem, ext = os.path.splitext(geometry)
+            saved.append(save_geometry(layer.surf, stem + tail + ext, log))
         elif cfg["output"].get("save_vtp", True):
             os.makedirs(os.path.dirname(prefix) or ".", exist_ok=True)
-            save_geometry(layer.surf, prefix + ".vtp", log)
+            save_geometry(layer.surf, prefix + tail + ".vtp", log)
 
     # Geometry-only: never construct a Plotter, so this path needs no GL at all
     # (it has to work on a headless box without OSMesa).
     if not cfg["output"].get("images", True):
-        return [geometry] if geometry else []
+        return saved
 
     import pyvista as pv
 
     warn = warn or log
     _prepare_display(log)
     os.makedirs(os.path.dirname(prefix) or ".", exist_ok=True)
+    checked = bool((state or {}).get("range_checked"))
+    if state is not None and any(la.cfg["color"].get("range") and not la.empty for la in layers):
+        state["range_checked"] = True
     for layer in layers:
-        _colour_range(layer, warn, log, state)
+        _colour_range(layer, warn, log, checked)
+    titles = [""] if len(drawn) == 1 and drawn[0].name is None else scalar_bars(drawn)
+    stacked = stack_order(drawn)
+    # Only a composed picture: iso and slice draw as they always have.
+    see_through = any(la.name is not None for la in drawn) and (
+        any(float(la.cfg["surface"].get("opacity", 1.0)) < 1 for la in drawn)
+        or float(cfg["body"].get("opacity", 1.0)) < 1)
 
     body = _load_body(cfg, log)
     # Frame both, or a body sticking out past the isosurface gets cut off -- and
@@ -1358,20 +1437,25 @@ def render_scene(cfg, layers, log=print, warn=None, state=None):
         """The whole scene in a plotter, aimed at one view."""
         p = pv.Plotter(off_screen=True, window_size=res)
         p.set_background(to_rgb(cfg["image"].get("background", [1.0, 1.0, 1.0])))
-        for layer in drawn:
-            _add_layer(p, layer)
+        if see_through:
+            p.enable_depth_peeling()
+        actors = [[_add_layer(p, layer, title)] for layer, title in zip(drawn, titles)]
         if body is not None:
             _add_body(p, body, cfg, text_color)
-        for layer in drawn:
+        for layer, own in zip(drawn, actors):
             # Sized on the cut itself, which is what the lines lie on.
             sb = layer.surf.bounds
-            _add_streamlines(p, layer.cfg, max(sb[1] - sb[0], sb[3] - sb[2], sb[5] - sb[4]))
+            own += _add_streamlines(p, layer.cfg,
+                                    max(sb[1] - sb[0], sb[3] - sb[2], sb[5] - sb[4]))
         if cfg["axes"].get("orientation_axes", True):
             p.add_axes(color=text_color)
         _add_lights(p, cfg, center, span, warn)
         _enable_ssao(p, cfg, warn)
         _add_annotations(p, cfg, text_color, warn)
         _setup_camera(p, view, center, span, frame)
+        for own, (level, normal) in zip(actors, stacked):
+            if level:
+                _lift(p, own, normal, level * 2.5e-3 * span)
         return p
 
     try:
@@ -1495,6 +1579,31 @@ def _render(cfg, mode, log=print, warn=None, state=None):
             state["why"] = merged["_empty_reason"]
         if mode == "iso":
             state["isovalues"] = [float(v) for v in merged["contour"].get("isosurfaces") or []]
+    return outputs
+
+
+def render_layers(cfg, log=print, warn=None, state=None):
+    """Render the layers of a config read by plt/layers.py. Returns the files.
+
+    `state` comes back holding 'color_ranges' {layer: [min, max]}, so a sweep can
+    hold each layer's scale, and what the step made for its line.
+    """
+    from . import layers as layered
+
+    layered.check(cfg)
+    built = layered.build(cfg, log, warn)
+    outputs = render_scene(cfg, built, log, warn, state)
+    if state is not None:
+        state["color_ranges"] = {la.name: la.cfg["color"].get("range")
+                                 for la in built if not la.empty}
+        state["points"] = sum(0 if la.surf is None else la.surf.n_points for la in built)
+        empty = [la.name for la in built if la.empty]
+        if empty:
+            state["why"] = "layer " + ", ".join(empty) + " is empty"
+        state["isovalues"] = [
+            float(v) for la in built if "contour" in la.cfg and la.name in {
+                x["name"] for x in cfg["_layers"] if x["type"] == "iso"}
+            for v in la.cfg["contour"].get("isosurfaces") or []]
     return outputs
 
 

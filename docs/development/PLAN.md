@@ -81,7 +81,7 @@ cases, a web UI page.
 - [x] Building the layers from one read of the `.vtu` (derived variables once,
       each layer its own crop and `follow`); an empty layer said and skipped;
       test
-- [ ] One scene: framing, default views, coplanar order, depth peeling for
+- [x] One scene: framing, default views, coplanar order, depth peeling for
       semi-transparent layers, scalar bars, `body.trim`; tests for slice +
       slice, slice + iso, iso + iso
 - [ ] `field render layers` for one step: flags, `--write-template`; the
