@@ -20,6 +20,63 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
+### Phase 69: `field render layers`, several surfaces in one picture (branch `render-layers`)
+
+From the user (2026-12-11): layered PNGs, generalised: slice + slice,
+slice + isosurface, isosurface + isosurface.
+
+Design (to be confirmed): a new mode, `field render layers --config FILE`.
+The config has a `layers:` list; any number of layers, of any mix. A layer is
+`type: slice` or `type: iso` with its own `slice`/`contour`, `color`,
+`domain`, `threshold`, `surface` and (slice) `streamlines`; what a layer
+leaves out comes from the same key at the top level. `input`, `image`,
+`body`, `views`, `lights`, `axes` and `annotations` belong to the picture,
+not to a layer. All layers go into one 3D scene, so what is in front hides
+what is behind; layers are not flat images pasted over each other. Two slices
+in the same plane are drawn in list order, the later one on top. Each layer
+may show its own scalar bar. `field render slice` and `iso` are unchanged.
+
+```yaml
+layers:
+  - type: slice
+    slice: {normal: x, origin: [6, 0, 0]}
+    color: {variable: xVor, range: [-200, 200]}
+  - type: iso
+    contour: {variable: QCriterion, isosurfaces: [1.0]}
+    color: {variable: U, range: [0, 1.2]}
+    surface: {opacity: 0.5}
+```
+
+Open questions, asked before task 1:
+
+- One 3D scene as above (suggested), or also a transparent PNG per layer from
+  the same camera, to assemble in a drawing program?
+- A new mode `layers` (suggested), or a `layers:` key accepted by `slice` and
+  `iso`?
+
+Split into two stacked branches.
+
+`render-layers` (the picture, one step):
+
+- [ ] Reading `layers:`: each layer's settings from its own keys over the top
+      level; unknown keys and types refused; test
+- [ ] Building each layer's surface from one read of the `.vtu` (derived
+      variables once, each layer its own crop); test
+- [ ] One scene for all layers: colour scales, opacity, scalar bars placed
+      apart, coplanar slices in list order, an empty layer said and skipped;
+      test slice + slice, slice + iso, iso + iso
+
+`render-layers-sweep` (the command around it):
+
+- [ ] `field render layers`: `--t1`/`--t2`/`--freq`, `*`, `-j`, `--camera`;
+      each layer's automatic colour range held over a sweep; completion test
+- [ ] Help text, a config template, `docs/usage/`, `CHANGELOG.md`
+
+Needs Phase 67 (the body's section) and Phase 68 (streamlines in a layer).
+
+**Done when** one config of each of the three mixes renders on a real case,
+and a sweep of it keeps one colour scale per layer.
+
 ### Phase 68: streamlines on a slice (branch `slice-streamlines`)
 
 From the user (2026-12-11, `CS4SG3U1P0`, a slice normal to x): show what
