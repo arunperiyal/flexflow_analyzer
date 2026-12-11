@@ -114,3 +114,39 @@ def test_no_velocity_in_the_data_is_said():
     said = []
     render._streamlines(mesh, mesh.slice(normal="x"), cfg, said.append, said.append)
     assert "_streamlines" not in cfg and "no W" in said[0]
+
+
+def moving_body(tmp_path, **velocity):
+    body = pv.Cylinder(direction=(1, 0, 0), radius=0.2, height=1.0, resolution=24,
+                       capping=False).triangulate()
+    for name, value in velocity.items():
+        body.point_data[name] = np.full(body.n_points, value)
+    body.save(tmp_path / "body.vtp")
+    return str(tmp_path / "body.vtp")
+
+
+def test_relative_to_body_takes_the_wall_velocity(tmp_path):
+    cfg = config(body={"vtu": moving_body(tmp_path, U=0.0, V=-0.3, W=0.1)})
+    got = render._body_velocity(cfg, [1, 0, 0], [0, 0, 0], warn=pytest.fail)
+    assert got == pytest.approx([0.0, -0.3, 0.1])
+
+
+@pytest.mark.parametrize("case", ["no body", "no velocity", "plane misses"])
+def test_relative_to_body_without_a_velocity_is_said(tmp_path, case):
+    velocity = {"no velocity": {}, "plane misses": {"U": 0.0, "V": 1.0, "W": 0.0}}
+    vtu = None if case == "no body" else moving_body(tmp_path, **velocity[case])
+    said = []
+    origin = [5, 0, 0] if case == "plane misses" else [0, 0, 0]
+    got = render._body_velocity(config(body={"vtu": vtu}), [1, 0, 0], origin, said.append)
+    assert not got.any() and "not relative to the body" in said[0]
+
+
+def test_a_sweep_style_config_subtracts_it_when_tracing(tmp_path):
+    mesh = swirl()
+    cfg = config(streamlines={"relative_to_body": True, "density": 1.0},
+                 body={"vtu": moving_body(tmp_path, U=0.0, V=0.0, W=0.5)})
+    cfg["_planes"] = [([1, 0, 0], [0, 0, 0])]
+    render._streamlines(mesh, mesh.slice(normal="x"), cfg, lambda m: None, pytest.fail)
+    (_, chains), = cfg["_streamlines"]
+    closed = [c for c in chains if len(c) > 20 and np.linalg.norm(c[0] - c[-1]) < 0.1]
+    assert closed and all(np.ptp(np.hypot(c[:, 1] - 0.5, c[:, 2])) < 0.08 for c in closed)

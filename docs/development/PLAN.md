@@ -40,7 +40,7 @@ refused.
       the box; a test flow with a known vortex
 - [x] `streamlines:` in `field render slice`, refused in `iso`; works over a
       sweep and `*`; test
-- [ ] `relative_to_body`; said when there is no body zone to take it from;
+- [x] `relative_to_body`; said when there is no body zone to take it from;
       test
 - [ ] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
 
