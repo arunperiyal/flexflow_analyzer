@@ -76,7 +76,7 @@ is refused.
 Not in this phase: a PNG per layer, layers from different time steps or
 cases, a web UI page.
 
-- [ ] Reading `layers:` into one full config per layer; every refusal above
+- [x] Reading `layers:` into one full config per layer; every refusal above
       says the layer and the key; test
 - [ ] Building the layers from one read of the `.vtu` (derived variables once,
       each layer its own crop and `follow`); an empty layer said and skipped;
