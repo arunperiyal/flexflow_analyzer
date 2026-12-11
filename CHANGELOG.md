@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### 🧱 `field render`: a config key that is not read is refused
+
+- A mistyped or unknown key in `--config` used to be passed over in silence; it
+  now stops the run and names the nearest key.
+- A `contour:` section given to `slice`, or `slice:` given to `iso`, was warned
+  about and ignored; it is now refused. One file can no longer serve both modes
+  with a section for each.
+- Pictures are unchanged. Inside, `iso` and `slice` draw a list of one layer,
+  ready for `field render layers`.
+
 ### 🌀 `field render slice`: streamlines in the cut plane
 
 - A `streamlines:` section of the config draws the in-plane flow over the

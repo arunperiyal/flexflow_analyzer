@@ -90,6 +90,9 @@ _COMMON_MISC = f"""\
                            a labelled line between two points, for quoting a
                            distance off the picture; {Colors.YELLOW}axes.bounds_grid{Colors.RESET} puts a
                            labelled box round the data to read those points off)
+                           A key it does not read is refused by name, as is
+                           contour: in a slice and slice: or streamlines: in
+                           an iso
     {Colors.YELLOW}--write-template PATH{Colors.RESET}  Write this mode's YAML config template and exit
     {Colors.YELLOW}--verbose, -v{Colors.RESET}          Verbose output
     {Colors.YELLOW}--help, -h{Colors.RESET}             Show this help message"""
