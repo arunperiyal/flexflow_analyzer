@@ -71,6 +71,9 @@ _COMMON_MISC = f"""\
                            body the wake comes off, e.g. {Colors.YELLOW}--body cyl{Colors.RESET}. Re-read at
                            every timestep, so a deforming body follows the flow.
                            Colour and opacity via the {Colors.YELLOW}body:{Colors.RESET} block in a --config
+                           In a slice, {Colors.YELLOW}body.trim: slice{Colors.RESET} there draws the body as
+                           its filled cross-section at the cut (grooves
+                           followed) instead of its surface
     {Colors.YELLOW}--nen N{Colors.RESET}                Force nodes-per-element when converting (e.g. 8 for bricks)
     {Colors.YELLOW}--camera FILE{Colors.RESET}          Render from a saved view: {Colors.BOLD}one{Colors.RESET} image per step, the
                            camera pinned across every one of them. Takes a .yml

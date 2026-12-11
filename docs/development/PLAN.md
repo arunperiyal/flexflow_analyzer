@@ -36,10 +36,10 @@ shape, and grooves are followed, not bridged. With `slice.count` above 1,
 each plane has its own section. In `iso` the key is refused: there is no
 plane.
 
-- [ ] The filled section of the body at a plane, cropped to the box; open or
+- [x] The filled section of the body at a plane, cropped to the box; open or
       missing outline said, not drawn wrong; test with a grooved test body
-- [ ] `body.trim: slice` in `field render slice`, refused in `iso`; test
-- [ ] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
+- [x] `body.trim: slice` in `field render slice`, refused in `iso`; test
+- [x] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
 
 **Done when** a slice normal to the cylinder's axis shows the body as a flat
 grey section on a white background, grooves included, at any zoom.

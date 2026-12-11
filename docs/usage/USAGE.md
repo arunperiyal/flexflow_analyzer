@@ -531,6 +531,23 @@ ff field extract --case CS4SG1U1 \
   --output velocity_node10.csv
 ```
 
+### The body in a slice
+
+`field render slice --body cyl` draws the body's surface, cropped to `domain:`. Seen
+along the body that is a tube: a shaded ring with a white middle. To draw its
+cross-section at the cut instead, filled flat in `body.color`, set in the `--config`:
+
+```yaml
+body:
+  zone: cyl
+  trim: slice
+```
+
+The section is cut from the whole body and then cropped to `domain:`, so a box holding
+half the cylinder still shows a filled half; grooves are followed. Each plane of
+`slice.count` has its own. `body.variable` must be null, `field render iso` refuses the
+key, and an outline that does not close at the plane is said and not drawn.
+
 ## Visualization
 
 ### Plot Data
