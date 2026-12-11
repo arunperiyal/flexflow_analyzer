@@ -74,6 +74,9 @@ _COMMON_MISC = f"""\
                            In a slice, {Colors.YELLOW}body.trim: slice{Colors.RESET} there draws the body as
                            its filled cross-section at the cut (grooves
                            followed) instead of its surface
+    {Colors.BOLD}streamlines:{Colors.RESET}            In a slice, a --config section drawing the in-plane
+                           flow as lines: density, color, width, arrows,
+                           relative_to_body (less the body's own velocity)
     {Colors.YELLOW}--nen N{Colors.RESET}                Force nodes-per-element when converting (e.g. 8 for bricks)
     {Colors.YELLOW}--camera FILE{Colors.RESET}          Render from a saved view: {Colors.BOLD}one{Colors.RESET} image per step, the
                            camera pinned across every one of them. Takes a .yml

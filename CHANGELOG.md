@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 🌀 `field render slice`: streamlines in the cut plane
+
+- A `streamlines:` section of the config draws the in-plane flow over the
+  slice (`density`, `color`, `width`, `arrows`), for any plane normal, over a
+  sweep and `*`. `relative_to_body: true` subtracts the velocity of
+  `body.zone` first. Not for `iso`.
+
 ### 🟢 `field render slice`: the body as its cross-section (`body.trim: slice`)
 
 - The body drawn beside a slice can be trimmed to the cut plane: its outline

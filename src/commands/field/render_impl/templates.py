@@ -96,6 +96,16 @@ body:                            # a surface zone drawn alongside, for context
   edge_color: null               # default: the text colour
   edge_width: 2.0
 
+streamlines: null                # slice mode only: the flow in the cut plane as
+                                 # lines (V and W for a normal-x cut), off when
+                                 # null. true, or any of these keys:
+  # density: 2.0                 # how closely the lines sit
+  # color: black
+  # width: 1.0                   # in pixels
+  # arrows: true
+  # relative_to_body: false      # less the velocity of body.zone, which moves
+                                 # with the body: the flow as the body sees it
+
 color:
   variable: U                    # flow in z -> W ; flow in x -> U ; xVor/yVor/
                                  # zVor for vorticity about each axis

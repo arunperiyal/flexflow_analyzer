@@ -43,6 +43,7 @@ import copy
 import os
 import sys
 
+from . import streamlines
 from .camera import load_camera, save_camera
 
 NO_DISPLAY_HELP = """\
@@ -81,6 +82,9 @@ DEFAULTS = {
     # normal: an axis name or a vector; origin: null = the mesh centre;
     # count > 1: that many planes evenly spaced along the normal instead of one.
     "slice":   {"normal": "z", "origin": None, "count": 1},
+    # In-plane streamlines over the cut: null = none, else a mapping of the
+    # keys of STREAMLINES (true or {} = all as there). See plt/streamlines.py.
+    "streamlines": None,
     # A surface zone drawn alongside for context -- the body the vortices are
     # shedding from. `vtu` is filled in per timestep by the command layer,
     # because a deforming body moves and cannot be converted once and reused.
@@ -600,6 +604,7 @@ def _slice_surface(mesh, cfg, log=print, warn=None):
         log("slice: %d planes along %s" % (count, list(n)))
 
     log("surface: %d points, %d cells" % (surf.n_points, surf.n_cells))
+    _streamlines(mesh, surf, cfg, log, warn or log)
     if surf.n_points == 0:
         b = mesh.bounds
         cfg["_empty_reason"] = ("the plane misses the mesh (bounds x %.4g..%.4g, y %.4g..%.4g, "
@@ -699,6 +704,90 @@ def _trimmed_body(body, cfg, log):
         whole = whole.merge(section, merge_points=False)
     whole = _apply_domain_clip(whole, cfg["domain"])
     return whole if whole.n_points else None
+
+
+STREAMLINES = {"density": 2.0, "color": "black", "width": 1.0, "arrows": True,
+               "relative_to_body": False}
+
+
+def streamline_settings(cfg):
+    """The streamlines: section filled in with its defaults, or None for none."""
+    spec = cfg.get("streamlines")
+    if spec is None or spec is False:
+        return None
+    if spec is True:
+        spec = {}
+    if not isinstance(spec, dict):
+        raise ValueError(f"streamlines is null or a mapping of {', '.join(STREAMLINES)}, "
+                         f"not {spec!r}")
+    unknown = [k for k in spec if k not in STREAMLINES]
+    if unknown:
+        raise ValueError(f"streamlines has no key {', '.join(map(str, unknown))}; "
+                         f"it takes {', '.join(STREAMLINES)}")
+    return {**STREAMLINES, **spec}
+
+
+def check_streamlines(cfg, mode):
+    """ValueError for a streamlines: section that cannot be drawn."""
+    spec = streamline_settings(cfg)
+    if spec is None:
+        return
+    if mode != "slice":
+        raise ValueError("streamlines are drawn on the plane of a slice; there is none "
+                         "in `field render iso`. Leave streamlines null there")
+    for key in ("density", "width"):
+        if isinstance(spec[key], bool) or not isinstance(spec[key], (int, float)) \
+                or spec[key] <= 0:
+            raise ValueError(f"streamlines.{key} is a number above 0, not {spec[key]!r}")
+    if spec["relative_to_body"] and not (cfg.get("body") or {}).get("zone") \
+            and not (cfg.get("body") or {}).get("vtu"):
+        raise ValueError("streamlines.relative_to_body takes the body's velocity from "
+                         "body.zone; set it (--body ZONE)")
+
+
+def _body_velocity(cfg, normal, origin, warn):
+    """The mean velocity of the body's nodes where the plane cuts it."""
+    import numpy as np
+    import pyvista as pv
+
+    vtu = (cfg.get("body") or {}).get("vtu")
+    if vtu:
+        cut = pv.read(vtu).slice(normal=list(normal), origin=list(origin))
+        if cut.n_points and all(n in cut.point_data for n in streamlines.VELOCITY):
+            return np.array([cut.point_data[n].mean() for n in streamlines.VELOCITY])
+    warn("streamlines: no body velocity at this plane, so the lines are not "
+         "relative to the body")
+    return np.zeros(3)
+
+
+def _streamlines(mesh, surf, cfg, log, warn):
+    """The lines of every plane cut, kept in cfg for render_surface."""
+    spec = streamline_settings(cfg)
+    if spec is None or surf is None or surf.n_points == 0:
+        return
+    missing = [n for n in streamlines.VELOCITY if n not in mesh.point_data]
+    if missing:
+        warn(f"streamlines: the data has no {', '.join(missing)}, so none are drawn")
+        return
+    found = []
+    for normal, origin in cfg["_planes"]:
+        subtract = (_body_velocity(cfg, normal, origin, warn)
+                    if spec["relative_to_body"] else (0.0, 0.0, 0.0))
+        chains = streamlines.plane_lines(mesh, normal, origin, surf.bounds,
+                                         float(spec["density"]), subtract)
+        found.append((normal, chains))
+    cfg["_streamlines"] = found
+    log("streamlines: %d line(s)" % sum(len(c) for _, c in found))
+
+
+def _add_streamlines(p, cfg, span):
+    spec = streamline_settings(cfg)
+    for normal, chains in cfg.get("_streamlines") or []:
+        lines, heads = streamlines.as_polydata(chains, normal, span, spec["arrows"])
+        for mesh in (lines, heads):
+            if mesh is not None:
+                p.add_mesh(mesh, color=to_rgb(spec["color"]), lighting=False,
+                           line_width=float(spec["width"]), show_scalar_bar=False)
 
 
 def _load_body(cfg, log=print):
@@ -1225,6 +1314,10 @@ def render_surface(cfg, surf, log=print, warn=None, state=None):
                        scalar_bar_args=bar_args, **shading)
         if body is not None:
             _add_body(p, body, cfg, text_color)
+        if not empty:
+            # Sized on the cut itself, which is what the lines lie on.
+            sb = surf.bounds
+            _add_streamlines(p, cfg, max(sb[1] - sb[0], sb[3] - sb[2], sb[5] - sb[4]))
         if cfg["axes"].get("orientation_axes", True):
             p.add_axes(color=text_color)
         _add_lights(p, cfg, center, span, warn)
@@ -1324,6 +1417,7 @@ def build_surface(cfg, mode, log=print, warn=None):
     """The cut surface for a mode, without rendering it. Returns (cfg, surf)."""
     cfg = deep_merge(DEFAULTS, cfg or {})
     check_body_trim(cfg, mode)
+    check_streamlines(cfg, mode)
     mesh = _prepare(cfg, mode, log)
     maker = {"iso": _iso_surface, "slice": _slice_surface}[mode]
     return cfg, maker(mesh, cfg, log, warn)
