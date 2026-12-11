@@ -6,11 +6,14 @@ the domain, cut a surface out of it, colour that, and write offscreen PNGs from
 one or more camera views. pyvista (and vtk) are imported lazily so the rest of
 the `plt` package works without them.
 
+A picture is a list of layers (a cut surface with its colour scale, shading and
+streamlines: Layer) in one scene (camera, lights, body, annotations):
+render_scene. `iso` and `slice` give it a list of one.
+
 Two surfaces are offered, and they differ in one step only -- `contour` versus
 `slice`. Everything on either side of that (the crop, the threshold, the colour
-map, the cameras, the screenshots) is shared, so the pipeline is written once as
-_prepare -> <surface> -> render_surface and the two entry points below just pick
-the middle.
+map, the cameras, the screenshots) is shared: read_mesh -> build_layer ->
+render_scene.
 
 A third entry point, render_colorbar, renders no surface at all: it draws the
 `color:` block's scale on its own, as a standalone legend for a figure that
@@ -395,24 +398,33 @@ def _setup_camera(p, view, center, span, frame=None):
     p.reset_camera_clipping_range()
 
 
-def _prepare(cfg, mode, log=print):
-    """Read the .vtu, add any derived variables asked for, crop and threshold."""
-    import pyvista as pv
-
-    vtu = cfg["input"]["vtu"]
-    if not vtu:
-        raise ValueError("no input .vtu (set input.vtu)")
-    mesh = pv.read(vtu)
-
-    # Anything the picture needs that the file does not carry -- lambda2, say --
-    # is computed here, before the crop, so the gradient sees whole cells at
-    # what would otherwise be a cut face.
+def wanted_variables(cfg, mode):
+    """The variables a layer of this mode reads, which may have to be computed."""
     wanted = [cfg["color"]["variable"], cfg["threshold"].get("variable")]
     if mode == "iso":
         wanted.append(cfg["contour"]["variable"])
-    if _add_derived(mesh, wanted, log) and cfg["input"].get("cache_derived"):
-        _write_back(mesh, vtu, log)
+    return wanted
 
+
+def read_mesh(vtu, wanted, cache, log=print):
+    """Read the .vtu once and add any derived variables asked for.
+
+    Anything the picture needs that the file does not carry -- lambda2, say --
+    is computed here, before any crop, so the gradient sees whole cells at what
+    would otherwise be a cut face.
+    """
+    import pyvista as pv
+
+    if not vtu:
+        raise ValueError("no input .vtu (set input.vtu)")
+    mesh = pv.read(vtu)
+    if _add_derived(mesh, wanted, log) and cache:
+        _write_back(mesh, vtu, log)
+    return mesh
+
+
+def crop_mesh(mesh, cfg, log=print):
+    """What one layer cuts its surface from: the domain box, then the threshold."""
     color = cfg["color"]["variable"]
     log("colour  '%s' range: [%.4g, %.4g]" % ((color,) + tuple(mesh.get_data_range(color))))
     mesh = _apply_domain_clip(mesh, cfg["domain"])
@@ -1219,18 +1231,77 @@ def _check_color_range(surf, color, crange, warn):
          % (crange[0], crange[1], 100 * inside, vals.min(), vals.max()))
 
 
+class Layer:
+    """One surface of a picture, and the config that says how it is drawn
+    (color, surface, streamlines)."""
+
+    def __init__(self, cfg, surf):
+        self.cfg = cfg
+        self.surf = surf
+
+    @property
+    def empty(self):
+        return self.surf is None or self.surf.n_points == 0
+
+
+def _colour_range(layer, warn, log, state):
+    """The layer's colour scale, taken from its surface when the config fixes
+    none, and written back so a sweep can hold it for its later steps."""
+    color = layer.cfg["color"]["variable"]
+    fixed = layer.cfg["color"].get("range")
+    crange = fixed or (list(layer.surf.get_data_range(color)) if not layer.empty
+                       else [0.0, 1.0])
+    if fixed and not layer.empty and not (state or {}).get("range_checked"):
+        # Once per run, not once per step: a sweep of 100 frames shares one
+        # range, so the same sentence 100 times is noise, not a warning.
+        _check_color_range(layer.surf, color, crange, warn)
+        if state is not None:
+            state["range_checked"] = True
+    elif not fixed and not layer.empty:
+        log("colour scale taken from the surface: [%.4g, %.4g]" % (crange[0], crange[1]))
+    layer.cfg["color"]["range"] = list(crange)
+
+
+def _add_layer(p, layer):
+    """The layer's surface, coloured, with its legend."""
+    cfg, surf = layer.cfg, layer.surf
+    color = cfg["color"]["variable"]
+    text_color = to_rgb(cfg["color"].get("text_color", [0.0, 0.0, 0.0]))
+    # Discrete bands, the way a Tecplot legend is banded. n_labels follows the
+    # bands so a tick lands on every boundary rather than at arbitrary values.
+    levels = cfg["color"].get("levels")
+    bar_args = {"title": cfg["color"].get("title") or color, "color": text_color}
+    if levels:
+        bar_args["n_labels"] = int(levels) + 1
+    p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
+               clim=cfg["color"]["range"], opacity=float(cfg["surface"].get("opacity", 1.0)),
+               show_edges=bool(cfg["surface"].get("show_edges")),
+               log_scale=bool(cfg["color"].get("log_scale")),
+               n_colors=int(levels) if levels else 256,
+               show_scalar_bar=bool(cfg["color"].get("show_scalar_bar", True)),
+               scalar_bar_args=bar_args, **shading_kwargs(cfg))
+
+
 def render_surface(cfg, surf, log=print, warn=None, state=None):
-    """Save the surface and write one PNG per view. Returns the written files.
+    """Save the surface and write one PNG per view: a scene of one layer.
+    Returns the written files.
 
     When color.range is null the scale is taken from this surface and written
     back into cfg, so a caller rendering a sweep can pin it for the rest.
     """
-    prefix = cfg["output"]["prefix"]
-    color = cfg["color"]["variable"]
+    return render_scene(cfg, [Layer(cfg, surf)], log, warn, state)
 
-    empty = surf is None or surf.n_points == 0
-    if empty:
+
+def render_scene(cfg, layers, log=print, warn=None, state=None):
+    """Draw the layers in one scene and write one PNG per view of `cfg`, which
+    holds what belongs to the picture: output, image, body, views, lights, axes,
+    annotations and the domain that frames it. Returns the written files."""
+    prefix = cfg["output"]["prefix"]
+    drawn = [layer for layer in layers if not layer.empty]
+
+    if len(drawn) < len(layers):
         log("EMPTY surface -- adjust the contour/slice, domain or threshold.")
+    if not drawn:
         # With a body configured the frame is still worth drawing: over a sweep,
         # the steps whose isosurface is below threshold would otherwise be holes
         # in the sequence, and a hole is worse than a picture of just the body.
@@ -1239,13 +1310,12 @@ def render_surface(cfg, surf, log=print, warn=None, state=None):
         log("drawing the body alone for this step")
 
     geometry = cfg["output"].get("geometry")
-    if empty:
-        pass                                  # nothing to save; body is context
-    elif geometry:
-        save_geometry(surf, geometry, log)
-    elif cfg["output"].get("save_vtp", True):
-        os.makedirs(os.path.dirname(prefix) or ".", exist_ok=True)
-        save_geometry(surf, prefix + ".vtp", log)
+    for layer in drawn:
+        if geometry:
+            save_geometry(layer.surf, geometry, log)
+        elif cfg["output"].get("save_vtp", True):
+            os.makedirs(os.path.dirname(prefix) or ".", exist_ok=True)
+            save_geometry(layer.surf, prefix + ".vtp", log)
 
     # Geometry-only: never construct a Plotter, so this path needs no GL at all
     # (it has to work on a headless box without OSMesa).
@@ -1257,23 +1327,14 @@ def render_surface(cfg, surf, log=print, warn=None, state=None):
     warn = warn or log
     _prepare_display(log)
     os.makedirs(os.path.dirname(prefix) or ".", exist_ok=True)
-    fixed = cfg["color"].get("range")
-    crange = fixed or (list(surf.get_data_range(color)) if not empty else [0.0, 1.0])
-    if fixed and not empty and not (state or {}).get("range_checked"):
-        # Once per run, not once per step: a sweep of 100 frames shares one
-        # range, so the same sentence 100 times is noise, not a warning.
-        _check_color_range(surf, color, crange, warn)
-        if state is not None:
-            state["range_checked"] = True
-    elif not fixed and not empty:
-        log("colour scale taken from the surface: [%.4g, %.4g]" % (crange[0], crange[1]))
-    # Record what was used, so a sweep can hold this scale for its later steps.
-    cfg["color"]["range"] = list(crange)
+    for layer in layers:
+        _colour_range(layer, warn, log, state)
 
     body = _load_body(cfg, log)
     # Frame both, or a body sticking out past the isosurface gets cut off -- and
     # the body is usually the longer of the two, being the whole span of it.
-    b, frame_src = frame_bounds(cfg.get("domain"), _union_bounds(surf, body))
+    b, frame_src = frame_bounds(cfg.get("domain"),
+                                _union_bounds(*[layer.surf for layer in layers], body))
     if state is not None and not state.get("frame_said"):
         # Once per run: a sweep frames every step the same way.
         log("frame: " + describe_frame(frame_src))
@@ -1292,32 +1353,18 @@ def render_surface(cfg, surf, log=print, warn=None, state=None):
     html = cfg["output"].get("html")
     outputs = []
 
-    # Discrete bands, the way a Tecplot legend is banded. n_labels follows the
-    # bands so a tick lands on every boundary rather than at arbitrary values.
-    levels = cfg["color"].get("levels")
-    bar_args = {"title": cfg["color"].get("title") or color, "color": text_color}
-    if levels:
-        bar_args["n_labels"] = int(levels) + 1
-    shading = shading_kwargs(cfg)
-
     def scene(view):
         """The whole scene in a plotter, aimed at one view."""
         p = pv.Plotter(off_screen=True, window_size=res)
         p.set_background(to_rgb(cfg["image"].get("background", [1.0, 1.0, 1.0])))
-        if not empty:
-            p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
-                       clim=crange, opacity=float(cfg["surface"].get("opacity", 1.0)),
-                       show_edges=bool(cfg["surface"].get("show_edges")),
-                       log_scale=bool(cfg["color"].get("log_scale")),
-                       n_colors=int(levels) if levels else 256,
-                       show_scalar_bar=bool(cfg["color"].get("show_scalar_bar", True)),
-                       scalar_bar_args=bar_args, **shading)
+        for layer in drawn:
+            _add_layer(p, layer)
         if body is not None:
             _add_body(p, body, cfg, text_color)
-        if not empty:
+        for layer in drawn:
             # Sized on the cut itself, which is what the lines lie on.
-            sb = surf.bounds
-            _add_streamlines(p, cfg, max(sb[1] - sb[0], sb[3] - sb[2], sb[5] - sb[4]))
+            sb = layer.surf.bounds
+            _add_streamlines(p, layer.cfg, max(sb[1] - sb[0], sb[3] - sb[2], sb[5] - sb[4]))
         if cfg["axes"].get("orientation_axes", True):
             p.add_axes(color=text_color)
         _add_lights(p, cfg, center, span, warn)
@@ -1413,14 +1460,21 @@ def pick_camera(cfg, surf, path, log=print):
     return frame
 
 
+def build_layer(mesh, cfg, mode, log=print, warn=None):
+    """One layer's surface (and streamlines) out of the whole mesh."""
+    cropped = crop_mesh(mesh, cfg, log)
+    maker = {"iso": _iso_surface, "slice": _slice_surface}[mode]
+    return Layer(cfg, maker(cropped, cfg, log, warn))
+
+
 def build_surface(cfg, mode, log=print, warn=None):
     """The cut surface for a mode, without rendering it. Returns (cfg, surf)."""
     cfg = deep_merge(DEFAULTS, cfg or {})
     check_body_trim(cfg, mode)
     check_streamlines(cfg, mode)
-    mesh = _prepare(cfg, mode, log)
-    maker = {"iso": _iso_surface, "slice": _slice_surface}[mode]
-    return cfg, maker(mesh, cfg, log, warn)
+    mesh = read_mesh(cfg["input"]["vtu"], wanted_variables(cfg, mode),
+                     cfg["input"].get("cache_derived"), log)
+    return cfg, build_layer(mesh, cfg, mode, log, warn).surf
 
 
 def _render(cfg, mode, log=print, warn=None, state=None):
