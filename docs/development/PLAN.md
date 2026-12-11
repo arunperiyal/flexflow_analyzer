@@ -47,12 +47,10 @@ layers:
     surface: {opacity: 0.5}
 ```
 
-Open questions, asked before task 1:
+Decided by the user (2026-12-11): one combined picture; no PNG per layer.
 
-- One 3D scene as above (suggested), or also a transparent PNG per layer from
-  the same camera, to assemble in a drawing program?
-- A new mode `layers` (suggested), or a `layers:` key accepted by `slice` and
-  `iso`?
+Open question, asked before task 1: a new mode `layers` (suggested), or a
+`layers:` key accepted by `slice` and `iso`?
 
 Split into two stacked branches.
 
