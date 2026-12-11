@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 🥞 `field render layers`: several surfaces in one picture
+
+- Slice + slice, slice + isosurface and isosurface + isosurface, any number, from the
+  `layers:` list of a `--config` (`--write-template` writes one). Each layer has its own
+  variable, colour range, crop and opacity; all are in one 3D scene.
+- Works over a sweep, `-j` and `*`, holding one colour scale per layer.
+  `field render colorbar` writes one legend per layer.
+
 ### 🧱 `field render`: a config key that is not read is refused
 
 - A mistyped or unknown key in `--config` used to be passed over in silence; it

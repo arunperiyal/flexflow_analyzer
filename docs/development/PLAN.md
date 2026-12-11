@@ -90,7 +90,7 @@ cases, a web UI page.
       first step and held; test
 - [x] `field render colorbar --config` on a layers file writes one strip per
       layer; test
-- [ ] Help text, `docs/usage/`, `CHANGELOG.md`
+- [x] Help text, `docs/usage/`, `CHANGELOG.md`
 
 Needs Phase 69.
 
