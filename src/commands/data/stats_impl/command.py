@@ -27,10 +27,13 @@ FUNCS = {
     "maxloc": ("where the maximum occurs, and which PLT shows it", None),
     "minloc": ("where the minimum occurs, and which PLT shows it", None),
     "zeroloc": ("where the signal crosses zero, and which PLT shows it", None),
+    "meanloc": ("where the signal crosses its mean, and which PLT shows it", None),
 }
 # maxloc answers a different question from the rest -- a location, not a value --
 # so it is computed against the tsIds rather than the samples alone.
-LOCATORS = ("maxloc", "minloc", "zeroloc")
+LOCATORS = ("maxloc", "minloc", "zeroloc", "meanloc")
+# The ones that report a crossing in each direction rather than one extreme.
+CROSSINGS = ("zeroloc", "meanloc")
 
 
 def plt_rows(tsids, freq):
@@ -176,6 +179,25 @@ def _zeroloc(values, tsids, times, freq, direction, runners=3):
     found["plt_offset"] = abs(found["plt_value"]) / amplitude
     # Report the crossing that file actually sits on.
     stand_at(reps[int(np.argmin(np.abs(tsids[reps] - tsids[best])))])
+    return found
+
+
+def _meanloc(values, tsids, times, freq, direction, runners=3):
+    """_zeroloc about the mean of the window instead of about zero: where a
+    signal with a steady offset passes through its own mean. `mean` is that of
+    all the samples given; values come back as they are (not as differences),
+    and plt_offset is the distance from the mean as a share of half the swing."""
+    v = np.asarray(values, dtype=float)
+    mean = float(np.nanmean(v))
+    found = _zeroloc(v - mean, tsids, times, freq, direction, runners)
+    found["mean"] = mean
+    if found["plt_value"] is not None:
+        half = float(np.nanmax(v) - np.nanmin(v)) / 2 or 1.0
+        found["plt_offset"] = abs(found["plt_value"]) / half
+        found["plt_value"] += mean
+    if found["value"] is not None:
+        found["value"] += mean
+    found["plt_ranked"] = [(ts, value + mean) for ts, value in found["plt_ranked"]]
     return found
 
 
@@ -325,46 +347,9 @@ def _run_statistics(case_dir, args, logger, funcs, requested):
                         f"{found['plt_value']:.6e}" if found["plt_value"] is not None else "-",
                         _runners_up(found))
         console.print(loc)
-    if "zeroloc" in funcs:
-        n_plt = int(plt_rows(tsids, freq).sum())
-        zl = Table(box=box.SIMPLE, show_header=True, header_style="bold yellow",
-                   title=("zeroloc -- the zero crossing best caught by one of "
-                          f"the {n_plt} PLT file(s) in range"),
-                   title_justify="left", title_style="dim")
-        zl.add_column("Variable", style="cyan")
-        zl.add_column("direction", style="white")
-        zl.add_column("crossing", justify="right", style="green")
-        zl.add_column("time", justify="right", style="white")
-        zl.add_column("value", justify="right", style="green")
-        zl.add_column("PLT to open", justify="right", style="magenta")
-        zl.add_column("value there", justify="right", style="magenta")
-        zl.add_column("runners-up", style="dim")
-        empty, far = [], []
-        for label, series_values in values.items():
-            for direction in ("descending", "ascending"):
-                found = _zeroloc(series_values, tsids, times, freq, direction)
-                if not found["count"]:
-                    empty.append(f"{label} {direction}")
-                    continue
-                if (found["plt_offset"] or 0) > 0.25:
-                    far.append(
-                        f"{label} {direction}: the closest PLT holds "
-                        f"{found['plt_value']:.3g}, {100 * found['plt_offset']:.0f}% "
-                        f"of the swing from zero -- no file lands near a crossing "
-                        f"at this frequency")
-                _offer(case_dir, found["plt_tsId"])
-                zl.add_row(
-                    label, direction, str(found["tsId"]),
-                    f"{found['time']:.6g}", f"{found['value']:.6e}",
-                    str(found["plt_tsId"]) if found["plt_tsId"] else "-",
-                    f"{found['plt_value']:.6e}" if found["plt_value"] is not None else "-",
-                    _runners_up(found))
-        if zl.row_count:
-            console.print(zl)
-        for note in far:
-            logger.warning(note)
-        for what in empty:
-            logger.warning(f"{what}: the signal never crosses zero in this window")
+    for name in CROSSINGS:
+        if name in funcs:
+            _crossing_table(console, logger, case_dir, name, values, tsids, times, freq)
 
     if any(name in funcs for name in LOCATORS) and not freq:
         logger.warning("no outFreq in simflow.config, so the PLT step could "
@@ -374,6 +359,57 @@ def _run_statistics(case_dir, args, logger, funcs, requested):
     if output:
         _write_csv(output, values, funcs, tsids, times, freq, logger)
     console.print()
+
+
+def _crossing_table(console, logger, case_dir, name, values, tsids, times, freq):
+    """The table of `zeroloc` or `meanloc`: a row per variable and direction."""
+    about_mean = name == "meanloc"
+    level = "mean" if about_mean else "zero"
+    locate = _meanloc if about_mean else _zeroloc
+    n_plt = int(plt_rows(tsids, freq).sum())
+    table = Table(box=box.SIMPLE, show_header=True, header_style="bold yellow",
+                  title=(f"{name} -- the {level} crossing best caught by one of "
+                         f"the {n_plt} PLT file(s) in range"),
+                  title_justify="left", title_style="dim")
+    table.add_column("Variable", style="cyan")
+    if about_mean:
+        table.add_column("mean", justify="right", style="white")
+    table.add_column("direction", style="white")
+    table.add_column("crossing", justify="right", style="green")
+    table.add_column("time", justify="right", style="white")
+    table.add_column("value", justify="right", style="green")
+    table.add_column("PLT to open", justify="right", style="magenta")
+    table.add_column("value there", justify="right", style="magenta")
+    table.add_column("runners-up", style="dim")
+    empty, far = [], []
+    for label, series_values in values.items():
+        for direction in ("descending", "ascending"):
+            found = locate(series_values, tsids, times, freq, direction)
+            if not found["count"]:
+                empty.append(f"{label} {direction}")
+                continue
+            if (found["plt_offset"] or 0) > 0.25:
+                how_far = (f"{100 * found['plt_offset']:.0f}% of half the swing from the mean"
+                           if about_mean else
+                           f"{100 * found['plt_offset']:.0f}% of the swing from zero")
+                far.append(f"{label} {direction}: the closest PLT holds "
+                           f"{found['plt_value']:.3g}, {how_far} -- no file lands near "
+                           f"a crossing at this frequency")
+            _offer(case_dir, found["plt_tsId"])
+            table.add_row(
+                label, *([f"{found['mean']:.6e}"] if about_mean else []),
+                direction, str(found["tsId"]),
+                f"{found['time']:.6g}", f"{found['value']:.6e}",
+                str(found["plt_tsId"]) if found["plt_tsId"] else "-",
+                f"{found['plt_value']:.6e}" if found["plt_value"] is not None else "-",
+                _runners_up(found))
+    if table.row_count:
+        console.print(table)
+    for note in far:
+        logger.warning(note)
+    for what in empty:
+        logger.warning(f"{what}: the signal never crosses {'its mean' if about_mean else 'zero'} "
+                       f"in this window")
 
 
 def _write_csv(path, values, funcs, tsids, times, freq, logger):
@@ -386,14 +422,17 @@ def _write_csv(path, values, funcs, tsids, times, freq, logger):
         os.makedirs(directory, exist_ok=True)
     value_funcs = [f for f in funcs if f not in LOCATORS]
     header = ["variable"] + value_funcs
-    located = [name for name in LOCATORS if name in funcs and name != "zeroloc"]
+    located = [name for name in LOCATORS if name in funcs and name not in CROSSINGS]
     for name in located:
         header += [f"{name}_value", f"{name}_tsId", f"{name}_time",
                    f"{name}_plt_tsId", f"{name}_plt_value", f"{name}_plt_ranked"]
-    # zeroloc reports a crossing per direction, so it takes a block per side.
-    zero_dirs = ("descending", "ascending") if "zeroloc" in funcs else ()
-    for direction in zero_dirs:
-        tag = f"zeroloc_{direction}"
+    # zeroloc and meanloc report a crossing per direction, so a block per side.
+    sides = [(name, direction) for name in CROSSINGS if name in funcs
+             for direction in ("descending", "ascending")]
+    if "meanloc" in funcs:
+        header.append("meanloc_mean")
+    for name, direction in sides:
+        tag = f"{name}_{direction}"
         header += [f"{tag}_count", f"{tag}_tsId", f"{tag}_time", f"{tag}_value",
                    f"{tag}_plt_tsId", f"{tag}_plt_value"]
     with open(path, "w", newline="") as fh:
@@ -407,8 +446,11 @@ def _write_csv(path, values, funcs, tsids, times, freq, logger):
                         f"{found['time']:.10g}", found["plt_tsId"] or "",
                         "" if found["plt_value"] is None else f"{found['plt_value']:.10g}",
                         " ".join(f"{ts}:{v:.6g}" for ts, v in found["plt_ranked"])]
-            for direction in zero_dirs:
-                z = _zeroloc(series_values, tsids, times, freq, direction)
+            if "meanloc" in funcs:
+                row.append(f"{float(np.nanmean(series_values)):.10g}")
+            for name, direction in sides:
+                find = _meanloc if name == "meanloc" else _zeroloc
+                z = find(series_values, tsids, times, freq, direction)
                 row += [z["count"],
                         z["tsId"] if z["tsId"] is not None else "",
                         "" if z["time"] is None else f"{z['time']:.10g}",

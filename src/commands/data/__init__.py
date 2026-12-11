@@ -92,7 +92,7 @@ class DataCommand(BaseCommand):
                      help='Variable or component to summarise '
                           '(repeat, or comma-separate)')
         stats_parser.add_argument('--func', type=str, action='append', metavar='FUNC',
-                                 help='min, max, mean, rms, std, range, maxloc, minloc, zeroloc '
+                                 help='min, max, mean, rms, std, range, maxloc, minloc, zeroloc, meanloc '
                                       '(repeat, or comma-separate)')
         time_window(stats_parser, 
                     t1_kwargs=dict(metavar='TSID', help='First tsId (alone: from there to the end)'),
@@ -213,7 +213,7 @@ class DataCommand(BaseCommand):
 
         table.add_row("show", "What the data holds: files, nodes, span, variables")
         table.add_row("table", "The numbers themselves, time down the rows")
-        table.add_row("stats", "min/max/mean/rms/std/range/maxloc over a window")
+        table.add_row("stats", "min/max/mean/rms/std/range, maxloc/zeroloc/meanloc over a window")
         table.add_row("check steady", "Whether a variable has settled, and from which tsId")
 
         console.print("[bold]SUBCOMMANDS:[/bold]")

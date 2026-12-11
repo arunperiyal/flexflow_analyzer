@@ -61,3 +61,49 @@ def test_piped_into_a_command_it_runs_per_case_at_that_step(registry, monkeypatc
     assert status == 0, text
     assert '── 1/2  case:Good1 time:' in text and '── 2/2  case:Good2 time:' in text
     assert text.count('Using case: ') == 2             # each run had its case from the row
+
+
+def test_meanloc_crosses_the_mean_where_zeroloc_finds_nothing():
+    import numpy as np
+    from src.commands.data.stats_impl.command import _meanloc, _zeroloc
+    tsids = np.arange(1, 201)
+    values = 5.0 + np.sin(2 * np.pi * tsids / 40.0)              # never reaches zero
+    times = tsids * 0.05
+    assert _zeroloc(values, tsids, times, 10, "ascending")["count"] == 0
+    for direction, offset_step in (("ascending", 0), ("descending", 20)):
+        found = _meanloc(values, tsids, times, 10, direction)
+        assert found["count"] >= 4 and found["mean"] == pytest.approx(5.0, abs=1e-9)
+        assert found["plt_tsId"] % 40 == offset_step             # a PLT on a crossing
+        assert found["value"] == pytest.approx(5.0, abs=0.2)
+        assert found["plt_value"] == pytest.approx(5.0, abs=1e-6)
+        assert found["plt_offset"] < 1e-6
+        assert all(4.0 <= v <= 6.0 for _, v in found["plt_ranked"])
+
+
+def test_meanloc_says_how_far_a_coarse_output_is_as_half_swings():
+    import numpy as np
+    from src.commands.data.stats_impl.command import _meanloc
+    tsids = np.arange(1, 201)
+    values = 5.0 + np.sin(2 * np.pi * tsids / 40.0)
+    found = _meanloc(values + 0, tsids, tsids * 0.05, 40, "ascending")   # PLTs at mean
+    assert found["plt_offset"] < 1e-6
+    shifted = 5.0 + np.cos(2 * np.pi * tsids / 40.0)                     # PLTs on crests
+    found = _meanloc(shifted, tsids, tsids * 0.05, 40, "ascending")
+    assert found["plt_tsId"] is None or found["plt_offset"] > 0.9
+
+
+def test_meanloc_of_a_flat_signal_finds_no_crossing():
+    import numpy as np
+    from src.commands.data.stats_impl.command import _meanloc
+    tsids = np.arange(1, 11)
+    assert _meanloc(np.full(10, 2.0), tsids, tsids * 0.1, 1, "ascending")["count"] == 0
+
+
+def test_meanloc_table_and_csv(case, tmp_path, capsys):
+    out = tmp_path / 'm.csv'
+    execute_statistics(args(case=str(case), var=["aleDisp_x"], func=["meanloc"], freq=1,
+                            output=str(out)))
+    header = out.read_text().splitlines()[0].split(',')
+    assert 'meanloc_mean' in header and 'meanloc_ascending_plt_tsId' in header
+    assert not any(h.startswith('zeroloc') for h in header)
+    assert len(out.read_text().splitlines()[1].split(',')) == len(header)
