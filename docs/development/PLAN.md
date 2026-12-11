@@ -20,60 +20,115 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
-### Phase 69: `field render layers`, several surfaces in one picture (branch `render-layers`)
+### Phase 70: `field render layers`, several surfaces in one picture (branch `render-layers`)
 
 From the user (2026-12-11): layered PNGs, generalised: slice + slice,
-slice + isosurface, isosurface + isosurface.
+slice + isosurface, isosurface + isosurface. Decided the same day: one
+combined picture, no PNG per layer.
 
-Design (to be confirmed): a new mode, `field render layers --config FILE`.
-The config has a `layers:` list; any number of layers, of any mix. A layer is
-`type: slice` or `type: iso` with its own `slice`/`contour`, `color`,
-`domain`, `threshold`, `surface` and (slice) `streamlines`; what a layer
-leaves out comes from the same key at the top level. `input`, `image`,
-`body`, `views`, `lights`, `axes` and `annotations` belong to the picture,
-not to a layer. All layers go into one 3D scene, so what is in front hides
-what is behind; layers are not flat images pasted over each other. Two slices
-in the same plane are drawn in list order, the later one on top. Each layer
-may show its own scalar bar. `field render slice` and `iso` are unchanged.
+Command: `field render layers --config FILE`, a third mode beside `slice` and
+`iso`, which stay as they are.
 
 ```yaml
+domain: {xmin: 4, xmax: 10, relative_to: cyl, follow: [y]}   # the picture
 layers:
-  - type: slice
+  - name: plane
+    type: slice
     slice: {normal: x, origin: [6, 0, 0]}
     color: {variable: xVor, range: [-200, 200]}
-  - type: iso
+    domain: {ymin: 0, ymax: 0.7, zmin: -0.5, zmax: 0.5}
+    streamlines: {density: 2.0}
+  - name: cores
+    type: iso
     contour: {variable: QCriterion, isosurfaces: [1.0]}
     color: {variable: U, range: [0, 1.2]}
     surface: {opacity: 0.5}
 ```
 
-Decided by the user (2026-12-11): one combined picture; no PNG per layer.
+**A layer** has `type` (`slice` or `iso`), an optional `name` (default
+`slice1`, `iso1`, ...; no two alike) and its own `slice` or `contour`,
+`color`, `domain`, `threshold`, `surface` and, for a slice, `streamlines`.
+Each is merged key by key over the same block at the top level. Unlit slices
+and lit isosurfaces are the defaults, as in the two modes.
 
-Open question, asked before task 1: a new mode `layers` (suggested), or a
-`layers:` key accepted by `slice` and `iso`?
+**The picture** has `input`, `output`, `image`, `body`, `views`, `lights`,
+`axes`, `annotations` and the top-level `domain`; a layer naming one of these
+is refused.
 
-Split into two stacked branches.
+- All layers are in one 3D scene: what is in front hides what is behind.
+- The top-level `domain` frames the camera and crops the body. A layer's
+  `domain` crops that layer only. With no top-level box the frame is the box
+  of everything drawn.
+- With no `views:`, slices that share a normal are looked at along it, in
+  parallel projection; anything else gets the `iso` views.
+- Slices in one plane draw in list order, the later on top (lifted towards the
+  camera, per view). `threshold` or `opacity` lets the lower one show.
+- `body.trim: slice` needs every layer to be a slice in one plane; otherwise
+  refused.
+- Scalar bars are titled so that two layers of one variable stay apart, and
+  sit side by side. `show_scalar_bar: false` per layer.
+- `.vtp` and `--output x.vtp` write one file per layer, named with `name`.
+- Flags that would apply to one layer (`--contour`, `--values`, `--normal`,
+  `--origin`, `--slices`, `--color`, `--color-range`) are refused here.
+  `--camera`, `--pick-camera`, `--body`, `--zone`, `--no-vtp`, `--output` and
+  the time flags work as in the other modes.
 
-`render-layers` (the picture, one step):
+Not in this phase: a PNG per layer, layers from different time steps or
+cases, a web UI page.
 
-- [ ] Reading `layers:`: each layer's settings from its own keys over the top
-      level; unknown keys and types refused; test
-- [ ] Building each layer's surface from one read of the `.vtu` (derived
-      variables once, each layer its own crop); test
-- [ ] One scene for all layers: colour scales, opacity, scalar bars placed
-      apart, coplanar slices in list order, an empty layer said and skipped;
-      test slice + slice, slice + iso, iso + iso
+- [ ] Reading `layers:` into one full config per layer; every refusal above
+      says the layer and the key; test
+- [ ] Building the layers from one read of the `.vtu` (derived variables once,
+      each layer its own crop and `follow`); an empty layer said and skipped;
+      test
+- [ ] One scene: framing, default views, coplanar order, depth peeling for
+      semi-transparent layers, scalar bars, `body.trim`; tests for slice +
+      slice, slice + iso, iso + iso
+- [ ] `field render layers` for one step: flags, `--write-template`; the
+      completion test
+- [ ] Sweeps, `*` and `-j`: each layer's automatic colour range taken from the
+      first step and held; test
+- [ ] `field render colorbar --config` on a layers file writes one strip per
+      layer; test
+- [ ] Help text, `docs/usage/`, `CHANGELOG.md`
 
-`render-layers-sweep` (the command around it):
+Needs Phase 69.
 
-- [ ] `field render layers`: `--t1`/`--t2`/`--freq`, `*`, `-j`, `--camera`;
-      each layer's automatic colour range held over a sweep; completion test
-- [ ] Help text, a config template, `docs/usage/`, `CHANGELOG.md`
+**Done when** one config of each of the three mixes renders on a real case
+with every layer visible, and a sweep keeps one colour scale per layer.
 
-Needs Phase 67 (the body's section) and Phase 68 (streamlines in a layer).
+### Phase 69: one renderer for `field render`, and the config checked (branch `render-core`)
 
-**Done when** one config of each of the three mixes renders on a real case,
-and a sweep of it keeps one colour scale per layer.
+From the user (2026-12-11): revisit `field render` before adding layers.
+`iso` and `slice` already share their flags and 12 of 13 config sections, so
+the commands stay; what changes is underneath. A flag of the other mode is
+already refused and a `contour:`/`slice:` section of the other mode warned
+about, but a mistyped or unknown key is taken without a word: `body.trim` on
+a version without it just drew the whole body.
+
+Design: a picture is a list of layers (surface, colour scale, shading,
+streamlines) and a scene (camera, lights, body, annotations). `iso` and
+`slice` build a list of one. Their config files, flags and output do not
+change.
+
+A `--config` for `iso`, `slice` or `layers` is checked against the keys the
+code reads, at every depth. An unknown key, and a section the mode does not
+read, are refused with the file, the key and the nearest known name. This
+replaces today's warning, so one file can no longer serve both `iso` and
+`slice` with a section for each. `colorbar` takes any known section, as it is
+given the config of the picture it labels.
+
+- [ ] The list of known keys, from what the renderer reads; the templates and
+      their commented-out keys all pass; test
+- [ ] Refusal of unknown keys and unread sections; test
+- [ ] `render.py` split into building a layer and drawing a scene of layers;
+      `iso` and `slice` pass one; existing tests unchanged
+- [ ] Help text, `docs/usage/`, `CHANGELOG.md` (what is now refused)
+
+Needs Phases 67 and 68.
+
+**Done when** the `slice_xVor_zoomed.yml` configs render the same pixels
+before and after, and a mistyped key stops the run with its name.
 
 ### Phase 68: streamlines on a slice (branch `slice-streamlines`)
 
