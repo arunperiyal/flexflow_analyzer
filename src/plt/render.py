@@ -1545,6 +1545,30 @@ def pick_camera(cfg, surf, path, log=print):
     return frame
 
 
+def pick_layers(cfg, layers, path, log=print):
+    """pick_camera for a composed picture: orbit all its layers, save the view."""
+    import pyvista as pv
+
+    if sys.platform == "linux" and not os.environ.get("DISPLAY"):
+        raise RuntimeError(NO_DISPLAY_HELP)
+    drawn = [layer for layer in layers if not layer.empty]
+    if not drawn:
+        raise ValueError("nothing to look at: every layer came out empty")
+    p = pv.Plotter(window_size=list(cfg["image"].get("resolution", [1600, 1000])))
+    p.set_background(to_rgb(cfg["image"].get("background", [1.0, 1.0, 1.0])))
+    for layer, title in zip(drawn, scalar_bars(drawn)):
+        _colour_range(layer, log, log, True)
+        _add_layer(p, layer, title)
+    if cfg["axes"].get("orientation_axes", True):
+        p.add_axes()
+    _add_annotations(p, cfg, to_rgb(cfg["color"].get("text_color", [0.0, 0.0, 0.0])), log)
+    log("orbit to the view you want, then close the window to save it")
+    p.show(auto_close=False)
+    frame = save_camera(path, p.camera)
+    p.close()
+    return frame
+
+
 def build_layer(mesh, cfg, mode, log=print, warn=None):
     """One layer's surface (and streamlines) out of the whole mesh."""
     cropped = crop_mesh(mesh, cfg, log)

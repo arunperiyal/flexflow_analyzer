@@ -84,7 +84,7 @@ cases, a web UI page.
 - [x] One scene: framing, default views, coplanar order, depth peeling for
       semi-transparent layers, scalar bars, `body.trim`; tests for slice +
       slice, slice + iso, iso + iso
-- [ ] `field render layers` for one step: flags, `--write-template`; the
+- [x] `field render layers` for one step: flags, `--write-template`; the
       completion test
 - [ ] Sweeps, `*` and `-j`: each layer's automatic colour range taken from the
       first step and held; test

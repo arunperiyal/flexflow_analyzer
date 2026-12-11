@@ -232,3 +232,75 @@ def test_geometry_is_a_file_per_layer(tmp_path):
     cfg["output"].update({"geometry": str(tmp_path / "g.vtp"), "images": False})
     files = render.render_layers(cfg, log=lambda m: None)
     assert sorted(f.split("/")[-1] for f in files) == ["g_shell.vtp", "g_slice1.vtp"]
+
+
+def command_args(**over):
+    from test_field_render import args
+    return args(mode="layers", **over)
+
+
+def run(**over):
+    from src.commands.field.render_impl import command
+    command.execute_render(command_args(**over))
+
+
+@pytest.mark.parametrize("flag, value", [("color", "U"), ("color_range", [0, 1]),
+                                         ("contour", "U"), ("values", [1]),
+                                         ("normal", "x"), ("origin", "0,0,0"),
+                                         ("slices", 2)])
+def test_a_flag_that_sets_one_layer_is_refused(flag, value, capsys):
+    with pytest.raises(SystemExit):
+        run(**{flag: value})
+    assert "put it in that layer" in capsys.readouterr().err
+
+
+def test_layers_needs_a_config(capsys):
+    with pytest.raises(SystemExit):
+        run()
+    assert "needs --config" in capsys.readouterr().err
+
+
+def test_the_template_is_a_config_that_renders(tmp_path):
+    out = tmp_path / "layers.yml"
+    run(write_template=str(out))
+    cfg = yaml.safe_load(out.read_text())
+    assert said(cfg) == []
+    assert [x["type"] for x in layers.read(cfg)["_layers"]] == ["slice", "iso"]
+
+
+def test_one_step_from_a_vtu(tmp_path, capsys):
+    pytest.importorskip("PIL.Image")
+    (tmp_path / "c.yml").write_text(TWO)
+    try:
+        run(vtu=flow(tmp_path), config=str(tmp_path / "c.yml"),
+            output=str(tmp_path / "both"))
+    except SystemExit:
+        err = capsys.readouterr()
+        pytest.skip(f"no off-screen rendering here: {err.err}")
+    said_ = capsys.readouterr().out
+    assert "slice1" in said_ and "shell" in said_
+    assert list((tmp_path / "both").rglob("*.png"))
+    assert sorted(p.name for p in (tmp_path / "both").glob("*.vtp")) == [
+        "both_shell.vtp", "both_slice1.vtp"]
+
+
+@pytest.fixture
+def rt(tmp_path, monkeypatch):
+    import io
+
+    from rich.console import Console
+    from shellkit import Runtime
+
+    from src.cli.app import create_app
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.chdir(tmp_path)
+    return Runtime(create_app(), console=Console(file=io.StringIO(), width=200),
+                   err_console=Console(file=io.StringIO(), width=200))
+
+
+def test_tab_offers_the_mode_and_its_flags(rt):
+    from shellkit.completion import complete
+
+    assert "layers" in [c.text for c in complete(rt, "field render ")]
+    assert "--config" in [c.text for c in complete(rt, "field render layers --")]
