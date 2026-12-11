@@ -36,7 +36,7 @@ works; they stay inside the `domain` box and out of the body. With
 `body.zone`, which move with it) is subtracted first. In `iso` the section is
 refused.
 
-- [ ] Lines on a cut surface from the projected velocity, seeded evenly over
+- [x] Lines on a cut surface from the projected velocity, seeded evenly over
       the box; a test flow with a known vortex
 - [ ] `streamlines:` in `field render slice`, refused in `iso`; works over a
       sweep and `*`; test
