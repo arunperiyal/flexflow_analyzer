@@ -20,6 +20,33 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
+### Phase 68: streamlines on a slice (branch `slice-streamlines`)
+
+From the user (2026-12-11, `CS4SG3U1P0`, a slice normal to x): show what
+happens inside the grooves. A preview with in-plane streamlines over `xVor`
+showed a vortex in each groove; the narrow colour range that also shows them
+clips the shear layer. Streaklines were set aside: they need velocity closely
+spaced in time, and the case keeps a few PLTs hundreds of steps apart.
+
+Design: a `streamlines:` section of the slice config, off when absent:
+`density`, `color`, `width`, `arrows`, `relative_to_body`. The lines follow
+the velocity (`U`, `V`, `W`) projected onto the cut plane, so any normal
+works; they stay inside the `domain` box and out of the body. With
+`relative_to_body: true` the body's own velocity (that of the nodes of
+`body.zone`, which move with it) is subtracted first. In `iso` the section is
+refused.
+
+- [ ] Lines on a cut surface from the projected velocity, seeded evenly over
+      the box; a test flow with a known vortex
+- [ ] `streamlines:` in `field render slice`, refused in `iso`; works over a
+      sweep and `*`; test
+- [ ] `relative_to_body`; said when there is no body zone to take it from;
+      test
+- [ ] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
+
+**Done when** `CS4SG3U1P0` at tsId 6960 renders with a vortex visible in both
+grooves, from the config alone.
+
 ### Phase 59: `--last N` for `case upload` and `case download` (branch `transfer-last`)
 
 From the user (2026-12-06): `data` and `plot` take `--last N` and `use last:N`;
