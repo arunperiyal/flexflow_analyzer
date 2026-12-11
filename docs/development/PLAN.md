@@ -20,6 +20,41 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
+### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
+
+From the user (2026-12-11, `CS4SG3U1P0`, example layered pictures): a plane
+without `threshold` is a white sheet that hides what is behind it; with one it
+has ragged edges and needs a layer per sign. In the isosurfaces, the sheath of
+high rotation round the cylinder hides the body and its grooves. FlowReel
+(`flowreel/scene/flow_layers.py`) has `fade_weak` and `wall_gap` for these;
+the same names and meanings are used here.
+
+Design: three keys of `surface:`, so they work in `slice`, `iso` and each
+layer of `layers`; all null by default, which draws as today.
+
+- `fade_weak: [low, high]` (a slice): opacity rises smoothly from 0 where
+  `|colour variable| <= low` to the surface's `opacity` where it is `>= high`.
+  The legend keeps its full colours. Streamlines are not faded.
+- `wall_gap: D` (an isosurface): surface nearer than `D` to the body of
+  `body.zone` is not drawn. Measured from the body at that time step, before
+  `body.trim`. Without `body.zone` it is refused.
+- `color: NAME or [r, g, b]`: the surface in one colour; `color.variable` is
+  not read for it and it has no legend.
+
+A key on the wrong kind of surface is refused, as `streamlines` is in `iso`.
+
+Not in this phase: legend position and size in the picture, named camera
+angles, smoothing of faceted surfaces.
+
+- [ ] `surface.fade_weak`, with depth peeling where it is used; test
+- [ ] `surface.wall_gap`; an isosurface left empty by it is said; test
+- [ ] `surface.color`; test
+- [ ] Config templates, help text, `docs/usage/`, `CHANGELOG.md`
+
+**Done when** on `CS4SG3U1P0` at tsId 6960 one slice layer with `fade_weak`
+shows the cores behind it with no ragged edge, and `wall_gap` shows the
+cylinder's grooves inside the isosurfaces.
+
 ### Phase 70: `field render layers`, several surfaces in one picture (branch `render-layers`)
 
 From the user (2026-12-11): layered PNGs, generalised: slice + slice,
