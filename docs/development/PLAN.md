@@ -181,6 +181,29 @@ plane.
 **Done when** a slice normal to the cylinder's axis shows the body as a flat
 grey section on a white background, grooves included, at any zoom.
 
+### Phase 66: `data stats --func meanloc` (branch `meanloc`)
+
+From the user (2026-12-10, `CS4SG3U6P0`, `dy` at node 25, last 1000 steps):
+`zeroloc` is the wrong question for a signal that oscillates about a mean away
+from zero. `meanloc` finds where the signal crosses its own mean, ascending
+and descending, and the PLT that comes closest, as `zeroloc` does for zero.
+
+Design: the same window (`--t1`, `--t2`, `--last`), the same table with the
+mean printed, the same `| case download plt` row. How far a PLT is from the
+crossing is told as a share of half the swing, `(max - min) / 2`. A coarse
+output frequency still limits how near a file can be.
+
+Decided by the user (2026-12-10): the mean is that of the window given by
+`--last`, `--t1` and `--t2` (all the samples in it, not trimmed to whole
+cycles).
+
+- [ ] `meanloc` in `data stats`: the mean, the crossings of it and the PLTs
+      closest; `zeroloc` unchanged; test
+- [ ] `--func` completion and help text, `docs/usage/`, `CHANGELOG.md`
+
+**Done when** on a signal with an offset `meanloc` names the PLTs nearest its
+mean in both directions, and `zeroloc` gives what it gave before.
+
 ### Phase 59: `--last N` for `case upload` and `case download` (branch `transfer-last`)
 
 From the user (2026-12-06): `data` and `plot` take `--last N` and `use last:N`;
