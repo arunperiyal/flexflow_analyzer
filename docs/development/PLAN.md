@@ -647,3 +647,55 @@ Design: <where the design is, or two lines of it>.
 - [ ] <task: one commit>
 - [x] Tests, help text, completion, `CHANGELOG.md`
 ```
+
+### Phase 72: true vorticity and QCriterion (branch `true-vorticity`)
+
+Found 2026-12-11 while choosing a colour range for `slice_xVor`: the `xVor`,
+`yVor` and `zVor` in a FlexFlow PLT are nodal sums, so each value is the true
+one times the number of elements at the node. Measured against the curl of
+U,V,W:
+
+| Mesh | Cases | In the field | On the wall |
+|---|---|---|---|
+| bricks | bare, straight grooved | 8 x | 4 x |
+| tetrahedra | helical grooved | 24 x | 12 x |
+
+Stored `QCriterion` is inflated too (about 16 x on bricks, widely scattered on
+tetrahedra). So colour ranges and `Q` levels cannot be compared between mesh
+types, nodes with unusual element counts show as speckle, and
+`field compute wall_shear` (which reads the stored vorticity) writes values too
+large by the wall factor. Pressure forces, `force_coeff` and `lambda2` are not
+affected. FlowReel ignores these stored fields for the same reason.
+
+Design: the names stay (`xVor`, `yVor`, `zVor`, `QCriterion`), their values
+become the true ones wherever FlexFlow reads a PLT (render, extract, convert,
+compute).
+
+- Vorticity: the stored value divided by the number of elements at the node,
+  counted on the whole volume mesh before any crop. numpy only, so
+  `wall_shear` stays free of pyvista.
+- `QCriterion`: computed from the velocity gradient, as `lambda2` is, with
+  Q = 0.5 (|Omega|^2 - |S|^2). The stored one is not used.
+- A converted file says it has been corrected; one made before this phase is
+  not trusted and is converted again, or refused by name where it cannot be.
+- Existing configs need smaller numbers (a `xVor` range of 200 on bricks
+  becomes 25), and existing `wall_shear` tables need computing again. The
+  CHANGELOG says both.
+
+Not in this phase: changing the solver's output; changing anyone's config files
+automatically.
+
+Tasks:
+- [ ] Which other stored variables are nodal sums (check each in a brick and a
+      tetrahedron PLT); the correction for vorticity in one place, with a test
+      on a mesh whose curl is known
+- [ ] `field compute wall_shear` uses it; the tables' header says the values
+      are corrected, and `separation` refuses tables from before
+- [ ] Render, extract and convert use it, `QCriterion` included; old converted
+      files
+- [ ] Templates, help text, `docs/usage/`, `CHANGELOG.md`
+
+Done when: on `BR0SG0U1P0`, `CS4SG3U1P0` and `CH4SG3U1P1` the median ratio of
+`xVor` to the curl of U,V,W is 1.0 in the field and on the wall; one
+`slice_xVor` config with `color.range: [-2, 2]` gives comparable pictures for
+all three; and their wall shear is smaller by 4, 4 and 12.
