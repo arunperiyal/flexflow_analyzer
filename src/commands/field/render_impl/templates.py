@@ -348,4 +348,52 @@ image:
   background: white
 """
 
-TEMPLATES = {"iso": ISO_TEMPLATE, "slice": SLICE_TEMPLATE, "colorbar": COLORBAR_TEMPLATE}
+LAYERS_TEMPLATE = """\
+# field render layers: several surfaces in one picture.
+#
+# A layer is a slice or an isosurface. What it leaves out of color:, domain:,
+# threshold:, surface:, slice:, contour: or streamlines: comes from the same
+# block at the top level, key by key. input:, output:, image:, body:, views:,
+# lights:, axes:, annotations: and the top-level domain: are the picture's.
+
+image:
+  resolution: [1600, 1000]
+  background: white
+
+body:
+  zone: null                     # e.g. cyl
+
+domain:                          # frames the camera and crops the body
+  xmin: null
+  xmax: null
+
+# views:                         # without it: along the normal when every layer
+#   - {name: iso, azimuth: 30, elevation: 20}     # is a slice with one normal
+
+layers:
+  - name: plane                  # names its log lines, legend and .vtp
+    type: slice
+    slice:
+      normal: x
+      origin: null               # e.g. [6, 0, 0]
+    color:
+      variable: xVor
+      preset: Small Rainbow
+      range: null                # e.g. [-200, 200]
+    # streamlines: {density: 2.0}
+    # domain: {ymin: 0}          # this layer only
+
+  - name: cores
+    type: iso
+    contour:
+      variable: QCriterion
+      isosurfaces: null          # e.g. [1.0]
+    color:
+      variable: U
+      range: null
+    surface:
+      opacity: 0.5
+"""
+
+
+TEMPLATES = {"layers": LAYERS_TEMPLATE, "iso": ISO_TEMPLATE, "slice": SLICE_TEMPLATE, "colorbar": COLORBAR_TEMPLATE}

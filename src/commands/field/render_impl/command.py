@@ -19,6 +19,7 @@ from pathlib import Path
 
 from ....utils.colors import Colors
 from ....utils.logger import Logger
+from ....plt import layers as layered
 from ....plt import render, render_config
 from ....plt.convert import to_vtu
 from ...case_iteration import is_wildcard_case, load_cases_from_directory
@@ -26,7 +27,7 @@ from ..locate import problem_name, find_plt, resolve_zone_or_exit, resolve_steps
 from .templates import TEMPLATES
 
 
-MODES = ("iso", "slice", "colorbar")
+MODES = ("iso", "slice", "layers", "colorbar")
 
 # Flags that mean rendering a surface: none of them apply to `colorbar`, which
 # reads only the color: block and takes no case, .vtu or camera at all.
@@ -41,6 +42,8 @@ MODE_ONLY = {
     "iso":   ("contour", "values"),
     "slice": ("origin", "normal", "slices"),
 }
+# What `layers` refuses besides: each is one layer's setting, and there are several.
+PER_LAYER = ("contour", "values", "origin", "normal", "slices", "color", "color_range")
 
 GEOMETRY_EXT = (".vtp", ".vtu", ".vtk", ".csv")
 
@@ -87,6 +90,13 @@ def _output_dir(args, name):
 
 def _check_mode_flags(args, mode, logger):
     """Reject a flag that belongs to the other mode."""
+    if mode == "layers":
+        for flag in PER_LAYER:
+            if getattr(args, flag, None) not in (None, False):
+                logger.error(f"--{flag.replace('_', '-')} sets one layer's value; with "
+                             f"`field render layers` put it in that layer in --config")
+                sys.exit(1)
+        return
     for other, flags in MODE_ONLY.items():
         if other == mode:
             continue
@@ -157,6 +167,22 @@ def _load_config(mode, base_cfg, path, logger, sections_hint):
     return render.deep_merge(base_cfg, user_cfg), user_cfg
 
 
+def _load_layers(args, logger):
+    """`field render layers`: the picture, its layers and the user's config."""
+    if not getattr(args, "config", None):
+        logger.error("`field render layers` needs --config FILE with a layers: list; "
+                     "write one with `field render layers --write-template layers.yml`")
+        sys.exit(1)
+    _, user_cfg = _load_config("layers", layered.default_picture(), args.config, logger,
+                               "layers:, domain:, views: ...")
+    return layered.read(user_cfg), user_cfg
+
+
+def _each_config(cfg):
+    """The picture's config and every layer's (just cfg for iso and slice)."""
+    return [cfg] + [layer["cfg"] for layer in cfg.get("_layers") or []]
+
+
 def _resolve_colorbar_output(args, logger):
     """--output for `colorbar`: one file, named directly -- not a directory
     of camera views, so it does not go through _resolve_output/_output_dir."""
@@ -196,6 +222,9 @@ def _render_colorbar(args, logger):
     user_cfg = {}
     if getattr(args, "config", None):
         cfg, user_cfg = _load_config("colorbar", cfg, args.config, logger, "color:, image:")
+    if "layers" in user_cfg:
+        _render_layer_colorbars(args, cfg, user_cfg, logger)
+        return
 
     if getattr(args, "color", None):
         cfg["color"]["variable"] = args.color
@@ -215,6 +244,32 @@ def _render_colorbar(args, logger):
         sys.exit(1)
 
 
+def _render_layer_colorbars(args, cfg, user_cfg, logger):
+    """The legends of a layers config: NAME_<layer>.pdf, one per layer."""
+    if getattr(args, "color", None) or args.color_range:
+        logger.error("--color and --color-range set one legend's values; a layers "
+                     "config has one per layer, so set color: in each layer")
+        sys.exit(1)
+    picture = layered.read(user_cfg)
+    stem, ext = os.path.splitext(_resolve_colorbar_output(args, logger))
+    # Every range is looked at before any file is written.
+    for layer in picture["_layers"]:
+        layer["cfg"]["image"] = cfg["image"]
+        _check_config(layer["cfg"], logger)
+        if layer["cfg"]["color"].get("range") is None:
+            logger.error(f"layer {layer['name']}: color.range is null -- a legend on "
+                         f"its own has no surface to take a scale from")
+            sys.exit(1)
+    for layer in picture["_layers"]:
+        try:
+            render.render_colorbar(layer["cfg"], f"{stem}_{layer['name']}{ext}",
+                                   log=logger.info)
+        except ImportError:
+            logger.error("matplotlib is required for `field render colorbar`. "
+                         "Install with: pip install matplotlib")
+            sys.exit(1)
+
+
 def _resolve_steps(args, cfg, mode, logger):
     """Which timesteps to render. Returns (steps, binary_dir, problem).
 
@@ -227,12 +282,13 @@ def _resolve_steps(args, cfg, mode, logger):
         # Nothing to render and nothing said about what to render: this is
         # someone finding their way, so show the mode's help rather than a
         # one-line complaint. (The same call `field extract` makes.)
-        from .help_messages import print_iso_help, print_slice_help
+        from .help_messages import print_iso_help, print_slice_help, print_layers_help
         logger.error("nothing to render: give a <case> [--timestep N or "
                      "--t1 A --t2 B], or --vtu PATH, or set input.vtu in a "
                      "--config file")
         print()
-        {"iso": print_iso_help, "slice": print_slice_help}[mode]()
+        {"iso": print_iso_help, "slice": print_slice_help,
+         "layers": print_layers_help}[mode]()
         sys.exit(1)
 
     case_dir = Path(args.case)
@@ -515,6 +571,8 @@ def _apply_overrides(args, cfg, mode):
         # without needing a config edit to get images alone.
         cfg["output"]["save_vtp"] = False
 
+    if mode == "layers":
+        return
     if mode == "iso":
         if getattr(args, "contour", None):
             cfg["contour"]["variable"] = args.contour
@@ -604,14 +662,19 @@ def _pick_camera(args, cfg, mode, steps, binary_dir, problem, path, logger):
     step = steps[0]
     cfg = copy.deepcopy(cfg)
     cfg["input"]["vtu"] = _vtu_for_step(args, cfg, step, binary_dir, problem, logger)
-    cfg["domain"] = _follow_body_for_step(cfg, step, binary_dir, problem, args,
-                                          logger)
+    for one in _each_config(cfg):
+        one["domain"] = _follow_body_for_step(one, step, binary_dir, problem, args,
+                                              logger)
     if step is not None:
         logger.info(f"picking a camera on timestep {step}")
 
     try:
-        cfg, surf = render.build_surface(cfg, mode, log=logger.info)
-        frame = render.pick_camera(cfg, surf, path, log=logger.info)
+        if mode == "layers":
+            built = layered.build(cfg, log=logger.info)
+            frame = render.pick_layers(cfg, built, path, log=logger.info)
+        else:
+            cfg, surf = render.build_surface(cfg, mode, log=logger.info)
+            frame = render.pick_camera(cfg, surf, path, log=logger.info)
     except ImportError:
         logger.error(f"pyvista is required for `field render {mode}`. "
                      f"Install with: pip install pyvista")
@@ -630,10 +693,10 @@ def _pick_camera(args, cfg, mode, steps, binary_dir, problem, path, logger):
 
 def execute_render(args):
     from .help_messages import (print_render_help, print_iso_help,
-                                print_slice_help, print_colorbar_help)
+                                print_slice_help, print_layers_help, print_colorbar_help)
 
     mode_help = {"iso": print_iso_help, "slice": print_slice_help,
-                "colorbar": print_colorbar_help}
+                 "layers": print_layers_help, "colorbar": print_colorbar_help}
     mode = getattr(args, "mode", None)
 
     if getattr(args, "help", False):
@@ -731,7 +794,8 @@ def _render_all_cases(args, mode, logger):
     # print, not logger.success: the tally of a twenty-case run is the one line
     # that must not need --verbose to appear.
     scale = (f" on one colour scale [{shared['color_range'][0]:.4g}, "
-             f"{shared['color_range'][1]:.4g}]" if shared.get("color_range") else "")
+             f"{shared['color_range'][1]:.4g}]" if shared.get("color_range") else
+             " on one colour scale per layer" if shared.get("color_ranges") else "")
     mark = f"{Colors.GREEN}✓{Colors.RESET}" if not skipped else f"{Colors.YELLOW}⚠{Colors.RESET}"
     print(f"\n{mark} rendered {len(done)}/{len(cases)} case"
           f"{'' if len(cases) == 1 else 's'}{scale}")
@@ -744,14 +808,20 @@ def _render_all_cases(args, mode, logger):
 def _render_step(args, cfg, mode, step, binary_dir, problem, out_dir, stem, ext,
                  state, logger):
     """Convert and render one timestep; the files it wrote."""
-    renderer = render.render_iso if mode == "iso" else render.render_slice
+    renderer = {"iso": render.render_iso, "slice": render.render_slice,
+                "layers": render.render_layers}[mode]
     step_cfg = copy.deepcopy(cfg)
     step_cfg["input"]["vtu"] = _vtu_for_step(args, cfg, step, binary_dir,
                                              problem, logger)
     step_cfg["body"]["vtu"] = _body_vtu_for_step(cfg, step, binary_dir,
                                                  problem, args, logger)
-    step_cfg["domain"] = _follow_body_for_step(step_cfg, step, binary_dir,
-                                               problem, args, logger)
+    # Each layer crops with its own box, over the same flow and body.
+    for layer in step_cfg.get("_layers") or []:
+        for key in ("input", "body"):
+            layer["cfg"][key] = step_cfg[key]
+    for one in _each_config(step_cfg):
+        one["domain"] = _follow_body_for_step(one, step, binary_dir,
+                                              problem, args, logger)
     base = str(out_dir / (stem if step is None else f"{stem}_{step}"))
     if ext in GEOMETRY_EXT:
         step_cfg["output"]["geometry"] = base + ext
@@ -781,24 +851,51 @@ def _render_step(args, cfg, mode, step, binary_dir, problem, out_dir, stem, ext,
 
     _note(logger, "points", state.get("points"))
     _note(logger, "why", state.get("why"))
-    if state.get("isovalues") and cfg["contour"].get("isosurfaces") is None:
+    if state.get("isovalues") and any(
+            one["contour"].get("isosurfaces") is None for one in _each_config(cfg)):
         _note(logger, "isovalues", state["isovalues"])    # automatic: it changes per step
     return outs
+
+
+def _scales(cfg):
+    """(key, the config whose color.range it is): one for iso and slice, one per
+    layer of a composed picture."""
+    if cfg.get("_layers"):
+        return [(layer["name"], layer["cfg"]) for layer in cfg["_layers"]]
+    return [(None, cfg)]
+
+
+def _take_shared_scales(cfg, shared):
+    """Give a case the scales an earlier one of this `*` run settled on."""
+    for name, one in _scales(cfg):
+        got = ((shared or {}).get("color_range") if name is None
+               else (shared or {}).get("color_ranges", {}).get(name))
+        if got and one["color"].get("range") is None:
+            one["color"]["range"] = list(got)
 
 
 def _hold_colour_scale(cfg, state, step, total, shared, logger):
     """An automatic colour scale is worked out from the first step's surface
     and then held: rescaling every frame to its own data is what makes a
     sweep's frames incomparable, and holding one scale is the whole point
-    of asking for a range at all."""
-    if cfg["color"].get("range") is None and state.get("color_range"):
-        cfg["color"]["range"] = list(state["color_range"])
+    of asking for a range at all. A layer empty at the first step takes its
+    scale from the first step where it is not."""
+    for name, one in _scales(cfg):
+        got = (state.get("color_range") if name is None
+               else state.get("color_ranges", {}).get(name))
+        if one["color"].get("range") is not None or not got:
+            continue
+        one["color"]["range"] = list(got)
         if total > 1:
-            lo, hi = cfg["color"]["range"]
-            logger.info(f"holding the colour scale from timestep {step}: "
-                        f"[{lo:.4g}, {hi:.4g}]")
-        if shared is not None:
-            shared.setdefault("color_range", list(state["color_range"]))
+            whose = "" if name is None else f" of layer {name}"
+            logger.info(f"holding the colour scale{whose} from timestep {step}: "
+                        f"[{got[0]:.4g}, {got[1]:.4g}]")
+        if shared is None:
+            continue
+        if name is None:
+            shared.setdefault("color_range", list(got))
+        else:
+            shared.setdefault("color_ranges", {}).setdefault(name, list(got))
 
 
 def _step_worker(job):
@@ -863,32 +960,43 @@ def _steps_text(steps):
     return f"{len(steps)} steps, {steps[0]}–{steps[-1]}{every}"
 
 
+def _surface_text(cfg, mode):
+    if mode == "iso":
+        values = cfg["contour"].get("isosurfaces")
+        return (f"{cfg['contour']['variable']} = "
+                + (", ".join(f"{v:g}" for v in values) if values else "auto"))
+    sl = cfg["slice"]
+    normal = sl.get("normal")
+    normal = normal if isinstance(normal, str) else ",".join(f"{v:g}" for v in normal)
+    return f"normal {normal}" + (f", {sl['count']} planes" if (sl.get("count") or 1) > 1 else "")
+
+
+def _colour_text(cfg):
+    rng = cfg["color"].get("range")
+    return cfg["color"]["variable"] + (f" [{rng[0]:g}, {rng[1]:g}]" if rng else "")
+
+
 def _print_header(args, cfg, mode, steps, out_dir, jobs):
     """What this run is: the case, the steps, the surface and the colour, the
     views, and where the pictures go -- before the first step's minutes."""
     source = Path(args.case).resolve().name if getattr(args, "case", None) \
         else Path(args.vtu or cfg["input"].get("vtu") or "?").name
-    if mode == "iso":
-        values = cfg["contour"].get("isosurfaces")
-        surface = (f"{cfg['contour']['variable']} = "
-                   + (", ".join(f"{v:g}" for v in values) if values else "auto"))
-    else:
-        sl = cfg["slice"]
-        normal = sl.get("normal")
-        normal = normal if isinstance(normal, str) else ",".join(f"{v:g}" for v in normal)
-        surface = f"normal {normal}" + (f", {sl['count']} planes" if (sl.get("count") or 1) > 1 else "")
-    rng = cfg["color"].get("range")
-    colour = cfg["color"]["variable"] + (f" [{rng[0]:g}, {rng[1]:g}]" if rng else "")
     views = [v.get("name", "view") for v in cfg.get("views", [])]
     print(f"{Colors.BOLD}field render {mode}{Colors.RESET}  {Colors.CYAN}{source}{Colors.RESET}"
           f"  {Colors.DIM}·{Colors.RESET}  {_steps_text(steps)}"
           + (f"  {Colors.DIM}·{Colors.RESET}  -j {jobs}" if jobs > 1 else ""))
-    rows = [(mode, surface), ("colour", colour)]
+    if mode == "layers":
+        rows = [(layer["name"],
+                 f"{layer['type']}  {_surface_text(layer['cfg'], layer['type'])}"
+                 f"  {_colour_text(layer['cfg'])}") for layer in cfg["_layers"]]
+    else:
+        rows = [(mode, _surface_text(cfg, mode)), ("colour", _colour_text(cfg))]
+    width = max(7, *(len(label) + 1 for label, _ in rows))
     if views:
         rows.append(("views", ", ".join(views)))
     rows.append(("output", _shown(out_dir) + os.sep))
     for label, value in rows:
-        print(f"  {Colors.DIM}{label:<7}{Colors.RESET}{value}")
+        print(f"  {Colors.DIM}{label:<{width}}{Colors.RESET}{value}")
     print(flush=True)
 
 
@@ -899,14 +1007,21 @@ def _render_one_case(args, mode, logger, shared=None):
     args.color_range = _check_range(getattr(args, "color_range", None), logger)
 
     user_cfg = {}
-    cfg = render.default_config(mode)
-    if getattr(args, "config", None):
-        cfg, user_cfg = _load_config(mode, cfg, args.config, logger, "input:, iso:, views: ...")
+    if mode == "layers":
+        cfg, user_cfg = _load_layers(args, logger)
+    else:
+        cfg = render.default_config(mode)
+        if getattr(args, "config", None):
+            cfg, user_cfg = _load_config(mode, cfg, args.config, logger,
+                                         "input:, iso:, views: ...")
     _apply_overrides(args, cfg, mode)
+    # --body and --no-vtp are the picture's, and its layers see the same.
+    for layer in cfg.get("_layers") or []:
+        for key in ("input", "body", "output"):
+            layer["cfg"][key] = cfg[key]
     # Across `*`, the scale the first case settled on carries to the rest, for
     # the same reason it carries across a sweep's timesteps.
-    if shared and shared.get("color_range") and cfg["color"].get("range") is None:
-        cfg["color"]["range"] = list(shared["color_range"])
+    _take_shared_scales(cfg, shared)
     if mode == "slice":
         _aim_camera_at_the_plane(args, cfg, user_cfg)
 
@@ -916,10 +1031,14 @@ def _render_one_case(args, mode, logger, shared=None):
                      "give one or the other")
         sys.exit(1)
     _apply_camera(args, cfg, logger)
-    _check_config(cfg, logger)
+    for one in _each_config(cfg):
+        _check_config(one, logger)
     try:
-        render.check_body_trim(cfg, mode)
-        render.check_streamlines(cfg, mode)
+        if mode == "layers":
+            layered.check(cfg)
+        else:
+            render.check_body_trim(cfg, mode)
+            render.check_streamlines(cfg, mode)
     except ValueError as e:
         logger.error(str(e))
         sys.exit(1)
@@ -938,12 +1057,19 @@ def _render_one_case(args, mode, logger, shared=None):
     verbose = getattr(args, "verbose", False)
     _print_header(args, cfg, mode, steps, out_dir, jobs)
     progress = _Progress(total, mode, ext, verbose)
-    if total > 1 and cfg["color"].get("range") is None:
+    pictured = [layer["cfg"] for layer in cfg.get("_layers") or []] or [cfg]
+    if total > 1 and any(one["color"].get("range") is None for one in pictured):
         # The *effective* range, not the flag: a config file's color.range
         # fixes the scale just as well as --color-range. The first step is
         # not necessarily the strongest, and anything past its range clips.
         progress.warn(f"automatic colour scale: taken from step {steps[0]} and held, so "
                       f"stronger later steps clip. --color-range MIN MAX sets it.")
+    for layer in cfg.get("_layers") or []:
+        if layer["type"] == "iso" and layer["cfg"]["contour"].get("isosurfaces") is None:
+            progress.warn(f"layer {layer['name']}: no isosurface value: "
+                          f"{layer['cfg']['contour']['variable']} is contoured at a "
+                          f"percentile of each step's data. contour.isosurfaces fixes it.")
+            progress.covered.append(f"layer {layer['name']}: no isosurface value given")
     if mode == "iso" and cfg["contour"].get("isosurfaces") is None:
         progress.warn(f"no isosurface value: {cfg['contour']['variable']} is contoured at "
                       f"a percentile of each step's data (the value is on each line). "

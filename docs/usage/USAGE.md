@@ -568,6 +568,46 @@ so the flow through the plane is not shown, and they stop at the body and at the
 `field render iso` refuses the section. They are not streaklines: those need velocity
 closely spaced in time.
 
+### Several surfaces in one picture: `field render layers`
+
+```bash
+field render layers --write-template layers.yml
+field render layers --case CASE --config layers.yml --timestep 6960
+field render layers --case CASE --config layers.yml --t1 6000 --t2 7000 -j 4
+```
+
+The config has a `layers:` list of any mix of slices and isosurfaces:
+
+```yaml
+domain: {xmin: 4, xmax: 8, relative_to: cyl, follow: [y]}   # the picture
+body: {zone: cyl}
+layers:
+  - name: plane
+    type: slice
+    slice: {normal: x, origin: [6, 0, 0]}
+    color: {variable: xVor, range: [-20, 20]}
+    streamlines: {density: 2.0}
+  - name: cores
+    type: iso
+    contour: {variable: QCriterion, isosurfaces: [1.0]}
+    color: {variable: U, range: [0, 1.4]}
+    surface: {opacity: 0.45}
+```
+
+- A layer takes `slice` or `contour`, `color`, `domain`, `threshold`, `surface` and (slice)
+  `streamlines`. What it leaves out comes from the same block at the top level.
+- `image`, `body`, `views`, `lights`, `axes`, `annotations` and the top-level `domain`
+  are the picture's. The top-level `domain` frames the camera and crops the body; a
+  layer's crops that layer.
+- All layers are in one 3D scene. Slices in one plane draw in list order, the later on
+  top. Without `views:`, slices that share a normal are looked at along it.
+- Over a sweep each layer keeps the colour scale of its first step.
+- `.vtp` files are written one per layer, named after it.
+- `body.trim: slice` needs every layer to be a slice in one plane.
+- `--color`, `--color-range`, `--contour`, `--values`, `--normal`, `--origin` and
+  `--slices` are not taken; set them in the layer.
+- `field render colorbar --config layers.yml --output bar.pdf` writes `bar_<layer>.pdf`.
+
 ### What a `field render --config` may hold
 
 Only keys the renderer reads. A mistyped one stops the run, with the file, the key and

@@ -334,7 +334,7 @@ def test_completion_of_flags(rt):
 
 def test_described_positionals(rt):
     cands = complete(rt, 'field render ')
-    assert [c.text for c in cands] == ['iso', 'slice', 'colorbar']
+    assert [c.text for c in cands] == ['iso', 'slice', 'layers', 'colorbar']
     assert cands[0].meta == 'Isosurface of a scalar'
     assert texts(rt, 'field compute force_') == ['force_coeff']
     assert texts(rt, 'case domain ') == ['body', 'field']
@@ -577,7 +577,7 @@ def test_login_cpu_limit_setting(rt):
 
 def test_data_plot_field_words_and_the_case_flag_complete(rt):
     def check():
-        assert texts(rt, 'field render ') == ['iso', 'slice', 'colorbar']
+        assert texts(rt, 'field render ') == ['iso', 'slice', 'layers', 'colorbar']
         assert texts(rt, 'field compute f') == ['force', 'force_coeff']
         assert texts(rt, 'data check ') == ['steady']
         for line in ('data show', 'data table', 'data stats', 'data check steady', 'plot',

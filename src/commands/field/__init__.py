@@ -178,11 +178,12 @@ class FieldCommand(BaseCommand):
 
         # field render <mode> (images via pyvista: iso, slice)
         render_parser = field_subparsers.add_parser('render', add_help=False,
-                                                    help='Render images (iso, slice, colorbar)')
+                                                    help='Render images (iso, slice, layers, colorbar)')
         render_parser.add_argument('mode', nargs='?',
-                                   help='What to render (iso, slice, colorbar)'
+                                   help='What to render (iso, slice, layers, colorbar)'
                                    ).completer = described(
             ('iso', 'Isosurface of a scalar'), ('slice', 'A cut plane, or a series of them'),
+            ('layers', 'Several slices and isosurfaces in one picture'),
             ('colorbar', 'The colour scale on its own'))
         case_flag(render_parser)
         no_words(render_parser)

@@ -113,6 +113,8 @@ Given a case, the PLT is auto-converted to a cached .vtu first.
                 coloured by another variable
     {Colors.YELLOW}slice{Colors.RESET}     A cut plane through the volume, or a series of them
                 evenly spaced along a normal
+    {Colors.YELLOW}layers{Colors.RESET}    Several slices and isosurfaces in one picture, from the
+                layers: list of a --config
     {Colors.YELLOW}colorbar{Colors.RESET}  A standalone legend for one of the above, as vector PDF/SVG --
                 for a figure whose baked-in scalar bar was turned off
                 ({Colors.YELLOW}color.show_scalar_bar: false{Colors.RESET}) and needs one placed separately
@@ -278,6 +280,38 @@ want out of a run. Or cut a series of planes along one normal.
       file per plane.
     - An oblique --normal (a vector rather than an axis) works, but keeps the
       configured camera: there is no named direction to aim at.{Colors.RESET}
+""")
+
+
+def print_layers_help():
+    """Help for `field render layers`."""
+    print(f"""
+{Colors.BOLD}{Colors.CYAN}field render layers{Colors.RESET} - several surfaces in one picture
+
+{Colors.BOLD}Usage:{Colors.RESET}
+    field render layers --case CASE --config FILE [--timestep N | --t1 A --t2 B]
+    field render layers --write-template layers.yml
+
+{Colors.BOLD}The config:{Colors.RESET}
+    A layers: list, each entry type: slice or type: iso with its own slice: or
+    contour:, color:, domain:, threshold:, surface: and (slice) streamlines:.
+    What a layer leaves out comes from the same block at the top level.
+    image:, body:, views:, lights:, axes:, annotations: and the top-level
+    domain: (which frames the camera) belong to the picture.
+
+    All layers are in one 3D scene. Slices in one plane draw in list order, the
+    later on top. surface.opacity makes a layer see-through.
+
+{Colors.BOLD}Flags:{Colors.RESET}
+    {Colors.YELLOW}--config FILE{Colors.RESET}          The layers (required)
+    {Colors.YELLOW}--timestep N, --t1, --t2, --freq, -j N{Colors.RESET}   As for iso and slice; each
+                           layer's automatic colour scale is held over a sweep
+    {Colors.YELLOW}--body ZONE, --zone, --no-vtp, --output NAME{Colors.RESET}
+    {Colors.YELLOW}--camera FILE, --pick-camera FILE{Colors.RESET}
+    {Colors.YELLOW}--write-template PATH{Colors.RESET}  Write a starting config and exit
+
+    --color, --color-range, --contour, --values, --normal, --origin and
+    --slices are not taken: set them in the layer.
 """)
 
 
