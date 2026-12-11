@@ -118,7 +118,7 @@ replaces today's warning, so one file can no longer serve both `iso` and
 `slice` with a section for each. `colorbar` takes any known section, as it is
 given the config of the picture it labels.
 
-- [ ] The list of known keys, from what the renderer reads; the templates and
+- [x] The list of known keys, from what the renderer reads; the templates and
       their commented-out keys all pass; test
 - [ ] Refusal of unknown keys and unread sections; test
 - [ ] `render.py` split into building a layer and drawing a scene of layers;
