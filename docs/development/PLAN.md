@@ -46,7 +46,7 @@ A key on the wrong kind of surface is refused, as `streamlines` is in `iso`.
 Not in this phase: legend position and size in the picture, named camera
 angles, smoothing of faceted surfaces.
 
-- [ ] `surface.fade_weak`, with depth peeling where it is used; test
+- [x] `surface.fade_weak`, with depth peeling where it is used; test
 - [ ] `surface.wall_gap`; an isosurface left empty by it is said; test
 - [ ] `surface.color`; test
 - [ ] Config templates, help text, `docs/usage/`, `CHANGELOG.md`

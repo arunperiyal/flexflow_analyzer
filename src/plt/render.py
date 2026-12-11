@@ -123,7 +123,10 @@ DEFAULTS = {
     # swatch exactly; ambient lifts the shadowed side while keeping the form.
     "surface": {"opacity": 1.0, "show_edges": False, "lighting": None,
                 "ambient": None, "diffuse": None, "specular": None,
-                "specular_power": None, "smooth_shading": None},
+                "specular_power": None, "smooth_shading": None,
+                # fade_weak: [low, high], a slice is see-through where the
+                # colour variable is weak. See fade_opacity.
+                "fade_weak": None},
     # bounds_grid: a labelled box around the data, to read coordinates off when
     # you do not yet know where to put a ruler.
     "axes":    {"orientation_axes": True, "bounds_grid": False},
@@ -757,6 +760,31 @@ def check_streamlines(cfg, mode):
                          "body.zone; set it (--body ZONE)")
 
 
+def check_surface(cfg, mode):
+    """ValueError for a surface: setting that cannot be drawn."""
+    surface = cfg.get("surface") or {}
+    fade = surface.get("fade_weak")
+    if fade is None:
+        return
+    if mode != "slice":
+        raise ValueError("surface.fade_weak fades a slice where its values are weak; "
+                         "leave it null for an isosurface")
+    if not (isinstance(fade, (list, tuple)) and len(fade) == 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in fade)
+            and 0 <= fade[0] < fade[1]):
+        raise ValueError(f"surface.fade_weak is [low, high] with 0 <= low < high, "
+                         f"not {fade!r}")
+
+
+def fade_opacity(values, low, high, opacity=1.0):
+    """Per point: 0 where |value| <= low, `opacity` where >= high, smooth between
+    (as FlowReel's fade_weak)."""
+    import numpy as np
+
+    t = np.clip((np.abs(np.asarray(values, dtype=float)) - low) / (high - low), 0.0, 1.0)
+    return opacity * t * t * (3.0 - 2.0 * t)
+
+
 def _body_velocity(cfg, normal, origin, warn):
     """The mean velocity of the body's nodes where the plane cuts it."""
     import numpy as np
@@ -1340,8 +1368,13 @@ def _add_layer(p, layer, title=""):
                 "color": text_color}
     if levels:
         bar_args["n_labels"] = int(levels) + 1
+    opacity = float(cfg["surface"].get("opacity", 1.0))
+    fade = cfg["surface"].get("fade_weak")
+    if fade:
+        # An array fades the surface alone: the legend keeps its full colours.
+        opacity = fade_opacity(surf.point_data[color], *fade, opacity=opacity)
     return p.add_mesh(surf, scalars=color, cmap=to_cmap(cfg["color"].get("preset", "coolwarm")),
-               clim=cfg["color"]["range"], opacity=float(cfg["surface"].get("opacity", 1.0)),
+               clim=cfg["color"]["range"], opacity=opacity,
                show_edges=bool(cfg["surface"].get("show_edges")),
                log_scale=bool(cfg["color"].get("log_scale")),
                n_colors=int(levels) if levels else 256,
@@ -1406,9 +1439,10 @@ def render_scene(cfg, layers, log=print, warn=None, state=None):
     titles = [""] if len(drawn) == 1 and drawn[0].name is None else scalar_bars(drawn)
     stacked = stack_order(drawn)
     # Only a composed picture: iso and slice draw as they always have.
-    see_through = any(la.name is not None for la in drawn) and (
-        any(float(la.cfg["surface"].get("opacity", 1.0)) < 1 for la in drawn)
-        or float(cfg["body"].get("opacity", 1.0)) < 1)
+    see_through = any(la.cfg["surface"].get("fade_weak") for la in drawn) or (
+        any(la.name is not None for la in drawn) and (
+            any(float(la.cfg["surface"].get("opacity", 1.0)) < 1 for la in drawn)
+            or float(cfg["body"].get("opacity", 1.0)) < 1))
 
     body = _load_body(cfg, log)
     # Frame both, or a body sticking out past the isosurface gets cut off -- and
@@ -1581,6 +1615,7 @@ def build_surface(cfg, mode, log=print, warn=None):
     cfg = deep_merge(DEFAULTS, cfg or {})
     check_body_trim(cfg, mode)
     check_streamlines(cfg, mode)
+    check_surface(cfg, mode)
     mesh = read_mesh(cfg["input"]["vtu"], wanted_variables(cfg, mode),
                      cfg["input"].get("cache_derived"), log)
     return cfg, build_layer(mesh, cfg, mode, log, warn).surf
