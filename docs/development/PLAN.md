@@ -47,7 +47,7 @@ Not in this phase: legend position and size in the picture, named camera
 angles, smoothing of faceted surfaces.
 
 - [x] `surface.fade_weak`, with depth peeling where it is used; test
-- [ ] `surface.wall_gap`; an isosurface left empty by it is said; test
+- [x] `surface.wall_gap`; an isosurface left empty by it is said; test
 - [ ] `surface.color`; test
 - [ ] Config templates, help text, `docs/usage/`, `CHANGELOG.md`
 

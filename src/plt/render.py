@@ -126,7 +126,10 @@ DEFAULTS = {
                 "specular_power": None, "smooth_shading": None,
                 # fade_weak: [low, high], a slice is see-through where the
                 # colour variable is weak. See fade_opacity.
-                "fade_weak": None},
+                "fade_weak": None,
+                # wall_gap: D, an isosurface is not drawn nearer than D to the
+                # body of body.zone. See apply_wall_gap.
+                "wall_gap": None},
     # bounds_grid: a labelled box around the data, to read coordinates off when
     # you do not yet know where to put a ruler.
     "axes":    {"orientation_axes": True, "bounds_grid": False},
@@ -763,6 +766,17 @@ def check_streamlines(cfg, mode):
 def check_surface(cfg, mode):
     """ValueError for a surface: setting that cannot be drawn."""
     surface = cfg.get("surface") or {}
+    gap = surface.get("wall_gap")
+    if gap is not None:
+        if mode != "iso":
+            raise ValueError("surface.wall_gap hides an isosurface near the body; "
+                             "leave it null for a slice")
+        if isinstance(gap, bool) or not isinstance(gap, (int, float)) or gap <= 0:
+            raise ValueError(f"surface.wall_gap is a distance above 0, not {gap!r}")
+        body = cfg.get("body") or {}
+        if not body.get("zone") and not body.get("vtu"):
+            raise ValueError("surface.wall_gap is measured from the body; set body.zone "
+                             "(--body ZONE)")
     fade = surface.get("fade_weak")
     if fade is None:
         return
@@ -774,6 +788,32 @@ def check_surface(cfg, mode):
             and 0 <= fade[0] < fade[1]):
         raise ValueError(f"surface.fade_weak is [low, high] with 0 <= low < high, "
                          f"not {fade!r}")
+
+
+def apply_wall_gap(surf, cfg, log=print, warn=None):
+    """The surface without what lies nearer than surface.wall_gap to the body,
+    as it stands at this step (whole, before any trim or crop)."""
+    gap = (cfg.get("surface") or {}).get("wall_gap")
+    if gap is None or surf is None or surf.n_points == 0:
+        return surf
+    import numpy as np
+    import pyvista as pv
+
+    vtu = (cfg.get("body") or {}).get("vtu")
+    if not vtu:
+        (warn or log)("surface.wall_gap: there is no body at this step, so nothing is "
+                      "hidden")
+        return surf
+    body = pv.read(vtu).extract_surface().triangulate()
+    surf = surf.compute_implicit_distance(body)
+    # The sign says inside or outside, which a tube open at its ends has not.
+    surf.point_data["implicit_distance"] = np.abs(surf.point_data["implicit_distance"])
+    out = surf.clip_scalar(scalars="implicit_distance", value=float(gap), invert=False)
+    del out.point_data["implicit_distance"]
+    log("wall gap %g: %d of %d points left" % (gap, out.n_points, surf.n_points))
+    if out.n_points == 0:
+        cfg["_empty_reason"] = f"nothing is farther than wall_gap {gap:g} from the body"
+    return out
 
 
 def fade_opacity(values, low, high, opacity=1.0):
@@ -1607,7 +1647,8 @@ def build_layer(mesh, cfg, mode, log=print, warn=None):
     """One layer's surface (and streamlines) out of the whole mesh."""
     cropped = crop_mesh(mesh, cfg, log)
     maker = {"iso": _iso_surface, "slice": _slice_surface}[mode]
-    return Layer(cfg, maker(cropped, cfg, log, warn))
+    surf = maker(cropped, cfg, log, warn)
+    return Layer(cfg, apply_wall_gap(surf, cfg, log, warn))
 
 
 def build_surface(cfg, mode, log=print, warn=None):

@@ -15,7 +15,7 @@ from . import render
 
 
 # surface: keys a kind of layer does not take from the top level.
-_NOT_FOR = {"slice": (), "iso": ("fade_weak",)}
+_NOT_FOR = {"slice": ("wall_gap",), "iso": ("fade_weak",)}
 
 
 def default_picture():

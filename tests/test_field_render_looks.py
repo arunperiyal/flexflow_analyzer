@@ -75,3 +75,51 @@ def test_a_faded_slice_shows_the_background_where_the_value_is_weak(tmp_path):
     assert plain[left][2] > 200 and plain[right][1] > 200       # blue, then green
     assert faded[left][0] > 200 and faded[left][2] < 60         # the red behind
     assert faded[right][1] > 200
+
+
+def wall(tmp_path):
+    """A field R = distance from the x axis, and a body of radius 0.3 round it."""
+    pv = pytest.importorskip("pyvista")
+    mesh = pv.ImageData(dimensions=(11, 41, 41), spacing=(0.2, 0.05, 0.05),
+                        origin=(-1, -1, -1)).cast_to_unstructured_grid()
+    p = mesh.points
+    mesh.point_data["R"] = np.hypot(p[:, 1], p[:, 2])
+    mesh.point_data["S"] = p[:, 1]
+    mesh.save(tmp_path / "wall.vtu")
+    body = pv.Cylinder(direction=(1, 0, 0), radius=0.3, height=2.4, resolution=90,
+                       capping=False).triangulate()
+    body.cast_to_unstructured_grid().save(tmp_path / "body.vtu")
+    return str(tmp_path / "wall.vtu"), str(tmp_path / "body.vtu")
+
+
+def gapped(tmp_path, value, gap, **body):
+    vtu, tube = wall(tmp_path)
+    cfg = {"input": {"vtu": vtu}, "body": {"vtu": tube, **body},
+           "contour": {"variable": "S", "isosurfaces": [value]},
+           "color": {"variable": "R"}, "surface": {"wall_gap": gap}}
+    return render.build_surface(cfg, "iso", log=lambda m: None)
+
+
+def test_wall_gap_removes_what_is_near_the_body(tmp_path):
+    _, surf = gapped(tmp_path, 0.0, 0.2)            # the plane y = 0, through the body
+    radius = np.hypot(surf.points[:, 1], surf.points[:, 2])
+    outside = radius[radius > 0.3]
+    assert outside.min() == pytest.approx(0.5, abs=0.02)
+    assert radius.max() > 0.9
+
+
+def test_wall_gap_that_leaves_nothing_is_said(tmp_path):
+    cfg, surf = gapped(tmp_path, 0.35, 5.0)
+    assert surf.n_points == 0 and "wall_gap 5" in cfg["_empty_reason"]
+
+
+def test_wall_gap_needs_an_isosurface_and_a_body():
+    with pytest.raises(ValueError, match="body.zone"):
+        render.check_surface(config(wall_gap=0.2), "iso")
+    with_body = render.deep_merge(config(wall_gap=0.2), {"body": {"zone": "cyl"}})
+    render.check_surface(with_body, "iso")
+    with pytest.raises(ValueError, match="isosurface"):
+        render.check_surface(with_body, "slice")
+    with pytest.raises(ValueError, match="above 0"):
+        render.check_surface(render.deep_merge(with_body, {"surface": {"wall_gap": 0}}),
+                             "iso")
