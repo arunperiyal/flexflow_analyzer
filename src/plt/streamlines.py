@@ -112,7 +112,7 @@ def as_polydata(chains, normal, span, arrows):
 
     n = np.asarray(normal, dtype=float)
     n = n / np.linalg.norm(n)
-    lift, size = 1e-3 * span, 0.014 * span
+    lift, size = 1e-3 * span, 0.011 * span
     points, cells, heads, faces = [], [], [], []
     for side in (lift, -lift):
         for chain in chains:

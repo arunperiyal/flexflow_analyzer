@@ -42,7 +42,7 @@ refused.
       sweep and `*`; test
 - [x] `relative_to_body`; said when there is no body zone to take it from;
       test
-- [ ] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
+- [x] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
 
 **Done when** `CS4SG3U1P0` at tsId 6960 renders with a vortex visible in both
 grooves, from the config alone.

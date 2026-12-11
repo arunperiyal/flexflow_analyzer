@@ -548,6 +548,26 @@ half the cylinder still shows a filled half; grooves are followed. Each plane of
 `slice.count` has its own. `body.variable` must be null, `field render iso` refuses the
 key, and an outline that does not close at the plane is said and not drawn.
 
+### Streamlines on a slice
+
+The flow in the cut plane, drawn as lines over the colours. In the `--config`:
+
+```yaml
+streamlines:
+  density: 2.0            # how closely the lines sit
+  color: black
+  width: 1.0              # pixels
+  arrows: true
+  relative_to_body: true  # less the velocity of body.zone
+```
+
+`streamlines: true` takes the defaults (`relative_to_body: false`); without the section
+there are none. The lines follow `U`, `V`, `W` projected onto the plane at that instant,
+so the flow through the plane is not shown, and they stop at the body and at the
+`domain:` box. `relative_to_body` needs `body.zone`, whose nodes move with the body.
+`field render iso` refuses the section. They are not streaklines: those need velocity
+closely spaced in time.
+
 ## Visualization
 
 ### Plot Data
