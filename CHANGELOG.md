@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 🪟 `field render`: see through weak flow, and round the wall
+
+- `surface.fade_weak: [low, high]` fades a slice out where the colour variable is
+  weak, so what is behind it shows, with soft edges.
+- `surface.wall_gap: D` hides an isosurface nearer than `D` to the body, which
+  uncovers a grooved wall.
+- `surface.color` draws a surface in one plain colour, with no legend.
+
 ### 🥞 `field render layers`: several surfaces in one picture
 
 - Slice + slice, slice + isosurface and isosurface + isosurface, any number, from the

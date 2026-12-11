@@ -171,6 +171,10 @@ surface:
   specular: null
   specular_power: null
   smooth_shading: null
+  fade_weak: null                # [low, high]: see-through where |color.variable|
+                                 # is below low, solid above high, smooth between
+  color: null                    # one plain colour (name, #rrggbb, [r,g,b])
+                                 # instead of color.variable; no legend
 """
 
 _SURFACE_ISO = """\
@@ -188,6 +192,10 @@ surface:
   specular: null                 # 0..1, highlights; 0 kills the shine
   specular_power: null
   smooth_shading: null           # true rounds off the marching-cubes facets
+  wall_gap: null                 # a distance: hide the surface nearer than this
+                                 # to body.zone (the sheath round a wall)
+  color: null                    # one plain colour (name, #rrggbb, [r,g,b])
+                                 # instead of color.variable; no legend
 """
 
 _COMMON_END = """\
@@ -380,6 +388,7 @@ layers:
       variable: xVor
       preset: Small Rainbow
       range: null                # e.g. [-200, 200]
+    # surface: {fade_weak: [0.5, 2]}   # see-through where weak
     # streamlines: {density: 2.0}
     # domain: {ymin: 0}          # this layer only
 
@@ -393,6 +402,8 @@ layers:
       range: null
     surface:
       opacity: 0.5
+      wall_gap: null             # e.g. 0.1 with body.zone: hide what hugs the body
+      color: null                # e.g. "#6f8796" for a plain surface
 """
 
 
