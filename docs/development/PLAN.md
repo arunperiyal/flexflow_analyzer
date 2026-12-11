@@ -20,6 +20,30 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
+### Phase 67: the body cut to the slice plane in `field render slice` (branch `body-trim`)
+
+From the user (2026-12-11, `BR0SG0U1P0`, a slice normal to x of the
+boundary layer): fill the cylinder with grey. `body.zone: cyl` draws the
+whole surface cropped to the `domain` box, a tube that, seen along its axis,
+shows its inner wall as a shaded ring with a white middle. The user got the
+grey from `image.background`, which works only while the flow fills the frame.
+
+Design: `body.trim: slice` (default: unset, the body as now). The body is cut
+by the plane of the slice, the outline is filled flat in `body.color` and
+then cropped to the `domain` box. The outline is cut from the body before the
+box is applied, so a box that takes half the cylinder still gives a filled
+shape, and grooves are followed, not bridged. With `slice.count` above 1,
+each plane has its own section. In `iso` the key is refused: there is no
+plane.
+
+- [ ] The filled section of the body at a plane, cropped to the box; open or
+      missing outline said, not drawn wrong; test with a grooved test body
+- [ ] `body.trim: slice` in `field render slice`, refused in `iso`; test
+- [ ] Help text, the config template, `docs/usage/`, `CHANGELOG.md`
+
+**Done when** a slice normal to the cylinder's axis shows the body as a flat
+grey section on a white background, grooves included, at any zoom.
+
 ### Phase 59: `--last N` for `case upload` and `case download` (branch `transfer-last`)
 
 From the user (2026-12-06): `data` and `plot` take `--last N` and `use last:N`;
