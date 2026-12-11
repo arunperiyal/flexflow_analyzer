@@ -691,7 +691,7 @@ Tasks:
       on a mesh whose curl is known. Found: only `xVor`, `yVor`, `zVor` and
       `QCriterion`. The correction is in `PltFile.load_zone`; where a third of
       the nodes have no element (`CT4SG3U1P0`) the stored values are kept
-- [ ] `field compute wall_shear` uses it; the tables' header says the values
+- [x] `field compute wall_shear` uses it; the tables' header says the values
       are corrected, and `separation` refuses tables from before
 - [ ] Render, extract and convert use it, `QCriterion` included; old converted
       files

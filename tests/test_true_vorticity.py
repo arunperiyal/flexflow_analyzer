@@ -1,9 +1,12 @@
 """A FlexFlow PLT's xVor, yVor, zVor are sums over the elements at a node; the
 reader turns them back into the vorticity."""
 
+import argparse
+
 import numpy as np
 import pytest
 
+from src.commands.field.compute_impl import separation as sep
 from src.plt.fxplt import PltFile, element_count
 from plt_files import write_field_plt
 
@@ -32,7 +35,8 @@ def rotating(path, cells=None):
     pts, conn, bottom = bricks()
     count = element_count(conn, len(pts))
     vel = np.cross(OMEGA, pts)
-    fields = {"U": vel[:, 0], "V": vel[:, 1], "W": vel[:, 2], "eddy": np.full(len(pts), 3.0)}
+    fields = {"U": vel[:, 0], "V": vel[:, 1], "W": vel[:, 2], "Pressure": pts[:, 0],
+              "eddy": np.full(len(pts), 3.0)}
     fields.update({n: 2 * OMEGA[i] * count for i, n in enumerate(NAMES)})
     return write_field_plt(path, pts, conn if cells is None else conn[:cells],
                            fields, surface=bottom), count
@@ -70,3 +74,66 @@ def test_a_zone_without_vorticity_says_nothing(tmp_path):
     pts, conn, _ = bricks()
     path = write_field_plt(tmp_path / "riser.10.plt", pts, conn, {"U": pts[:, 0]})
     assert "vorticity" not in PltFile(path).load_zone(0)[3]
+
+
+# -- the wall-shear tables ----------------------------------------------------
+
+def compute(case, quantity, **kw):
+    from src.commands.field.compute_impl.command import execute_compute
+
+    args = dict(case=str(case), verbose=False, help=False, quantity=quantity,
+                zone="cyl", body=None, timestep=10, t1=None, t2=None, freq=None,
+                output_file=None, direction=None, flow=None, sectional=None,
+                azimuthal=None, no_progress=True, nen=None)
+    args.update(kw)
+    execute_compute(argparse.Namespace(**args))
+
+
+@pytest.fixture
+def case(tmp_path):
+    from src.commands.case.domain_impl.command import init_case
+    from src.core.domain import DomainConfig
+    from test_field_force_coeff import DEF_TEMPLATE
+
+    (tmp_path / "riser.def").write_text(DEF_TEMPLATE)
+    (tmp_path / "simflow.config").write_text('problem = "riser"\n')
+    (tmp_path / "riser.cyl.srf").write_text("1 2 3 4\n")
+    init_case(tmp_path)
+    domain = DomainConfig.find(tmp_path)
+    domain.set_body("cyl", "geometry.radius", 0.5)
+    domain.set_body("cyl", "plttag", "cyl")
+    domain.set_field("velocity", [0, 0, 2])
+    domain.save()
+    (tmp_path / "binary").mkdir()
+    return tmp_path
+
+
+def test_wall_shear_reads_the_true_vorticity(case):
+    rotating(case / "binary" / "riser.10.plt")
+    compute(case, "wall_shear")
+    lines = (case / "cyl.wall_shear" / "elements_10.csv").read_text().splitlines()
+    assert any(sep.TRUE_VORTICITY in ln for ln in lines if ln.startswith("#"))
+    rows = [ln.split(",") for ln in lines if not ln.startswith("#")]
+    for i, name in enumerate(NAMES):
+        column = rows[0].index({"xVor": "wx", "yVor": "wy", "zVor": "wz"}[name])
+        np.testing.assert_allclose([float(r[column]) for r in rows[1:]],
+                                   2 * OMEGA[i], rtol=1e-5)
+
+
+def test_wall_shear_refuses_what_it_cannot_correct(case, capsys):
+    rotating(case / "binary" / "riser.10.plt", cells=9)
+    with pytest.raises(SystemExit):
+        compute(case, "wall_shear")
+    assert "belong to no element" in capsys.readouterr().err
+
+
+def test_separation_refuses_tables_from_before(case, capsys):
+    rotating(case / "binary" / "riser.10.plt")
+    compute(case, "wall_shear")
+    table = case / "cyl.wall_shear" / "elements_10.csv"
+    table.write_text("".join(ln for ln in table.read_text().splitlines(True)
+                             if sep.TRUE_VORTICITY not in ln))
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        compute(case, "separation", zone=None, body="cyl", timestep=None)
+    assert "wall_shear` again" in capsys.readouterr().err

@@ -92,6 +92,13 @@ HEADER_VALUES = {
 }
 
 
+# The line a wall-shear table carries when its omega is the vorticity itself.
+# Tables written before it was divided by the elements at each node are 4 times
+# too large (bricks) or 12 (tetrahedra), and have no such line.
+TRUE_VORTICITY = ("omega: the vorticity, the PLT's nodal sums divided by the "
+                  "elements at each node")
+
+
 def read_table(path):
     """(columns, rows) from one element table, and what its header recorded."""
     meta = {}
@@ -100,6 +107,8 @@ def read_table(path):
     with open(path, newline="") as handle:
         for line in handle:
             if line.startswith("#"):
+                if TRUE_VORTICITY in line:
+                    meta["true_vorticity"] = True
                 for name, pattern in HEADER_VALUES.items():
                     match = pattern.search(line)
                     if match and name not in meta:

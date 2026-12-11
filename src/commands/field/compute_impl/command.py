@@ -129,6 +129,7 @@ def _shear_comments(case_dir, args, n_elements, span, reference, mu, nu_t_max,
         # force table to find out what body it is looking at.
         reference.describe()[1],
         f"elements: {n_elements:,}   {span}",
+        sep.TRUE_VORTICITY,
     ]
     if nu_t_max is None:
         lines.append("mu_eff = mu: the PLT carries no eddy viscosity")
@@ -484,6 +485,11 @@ def _compute_separation(args, case_dir, logger):
                 table, meta = sep.read_table(path)
             except sep.SeparationError as exc:
                 logger.error(str(exc)); sys.exit(1)
+            if not meta.get("true_vorticity"):
+                logger.error(f"{source_name}/{path.name} was written before the "
+                             "vorticity was corrected, so its shear is too large. "
+                             "Run `field compute wall_shear` again.")
+                sys.exit(1)
             q_header, mu = meta.get("q"), meta.get("mu")
             for needed in ("theta", "station", "tau_theta", "tau_axial", "area"):
                 if needed not in table:
@@ -780,6 +786,12 @@ def execute_compute(args):
             face_p, force = surface.pressure_force(pdata[pressure_var], surf_conn, area, normal)
 
             if quantity == "wall_shear":
+                if info.get("vorticity") == "stored":
+                    logger.error(
+                        f"{Path(plt_path).name}: {info['unused_nodes']:.0%} of the "
+                        "nodes belong to no element, so the stored vorticity cannot "
+                        "be turned into the true one (is --nen right?)")
+                    sys.exit(1)
                 try:
                     out = shear.compute(pdata, surf_conn, centroid, area, normal,
                                         reference, mu, logger, shear_warned)
