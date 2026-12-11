@@ -686,9 +686,11 @@ Not in this phase: changing the solver's output; changing anyone's config files
 automatically.
 
 Tasks:
-- [ ] Which other stored variables are nodal sums (check each in a brick and a
+- [x] Which other stored variables are nodal sums (check each in a brick and a
       tetrahedron PLT); the correction for vorticity in one place, with a test
-      on a mesh whose curl is known
+      on a mesh whose curl is known. Found: only `xVor`, `yVor`, `zVor` and
+      `QCriterion`. The correction is in `PltFile.load_zone`; where a third of
+      the nodes have no element (`CT4SG3U1P0`) the stored values are kept
 - [ ] `field compute wall_shear` uses it; the tables' header says the values
       are corrected, and `separation` refuses tables from before
 - [ ] Render, extract and convert use it, `QCriterion` included; old converted

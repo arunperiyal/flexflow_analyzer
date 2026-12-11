@@ -38,6 +38,20 @@ ZTYPE_VTK = {2: "triangle", 3: "quad", 4: "tetra", 5: "hexahedron"}
 VOLUME_ZTYPES = (4, 5)
 SURFACE_ZTYPES = (2, 3)
 
+# The solver writes these as sums over the elements at each node, not averages,
+# so each value is the true one times the node's element count (8 inside a brick
+# mesh, about 24 inside a tetrahedral one). Everything else it writes is a
+# solved variable.
+VORTICITY_SUMS = ("xVor", "yVor", "zVor")
+# More nodes than this with no element means the connectivity is not the mesh's
+# (a mislabelled or truncated zone), so the counts cannot be used.
+MAX_UNUSED_NODES = 0.001
+
+
+def element_count(conn, npts):
+    """How many elements each of `npts` nodes belongs to."""
+    return np.bincount(conn.ravel(), minlength=npts)[:npts]
+
 
 # ---- primitive binary readers (shared by header, preamble, and minmax parsing) --
 def _i32(f):
@@ -313,6 +327,8 @@ class PltFile:
         else:
             conn = None  # connectivity shared from another zone
 
+        self._true_vorticity(zi, cols, conn, info)
+
         # Each column is already a fresh, contiguous <f4 array (from np.fromfile /
         # astype above), and column_stack always allocates fresh+contiguous too --
         # no further copying needed here.
@@ -334,6 +350,35 @@ class PltFile:
                 info["npts"] = len(used)
                 info["parent_nodes"] = used     # index back into the owning zone
         return pts, conn, pdata, info
+
+
+    def _true_vorticity(self, zi, cols, conn, info):
+        """Turn the nodal sums among `cols` into the vorticity, in place.
+
+        The elements counted are those of the zone that stores the values: for a
+        surface zone riding on the volume zone, the volume's. info gets
+        'vorticity': 'true', or 'stored' when the counts cannot be trusted
+        (then 'unused_nodes' says what fraction has no element), and nothing
+        when the zone carries no vorticity.
+        """
+        names = [n for n in VORTICITY_SUMS if cols.get(n) is not None]
+        if not names:
+            return
+        owner = self.variable_owner(zi, self.vars.index(names[0]))
+        if owner != zi:
+            conn = self.load_connectivity(owner)
+        if conn is None or not len(conn):
+            info["vorticity"], info["unused_nodes"] = "stored", 1.0
+            return
+        count = element_count(conn, len(cols[names[0]]))
+        unused = float((count == 0).mean())
+        if unused > MAX_UNUSED_NODES:
+            info["vorticity"], info["unused_nodes"] = "stored", unused
+            return
+        count = np.maximum(count, 1).astype(np.float32)
+        for name in names:
+            cols[name] = cols[name] / count
+        info["vorticity"] = "true"
 
 
 if __name__ == "__main__":
