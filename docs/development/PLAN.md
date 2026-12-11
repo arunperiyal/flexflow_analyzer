@@ -120,7 +120,7 @@ given the config of the picture it labels.
 
 - [x] The list of known keys, from what the renderer reads; the templates and
       their commented-out keys all pass; test
-- [ ] Refusal of unknown keys and unread sections; test
+- [x] Refusal of unknown keys and unread sections; test
 - [ ] `render.py` split into building a layer and drawing a scene of layers;
       `iso` and `slice` pass one; existing tests unchanged
 - [ ] Help text, `docs/usage/`, `CHANGELOG.md` (what is now refused)

@@ -69,3 +69,34 @@ def test_the_other_modes_section_is_refused_unless_left_null():
 def test_a_camera_file_given_as_config_says_so():
     (line,) = render_config.problems({"position": [1, 0, 0], "focal": [0, 0, 0]}, "slice")
     assert "--camera" in line
+
+
+class Said:
+    def __init__(self):
+        self.errors = []
+
+    def error(self, message):
+        self.errors.append(message)
+
+
+def load(tmp_path, mode, text):
+    from src.commands.field.render_impl import command
+    path = tmp_path / "c.yml"
+    path.write_text(text)
+    said = Said()
+    try:
+        command._load_config(mode, render.default_config(mode), str(path), said, "x:")
+    except SystemExit:
+        return said.errors
+    return []
+
+
+def test_the_command_stops_with_the_file_and_the_key(tmp_path):
+    errors = load(tmp_path, "slice", "body: {trimm: slice}\ncontour: {variable: U}\n")
+    assert len(errors) == 2
+    assert all("c.yml" in e for e in errors)
+    assert "body.trimm" in errors[0] and "contour:" in errors[1]
+
+
+def test_colorbar_takes_a_slice_config(tmp_path):
+    assert load(tmp_path, "colorbar", "slice: {normal: x}\ncolor: {range: [0, 1]}\n") == []

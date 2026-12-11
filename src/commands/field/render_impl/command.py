@@ -19,7 +19,7 @@ from pathlib import Path
 
 from ....utils.colors import Colors
 from ....utils.logger import Logger
-from ....plt import render
+from ....plt import render, render_config
 from ....plt.convert import to_vtu
 from ...case_iteration import is_wildcard_case, load_cases_from_directory
 from ..locate import problem_name, find_plt, resolve_zone_or_exit, resolve_steps
@@ -148,6 +148,11 @@ def _load_config(mode, base_cfg, path, logger, sections_hint):
     if not isinstance(user_cfg, dict):
         logger.error(f"--config {path}: expected a mapping of sections "
                      f"({sections_hint}), got {type(user_cfg).__name__}")
+        sys.exit(1)
+    problems = render_config.problems(user_cfg, mode)
+    if problems:
+        for line in problems:
+            logger.error(f"--config {path}: {line}")
         sys.exit(1)
     return render.deep_merge(base_cfg, user_cfg), user_cfg
 
@@ -897,11 +902,6 @@ def _render_one_case(args, mode, logger, shared=None):
     cfg = render.default_config(mode)
     if getattr(args, "config", None):
         cfg, user_cfg = _load_config(mode, cfg, args.config, logger, "input:, iso:, views: ...")
-    other = "slice" if mode == "iso" else "contour"
-    if other in user_cfg:
-        logger.warning(f"config has a '{other}:' section, which `field render "
-                       f"{mode}` does not read -- it is ignored")
-
     _apply_overrides(args, cfg, mode)
     # Across `*`, the scale the first case settled on carries to the rest, for
     # the same reason it carries across a sweep's timesteps.
