@@ -131,7 +131,7 @@ Given a case, the PLT is auto-converted to a cached .vtu first.
     for its own help.{Colors.RESET}
 
 {Colors.BOLD}EXAMPLES:{Colors.RESET}
-    field render iso myCase --timestep 100 --values 20 --color W
+    field render iso myCase --timestep 100 --values 1 --color W
     field render slice myCase --normal z --color Pressure
     field render iso myCase --t1 100 --t2 500 --color-range -1 1
     field render slice myCase --t1 100 --t2 5000 -j 8 --camera cam.yml
@@ -146,7 +146,7 @@ Given a case, the PLT is auto-converted to a cached .vtu first.
 {Colors.BOLD}NOTES:{Colors.RESET}
     {Colors.DIM}- A flag belonging to the other mode is an error, not a no-op: --values
       only works on iso, --normal only on slice.
-    - Give the case before a list-valued flag: `--values 20 myCase` reads
+    - Give the case before a list-valued flag: `--values 1 myCase` reads
       myCase as another isosurface value.
     - A range without --color-range scales every frame to its own data, so the
       frames are not comparable. It is warned about.{Colors.RESET}
@@ -190,13 +190,13 @@ by another variable.
 {Colors.BOLD}EXAMPLES:{Colors.RESET}
 
   {Colors.BOLD}Render a case timestep:{Colors.RESET}
-    field render iso myCase --timestep 100 --values 20 --color W
+    field render iso myCase --timestep 100 --values 1 --color W
 
   {Colors.BOLD}An existing .vtu with several iso values:{Colors.RESET}
-    field render iso --vtu field.vtu --contour QCriterion --values 5 50 --output wake
+    field render iso --vtu field.vtu --contour QCriterion --values 0.5 5 --output wake
 
   {Colors.BOLD}A page to orbit, instead of pictures from fixed views:{Colors.RESET}
-    field render iso myCase --timestep 100 --values 20 --output wake.html
+    field render iso myCase --timestep 100 --values 1 --output wake.html
     {Colors.DIM}(myCase/wake/wake_100.html -- open it in a browser and turn it by hand){Colors.RESET}
 
   {Colors.BOLD}A whole range on one fixed scale, so the frames can be compared:{Colors.RESET}
@@ -223,8 +223,10 @@ by another variable.
 {Colors.BOLD}NOTES:{Colors.RESET}
     {Colors.DIM}- QCriterion is unnormalised; pick --values a couple orders below its max
       for clean vortex tubes (a value near 0 yields a dense, domain-filling sheet).
+    - QCriterion, xVor, yVor and zVor are the true values: QCriterion is computed
+      from U,V,W, and the PLT's vorticity sums are divided out.
     - Flow in z -> colour by W; flow in x -> colour by U.
-    - --values takes a list, so put the case before it: `--values 20 myCase`
+    - --values takes a list, so put the case before it: `--values 1 myCase`
       reads myCase as another value and fails.{Colors.RESET}
 """)
 

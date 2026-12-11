@@ -695,7 +695,7 @@ Tasks:
       are corrected, and `separation` refuses tables from before
 - [x] Render, extract and convert use it, `QCriterion` included; old converted
       files
-- [ ] Templates, help text, `docs/usage/`, `CHANGELOG.md`
+- [x] Templates, help text, `docs/usage/`, `CHANGELOG.md`
 
 Done when: on `BR0SG0U1P0`, `CS4SG3U1P0` and `CH4SG3U1P1` the median ratio of
 `xVor` to the curl of U,V,W is 1.0 in the field and on the wall; one

@@ -159,13 +159,16 @@ Quantities derived from a surface zone's own elements (Tecplot-free).
         tau_w = mu_eff * (omega x n)
 
     which is exact, not a reconstruction. `xVor`, `yVor` and `zVor` are already
-    in the PLT, so nothing has to be differentiated at the one place an
+    in the PLT (as sums over the elements at each node, which are divided out
+    first), so nothing has to be differentiated at the one place an
     unstructured mesh is worst conditioned -- and nothing outside numpy is loaded
     to do it.
 
     mu comes from the .def, through the same chain as the density. mu_eff is
     mu + rho*eddy, and every table says what the largest eddy viscosity at the
     wall actually was, so "mu_eff = mu here" is a measurement rather than a hope.
+    Tables written before the sums were divided out are too large (4x on bricks,
+    12x on tetrahedra); `separation` refuses them, so compute them again.
 
 {Colors.BOLD}THETA, AND WHERE A SECTION'S CENTRE IS:{Colors.RESET}
 

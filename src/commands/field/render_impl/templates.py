@@ -253,14 +253,14 @@ ISO_TEMPLATE = """\
 # coloured by another variable, with the body drawn alongside for context.
 """ + _COMMON_HEAD + """
 contour:
-  variable: QCriterion          # or lambda2 -- computed from U,V,W if
-                               # the solver did not write it. lambda2 is
+  variable: QCriterion          # or lambda2, both computed from U,V,W
+                               # (the PLT's own QCriterion is not used). lambda2 is
                                # NEGATIVE in a vortex core, so contour it at
                                # a small negative value, e.g. [-1]
   isosurfaces: null             # null: taken from the data (the 99% percentile,
                                # or the 1% for a criterion negative in a core).
                                # Reported when it is used -- replace it with a
-                               # value picked by eye, e.g. [20] or [-1]
+                               # value picked by eye, e.g. [1] or [-1]
 
 """ + _BODY_AND_COLOR + "\n" + _SURFACE_ISO + "\n" + _COMMON_END + """
 # One PNG per view, each in its own directory. Pick ONE camera style per view:
@@ -387,7 +387,7 @@ layers:
     color:
       variable: xVor
       preset: Small Rainbow
-      range: null                # e.g. [-200, 200]
+      range: null                # e.g. [-2, 2] in a wake
     # surface: {fade_weak: [0.5, 2]}   # see-through where weak
     # streamlines: {density: 2.0}
     # domain: {ymin: 0}          # this layer only
