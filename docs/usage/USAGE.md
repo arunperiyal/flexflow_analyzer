@@ -609,6 +609,16 @@ layers:
   `--slices` are not taken; set them in the layer.
 - `field render colorbar --config layers.yml --output bar.pdf` writes `bar_<layer>.pdf`.
 
+### Vorticity and QCriterion
+
+The `xVor`, `yVor`, `zVor` in a FlexFlow PLT are sums over the elements at each node (8 times
+the vorticity inside a brick mesh, about 24 in a tetrahedral one). FlexFlow Manager divides
+them out wherever it reads a PLT, and computes `QCriterion` from U,V,W, so ranges and
+isovalues compare between meshes: ±2 suits the wake of a cylinder with D = U = 1.
+
+Where a third of a file's nodes have no element (the nodes per element are wrong, `--nen`),
+the stored values are kept and the run says so.
+
 ### Seeing through, and round the wall
 
 Three keys of `surface:`, for `slice`, `iso` and each layer of `layers`:

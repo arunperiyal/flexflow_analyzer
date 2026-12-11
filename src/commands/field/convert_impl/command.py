@@ -57,7 +57,8 @@ def execute_convert(args):
     domain = {k: getattr(args, k, None) for k in ("xmin", "xmax", "ymin", "ymax", "zmin", "zmax")}
     out = args.output if getattr(args, "output", None) else None
     try:
-        out_path, info = to_vtu(str(plt_path), out, zone=zi, nen=nen, domain=domain)
+        out_path, info = to_vtu(str(plt_path), out, zone=zi, nen=nen, domain=domain,
+                                   q=True)
     except Exception as e:
         logger.error(f"Conversion failed: {e}"); sys.exit(1)
 

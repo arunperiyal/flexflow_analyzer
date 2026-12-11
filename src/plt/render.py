@@ -417,6 +417,29 @@ def wanted_variables(cfg, mode):
     return wanted
 
 
+def check_vorticity(mesh, vtu, wanted, log=print):
+    """Refuse to draw a conversion made before the vorticity was corrected.
+
+    Only a file with all four of FlexFlow's names and no mark is one; any other
+    .vtu is taken as it is.
+    """
+    from .convert import MARK
+    from .fxplt import STORED_Q, VORTICITY_SUMS
+
+    names = VORTICITY_SUMS + (STORED_Q,)
+    used = [n for n in names if n in (wanted or ())]
+    if not used:
+        return
+    if MARK in mesh.field_data:
+        if int(mesh.field_data[MARK][0]) == 0:
+            log(f"{os.path.basename(vtu)}: {', '.join(used)} are the PLT's nodal sums")
+    elif all(n in mesh.point_data for n in names):
+        raise ValueError(
+            f"{vtu} was converted before the vorticity was corrected, so its "
+            f"{', '.join(used)} is the true value times the elements at each node. "
+            "Convert it again: `field convert`.")
+
+
 def read_mesh(vtu, wanted, cache, log=print):
     """Read the .vtu once and add any derived variables asked for.
 
@@ -429,6 +452,7 @@ def read_mesh(vtu, wanted, cache, log=print):
     if not vtu:
         raise ValueError("no input .vtu (set input.vtu)")
     mesh = pv.read(vtu)
+    check_vorticity(mesh, vtu, wanted, log)
     if _add_derived(mesh, wanted, log) and cache:
         _write_back(mesh, vtu, log)
     return mesh

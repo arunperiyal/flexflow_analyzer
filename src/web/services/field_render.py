@@ -16,7 +16,7 @@ from pathlib import Path
 
 from ...commands.field.locate import find_plt, zone_index
 from ...plt import render
-from ...plt.convert import to_vtu
+from ...plt.convert import to_vtu, vorticity_mark
 from ...plt.fxplt import PltFile
 
 MODES = ('iso', 'slice')
@@ -56,7 +56,7 @@ def convert_zone_to_vtu(plt_path, zone_name=None, nen=None):
     sidecar = Path(str(plt_path)[:-4] + suffix)
 
     if (sidecar.exists() and sidecar.stat().st_mtime >= plt_path.stat().st_mtime
-            and _vtu_complete(sidecar)):
+            and _vtu_complete(sidecar) and vorticity_mark(sidecar) is not None):
         return str(sidecar)
 
     tmp = sidecar.with_name(sidecar.stem + '.partial.vtu')

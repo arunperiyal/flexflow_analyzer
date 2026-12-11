@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### ⚠️ Vorticity and `QCriterion` are now the true values
+
+A FlexFlow PLT's `xVor`, `yVor`, `zVor` are sums over the elements at each node, and its
+`QCriterion` is inflated the same way. They are corrected in `field render`, `extract`,
+`convert` and `compute`.
+
+- **Smaller numbers in your configs:** divide vorticity ranges by 8 on brick meshes and by
+  24 on tetrahedral ones (a zoomed `xVor` range of ±200 on bricks becomes ±25), and pick
+  `Q` levels again.
+- **`wall_shear` tables written before are too large** (4 times on bricks, 12 on
+  tetrahedra). Run `field compute wall_shear` again; `separation` refuses the old ones.
+- Cached `.vtu` files are converted again. An older `.vtu` named with `--vtu` is refused
+  where its vorticity or `QCriterion` would be drawn.
+
 ### 🪟 `field render`: see through weak flow, and round the wall
 
 - `surface.fade_weak: [low, high]` fades a slice out where the colour variable is

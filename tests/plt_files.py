@@ -64,3 +64,28 @@ def write_ascii_plt(path, nodes=8, elements=1, title='riser') -> Path:
     lines += [' '.join(str(1 + (e + k) % nodes) for k in range(8)) for e in range(elements)]
     path.write_text('\n'.join(lines) + '\n')
     return path
+
+
+def write_field_plt(path, points, conn, fields, surface=None) -> Path:
+    """A brick PLT with the given nodal `fields` ({name: values}), and
+    optionally a quad zone 'cyl' (`surface`) that shares them all."""
+    names = ['X', 'Y', 'Z'] + list(fields)
+    cols = [points[:, 0], points[:, 1], points[:, 2]] + list(fields.values())
+    zones = [('FIELD', 5, conn)] + ([('cyl', 3, surface)] if surface is not None else [])
+    out = [b'#!TDV112', _i32(1), _i32(0), _tstr('riser'), _i32(len(names))]
+    out += [_tstr(n) for n in names]
+    for name, ztype, cells in zones:
+        out += [_f32(299.0), _tstr(name), _i32(-1), _i32(0), _f64(0.0), _i32(-1), _i32(ztype),
+                _i32(0), _i32(0), _i32(0), _i32(len(points)), _i32(len(cells)),
+                _i32(0), _i32(0), _i32(0), _i32(0)]
+    out.append(_f32(357.0))
+    out += [_f32(299.0)] + [_i32(1)] * len(names) + [_i32(0), _i32(0), _i32(-1)]
+    out += [_f64(0.0) + _f64(1.0)] * len(names)
+    out += [c.astype('<f4').tobytes() for c in cols]
+    out.append(conn.astype('<i4').tobytes())
+    if surface is not None:
+        out += [_f32(299.0)] + [_i32(1)] * len(names) + [_i32(0), _i32(1)]
+        out += [_i32(0)] * len(names) + [_i32(-1), surface.astype('<i4').tobytes()]
+    path = Path(path)
+    path.write_bytes(b''.join(out))
+    return path
