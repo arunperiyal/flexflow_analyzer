@@ -222,6 +222,9 @@ def _render_colorbar(args, logger):
     user_cfg = {}
     if getattr(args, "config", None):
         cfg, user_cfg = _load_config("colorbar", cfg, args.config, logger, "color:, image:")
+    if "layers" in user_cfg:
+        _render_layer_colorbars(args, cfg, user_cfg, logger)
+        return
 
     if getattr(args, "color", None):
         cfg["color"]["variable"] = args.color
@@ -239,6 +242,32 @@ def _render_colorbar(args, logger):
     except ValueError as e:
         logger.error(str(e))
         sys.exit(1)
+
+
+def _render_layer_colorbars(args, cfg, user_cfg, logger):
+    """The legends of a layers config: NAME_<layer>.pdf, one per layer."""
+    if getattr(args, "color", None) or args.color_range:
+        logger.error("--color and --color-range set one legend's values; a layers "
+                     "config has one per layer, so set color: in each layer")
+        sys.exit(1)
+    picture = layered.read(user_cfg)
+    stem, ext = os.path.splitext(_resolve_colorbar_output(args, logger))
+    # Every range is looked at before any file is written.
+    for layer in picture["_layers"]:
+        layer["cfg"]["image"] = cfg["image"]
+        _check_config(layer["cfg"], logger)
+        if layer["cfg"]["color"].get("range") is None:
+            logger.error(f"layer {layer['name']}: color.range is null -- a legend on "
+                         f"its own has no surface to take a scale from")
+            sys.exit(1)
+    for layer in picture["_layers"]:
+        try:
+            render.render_colorbar(layer["cfg"], f"{stem}_{layer['name']}{ext}",
+                                   log=logger.info)
+        except ImportError:
+            logger.error("matplotlib is required for `field render colorbar`. "
+                         "Install with: pip install matplotlib")
+            sys.exit(1)
 
 
 def _resolve_steps(args, cfg, mode, logger):

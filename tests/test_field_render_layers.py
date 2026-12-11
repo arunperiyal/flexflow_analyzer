@@ -349,3 +349,29 @@ def test_scales_carry_from_one_case_to_the_next():
     second = layers.read(yaml.safe_load(TWO.replace("range: [0, 6]", "range: null")))
     command._take_shared_scales(second, shared)
     assert [la["cfg"]["color"]["range"] for la in second["_layers"]] == [[1, 2], [3, 4]]
+
+
+def test_colorbar_writes_one_strip_per_layer(tmp_path, capsys):
+    pytest.importorskip("matplotlib")
+    (tmp_path / "c.yml").write_text(TWO)
+    run_args = command_args(vtu=None, config=str(tmp_path / "c.yml"),
+                            output=str(tmp_path / "bar.pdf"))
+    run_args.mode = "colorbar"
+    from src.commands.field.render_impl import command
+    command.execute_render(run_args)
+    assert sorted(p.name for p in tmp_path.glob("*.pdf")) == [
+        "bar_shell.pdf", "bar_slice1.pdf"]
+
+
+def test_colorbar_needs_every_range_before_writing(tmp_path, capsys):
+    cfg = yaml.safe_load(TWO)
+    del cfg["color"]["range"]
+    (tmp_path / "c.yml").write_text(yaml.safe_dump(cfg))
+    run_args = command_args(vtu=None, config=str(tmp_path / "c.yml"),
+                            output=str(tmp_path / "bar.pdf"))
+    run_args.mode = "colorbar"
+    from src.commands.field.render_impl import command
+    with pytest.raises(SystemExit):
+        command.execute_render(run_args)
+    assert "color.range is null" in capsys.readouterr().err
+    assert not list(tmp_path.glob("*.pdf"))

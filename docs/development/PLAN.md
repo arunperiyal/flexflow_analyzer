@@ -88,7 +88,7 @@ cases, a web UI page.
       completion test
 - [x] Sweeps, `*` and `-j`: each layer's automatic colour range taken from the
       first step and held; test
-- [ ] `field render colorbar --config` on a layers file writes one strip per
+- [x] `field render colorbar --config` on a layers file writes one strip per
       layer; test
 - [ ] Help text, `docs/usage/`, `CHANGELOG.md`
 
