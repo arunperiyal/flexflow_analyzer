@@ -123,7 +123,7 @@ given the config of the picture it labels.
 - [x] Refusal of unknown keys and unread sections; test
 - [x] `render.py` split into building a layer and drawing a scene of layers;
       `iso` and `slice` pass one; existing tests unchanged
-- [ ] Help text, `docs/usage/`, `CHANGELOG.md` (what is now refused)
+- [x] Help text, `docs/usage/`, `CHANGELOG.md` (what is now refused)
 
 Needs Phases 67 and 68.
 

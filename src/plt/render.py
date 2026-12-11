@@ -39,8 +39,8 @@ Config schema (dict; missing keys fall back to DEFAULTS):
     views    : list; each view picks ONE of camera_file / direction /
                position+focal+up / azimuth+elevation+roll ; optional zoom, parallel
 
-The section for the mode you are not in is simply unused -- `contour` means
-nothing to a slice and `slice` nothing to an isosurface, and neither is an error.
+`field render` refuses a --config key that is not read, and a section of the
+other mode (render_config.py). A new key belongs there too.
 """
 import copy
 import os

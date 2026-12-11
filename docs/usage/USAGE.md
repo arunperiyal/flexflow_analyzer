@@ -568,6 +568,13 @@ so the flow through the plane is not shown, and they stop at the body and at the
 `field render iso` refuses the section. They are not streaklines: those need velocity
 closely spaced in time.
 
+### What a `field render --config` may hold
+
+Only keys the renderer reads. A mistyped one stops the run, with the file, the key and
+the nearest name (`body.trimm is not read; did you mean trim?`). So does a section of
+the other mode: `contour:` is for `iso`, `slice:` and `streamlines:` for `slice` (left
+`null`, they pass). `field render colorbar` takes either mode's config.
+
 ## Visualization
 
 ### Plot Data
