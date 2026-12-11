@@ -304,3 +304,48 @@ def test_tab_offers_the_mode_and_its_flags(rt):
 
     assert "layers" in [c.text for c in complete(rt, "field render ")]
     assert "--config" in [c.text for c in complete(rt, "field render layers --")]
+
+
+def test_a_sweep_holds_each_layers_scale(tmp_path, monkeypatch, capsys):
+    """Step 2's flow is twice as strong: both layers keep step 1's scales."""
+    pv = pytest.importorskip("pyvista")
+    from src.commands.field.render_impl import command
+
+    one = pv.read(flow(tmp_path))
+    for name in ("U", "V"):
+        one.point_data[name] = one.point_data[name] * 2
+    one.save(tmp_path / "strong.vtu")
+    (tmp_path / "c.yml").write_text(TWO.replace("range: [0, 6]", "range: null"))
+    monkeypatch.setattr(command, "_resolve_steps",
+                        lambda *a: ([1, 2], None, None))
+    monkeypatch.setattr(command, "_vtu_for_step",
+                        lambda args, cfg, step, *a: str(tmp_path / (
+                            "flow.vtu" if step == 1 else "strong.vtu")))
+    seen = []
+    real = render.render_scene
+
+    def spy(cfg, built, *a, **k):
+        out = real(cfg, built, *a, **k)
+        seen.append({la.name: la.cfg["color"]["range"] for la in built})
+        return out
+
+    monkeypatch.setattr(render, "render_scene", spy)
+    try:
+        run(vtu=str(tmp_path / "flow.vtu"), config=str(tmp_path / "c.yml"),
+            output=str(tmp_path / "sweep"))
+    except SystemExit:
+        pytest.fail(capsys.readouterr().err)
+    assert len(seen) == 2 and seen[0] == seen[1]
+    assert seen[0]["slice1"] != seen[0]["shell"]
+
+
+def test_scales_carry_from_one_case_to_the_next():
+    from src.commands.field.render_impl import command
+
+    shared = {}
+    first = layers.read(yaml.safe_load(TWO.replace("range: [0, 6]", "range: null")))
+    command._hold_colour_scale(first, {"color_ranges": {"slice1": [1, 2], "shell": [3, 4]}},
+                               5, 1, shared, command._StepLog())
+    second = layers.read(yaml.safe_load(TWO.replace("range: [0, 6]", "range: null")))
+    command._take_shared_scales(second, shared)
+    assert [la["cfg"]["color"]["range"] for la in second["_layers"]] == [[1, 2], [3, 4]]

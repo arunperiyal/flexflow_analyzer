@@ -86,7 +86,7 @@ cases, a web UI page.
       slice, slice + iso, iso + iso
 - [x] `field render layers` for one step: flags, `--write-template`; the
       completion test
-- [ ] Sweeps, `*` and `-j`: each layer's automatic colour range taken from the
+- [x] Sweeps, `*` and `-j`: each layer's automatic colour range taken from the
       first step and held; test
 - [ ] `field render colorbar --config` on a layers file writes one strip per
       layer; test
