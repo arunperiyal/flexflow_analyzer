@@ -919,6 +919,7 @@ def _render_one_case(args, mode, logger, shared=None):
     _check_config(cfg, logger)
     try:
         render.check_body_trim(cfg, mode)
+        render.check_streamlines(cfg, mode)
     except ValueError as e:
         logger.error(str(e))
         sys.exit(1)

@@ -38,7 +38,7 @@ refused.
 
 - [x] Lines on a cut surface from the projected velocity, seeded evenly over
       the box; a test flow with a known vortex
-- [ ] `streamlines:` in `field render slice`, refused in `iso`; works over a
+- [x] `streamlines:` in `field render slice`, refused in `iso`; works over a
       sweep and `*`; test
 - [ ] `relative_to_body`; said when there is no body zone to take it from;
       test
