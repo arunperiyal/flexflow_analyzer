@@ -20,26 +20,6 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
-### Phase 74: list and pick the PLTs on a remote (branch `remote-plt-list`)
-
-From the R4 check on the WSL workstation (2026-12-12): no command only lists
-the PLTs of a case on the remote, and fetching steps that are not a range or a
-`--freq` series takes one call each. Shape agreed with the user the same day.
-
-Design, both on `case download plt`:
-
-- `--dry-run` lists what would be fetched (step, size, already here or not) and
-  stops. It reads names and sizes only, writes nothing here (no case folder,
-  notes or resume state), and is narrowed by `--t1`, `--t2`, `--freq`,
-  `--time` and `--missing`. With `--json` the list is one JSON document.
-- `--time 100,250,900` takes separate steps. It displaces `use t1:`, `t2:`,
-  `freq:` and `time:`, and is refused beside a typed `--t1`, `--t2` or
-  `--freq`. A step the remote does not have is named.
-
-- [x] `--time`; tests
-- [x] `--dry-run` and `--json`; tests
-- [ ] Help text, `docs/usage/`, `CHANGELOG.md`
-
 ### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
 
 From the user (2026-12-11, `CS4SG3U1P0`, example layered pictures): a plane
@@ -655,6 +635,7 @@ As noted on 2026-11-26.
 | 52 | `tests-folder` | `test_scripts/` is `tests/`; `pyproject.toml` names it; test helpers are imported without a package prefix because another `tests` package sits in site-packages |
 | 73 | `json-output` | `--json` for `case show`, `data show` and `field render`: one document on stdout, `{command, ok, cases}`, messages on stderr |
 | 75 | `rename-caspian` | The tool is called Caspian: banner, version, help, web UI, installer and docs; `flexflow` stays as an alias; "FlexFlow" still names the solver |
+| 74 | `remote-plt-list` | `case download plt --dry-run` (with `--json`) lists the PLTs a remote holds; `--time` fetches separate steps |
 
 ---
 

@@ -354,6 +354,8 @@ the restarts found only on the remote are added here.
 {Colors.BOLD}USAGE:{Colors.RESET}
     case download [--case {Colors.YELLOW}NAME{Colors.RESET}] --remote {Colors.YELLOW}REMOTE{Colors.RESET} [options]
     case download plt [--case {Colors.YELLOW}NAME{Colors.RESET}] [--t1 STEP] [--t2 STEP] [--freq N] [options]
+    case download plt [--case {Colors.YELLOW}NAME{Colors.RESET}] --time STEPS [options]
+    case download plt [--case {Colors.YELLOW}NAME{Colors.RESET}] --dry-run [--json] [options]
     case download rst [--case {Colors.YELLOW}NAME{Colors.RESET}] [--t1 STEP] [--t2 STEP] [options]
     case download input [--case {Colors.YELLOW}NAME{Colors.RESET}] [options]
     case download history [--case {Colors.YELLOW}NAME{Colors.RESET}] [--archive] [--cleaned] [--compiled] [options]
@@ -378,6 +380,12 @@ the restarts found only on the remote are added here.
                            (default: simflow.config,*.def,*.geo,*.map)
     {Colors.YELLOW}--t1 STEP{Colors.RESET}              plt/rst: first timestep (alone: only that step)
     {Colors.YELLOW}--t2 STEP{Colors.RESET}              plt/rst: last timestep
+    {Colors.YELLOW}--time STEPS{Colors.RESET}           plt: these steps only, comma-separated (100,250,900).
+                           Not with --t1/--t2/--freq; their `use` values are set
+                           aside. A step the remote lacks is named
+    {Colors.YELLOW}--dry-run{Colors.RESET}              plt: list the files that would be fetched, with sizes
+                           and which are here already, and stop. Writes nothing
+    {Colors.YELLOW}--json{Colors.RESET}                 plt --dry-run: the list as one JSON document
     {Colors.YELLOW}--missing{Colors.RESET}              plt/rst: only the files missing here (or at another size)
     {Colors.YELLOW}--fit{Colors.RESET}                  plt: only the steps that fit in the session's time left
     {Colors.YELLOW}--no-time-check{Colors.RESET}        plt: do not check against the session timeout
@@ -490,6 +498,8 @@ the restarts found only on the remote are added here.
     case download plt --case CS4SG1U1 --remote server --t1 5000
     case download plt --case CS4SG1U1 --remote server --missing
     case download plt --case CS4SG1U1 --remote server --t1 3000 --t2 5000 --missing
+    case download plt --case CS4SG1U1 --remote server --dry-run
+    case download plt --case CS4SG1U1 --remote server --time 1000,2500,4000
     case download input --case CS4SG1U1 --remote server
     case download rst --case CS4SG1U1 --remote server --t1 4000
     case download rst --case CS4SG1U1 --remote server

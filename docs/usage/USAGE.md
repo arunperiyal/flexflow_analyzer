@@ -348,6 +348,17 @@ ff case download history ./mycase --remote myserver --cleaned --compiled
 ff case upload mycase --remote myserver
 ```
 
+**Looking before fetching, and picking steps:**
+
+```bash
+# what the remote holds: step, size, already here or not. Fetches nothing
+caspian case download plt --case CS4SG1U1 --remote cloud --dry-run
+caspian case download plt --case CS4SG1U1 --remote cloud --dry-run --t1 6000 --missing --json
+
+# separate steps
+caspian case download plt --case CS4SG1U1 --remote cloud --time 1000,2500,4000
+```
+
 **Upload behavior:**
 - Uses local case directory as source
 - Uploads only specified directories (default: othd_files, oisd_files, binary)
