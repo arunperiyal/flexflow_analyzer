@@ -278,6 +278,11 @@ def time_window(parser, t1_flag='--t1', t2_flag='--t2', when=None,
         def resolve(store, ns):
             if when is not None and not when(ns):
                 return None
+            # --time with a list of steps (case download plt) takes the window's place
+            if getattr(ns, 'time', None) is not None:
+                if store.is_set(key):
+                    say_ignored(key, store, ['--time'])
+                return None
             if store.is_set(key):
                 return store.get(key)
             if store.is_set('time'):

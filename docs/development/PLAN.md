@@ -20,18 +20,6 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
-### Phase 74: list the PLTs a remote holds (branch `remote-plt-list`)
-
-From the R4 check on the WSL workstation (2026-12-12): no command only lists
-the PLTs of a case on the remote; `case check plt --remote` reads checksums and
-had printed nothing after 5 minutes. Fetching steps that are not a range or a
-`--freq` series takes one call each.
-
-Design: to be decided with the user before building.
-
-- [ ] A listing of the steps on the remote, names and sizes only
-- [ ] `case download plt` for a list of separate steps
-
 ### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
 
 From the user (2026-12-11, `CS4SG3U1P0`, example layered pictures): a plane
@@ -647,6 +635,7 @@ As noted on 2026-11-26.
 | 52 | `tests-folder` | `test_scripts/` is `tests/`; `pyproject.toml` names it; test helpers are imported without a package prefix because another `tests` package sits in site-packages |
 | 73 | `json-output` | `--json` for `case show`, `data show` and `field render`: one document on stdout, `{command, ok, cases}`, messages on stderr |
 | 75 | `rename-caspian` | The tool is called Caspian: banner, version, help, web UI, installer and docs; `flexflow` stays as an alias; "FlexFlow" still names the solver |
+| 74 | `remote-plt-list` | `case download plt --dry-run` (with `--json`) lists the PLTs a remote holds; `--time` fetches separate steps |
 
 ---
 

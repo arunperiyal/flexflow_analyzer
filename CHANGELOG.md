@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 📋 `case download plt`: list the remote's PLTs, and fetch separate steps
+
+- `--dry-run` lists what would be fetched (step, size, already here or not) and writes
+  nothing; `--json` gives the list to another program.
+- `--time 100,250,900` fetches those steps.
+
 ### 🌊 The tool is now called Caspian
 
 The command is `caspian`; `flexflow` stays as an alias. Banners, help, the web UI and the
