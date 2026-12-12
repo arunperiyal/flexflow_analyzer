@@ -11,6 +11,7 @@ from src.utils.ssh_client import SSHClientWrapper
 from src.utils.remote_config import RemoteConfig
 from ...case_iteration import is_wildcard_case, load_cases_from_directory
 from src.utils.colors import Colors
+from src.utils.json_out import reporting
 from rich.console import Console
 from rich.progress import Progress, BarColumn, TextColumn, DownloadColumn, TransferSpeedColumn, TimeRemainingColumn
 from rich.table import Table
@@ -746,6 +747,11 @@ class CaseUploadCommand(HistoryTransferMixin):
             return 0
 
         resume_requested = bool(self._get_arg(args, 'resume', False))
+        dry_run = bool(self._get_arg(args, 'dry_run', False))
+        if dry_run and resume_requested:
+            self.console.print("[red]Error:[/red] --dry-run lists a selection; "
+                               "drop --resume.")
+            return 1
         state = None
         completed_targets = set()
 
@@ -876,6 +882,13 @@ class CaseUploadCommand(HistoryTransferMixin):
                     f"only; {direction} --dir/--files separately."
                 )
                 return 1
+            # Anything a dry run cannot list would otherwise be transferred
+            if dry_run and (mode != 'binary' or dir_arg or file_patterns
+                            or self._time_policy != 'ask'):
+                self.console.print("[red]Error:[/red] --dry-run lists PLT files: "
+                                   "`case download plt --dry-run`, without "
+                                   "--dir/--files/--fit/--no-time-check.")
+                return 1
             if step_freq is not None and step_freq <= 0:
                 self.console.print(
                     f"[red]Error:[/red] --freq must be a positive integer, got {step_freq}"
@@ -902,6 +915,14 @@ class CaseUploadCommand(HistoryTransferMixin):
                 remote, self._get_arg(args, 'remote_path'),
                 self._get_cases_base_dir() if wildcard
                 else Path(os.path.abspath(str(case_selection).rstrip('/'))).parent)
+
+            if dry_run:
+                # before anything that writes: no case folder, notes or state
+                entries = (self._normalize_case_entries(
+                               load_cases_from_directory(self._get_cases_base_dir()))
+                           if wildcard else self._build_single_case_entries(case_selection))
+                return self._list_plt(args, remote, remote_name, remote_base, entries,
+                                      step_window, step_freq, step_times, missing)
 
             if wildcard:
                 base_dir = self._get_cases_base_dir()
@@ -2270,6 +2291,67 @@ class CaseUploadCommand(HistoryTransferMixin):
             note = f"; planned with {planned:g}: `set transfer_speed {rate:.3g}` to plan with this"
         self.console.print(f"[dim]    {rate:.3g} Mbps{note}[/dim]")
 
+    def _list_plt(self, args, remote, remote_name, remote_base, entries,
+                  window, freq, times, missing) -> int:
+        """`case download plt --dry-run`: what the download would fetch, from
+        the remote's names and sizes. Reads only."""
+        if not entries:
+            self.console.print("[red]Error:[/red] No cases found in .cases.yml")
+            return 1
+        report = getattr(args, '_report', None)
+        try:
+            ssh = SSHClientWrapper(host=remote['ip'], username=remote['user'],
+                                   password=remote['password'], port=remote.get('port', 22))
+            ssh.connect()
+        except Exception as e:
+            self.console.print(f"[red]Error:[/red] {e}")
+            return 1
+        failed = False
+        try:
+            for entry in entries:
+                case_path = entry.get('path')
+                if not case_path:
+                    continue
+                remote_case = self.construct_remote_case_path(
+                    remote_base, case_path, remote, self._get_arg(args, 'remote_path'))
+                remote_dir = f"{remote_case}/binary"
+                item = (report.case(case_path, remote=remote_name, remote_path=remote_dir)
+                        if report else {})
+                try:
+                    if not ssh.remote_is_dir(remote_dir):
+                        raise FileNotFoundError(f"not a folder on {remote_name}: {remote_dir}")
+                    sizes = ssh.remote_file_sizes(remote_dir)
+                except Exception as e:
+                    self.console.print(f"[red]Error:[/red] Could not list {remote_dir}: {e}")
+                    item['error'] = str(e)
+                    failed = True
+                    continue
+                kept, _ = select_steps(list(sizes), window, freq, times)
+                kept.sort(key=lambda n: (step_of(n) is None, step_of(n) or 0, n))
+                local_dir = os.path.join(case_path, 'binary')
+                here = {n for n in kept
+                        if os.path.isfile(os.path.join(local_dir, n))
+                        and os.path.getsize(os.path.join(local_dir, n)) == sizes[n]}
+                if missing:
+                    kept = [n for n in kept if n not in here]
+                self.console.print(f"[bold]{Path(case_path).name}[/bold]  "
+                                   f"[dim]{remote_name}:{remote_dir}[/dim]")
+                for n in kept:
+                    mark = "  [green]here[/green]" if n in here else ""
+                    self.console.print(f"  {n:<28} {sizes[n] / 1e6:10.1f} MB{mark}",
+                                       highlight=False, soft_wrap=True)
+                absent = self._report_absent(times, list(sizes), remote_dir) if times else []
+                total = sum(sizes[n] for n in kept)
+                had = len([n for n in kept if n in here])
+                self.console.print(f"{len(kept)} file(s), {total / 1e6:.1f} MB; "
+                                   f"{had} already here. Nothing fetched (--dry-run).")
+                item.update(ok=True, total_bytes=total, missing_times=absent,
+                            files=[{'name': n, 'timestep': step_of(n), 'bytes': sizes[n],
+                                    'here': n in here} for n in kept])
+        finally:
+            ssh.disconnect()
+        return 1 if failed else 0
+
     def _report_absent(self, times, names, where) -> list:
         """Name the steps of --time the remote has no file for."""
         absent = sorted(set(times) - {step_of(n) for n in names})
@@ -2403,6 +2485,13 @@ class CaseUploadCommand(HistoryTransferMixin):
         Returns:
             Exit code (0 for success, 1 for failure)
         """
+        if self._get_arg(args, 'json', False):
+            if not self._get_arg(args, 'dry_run', False):
+                self.console.print("[red]Error:[/red] --json lists what would be fetched; "
+                                   "use it with `case download plt --dry-run`.")
+                return 1
+            with reporting(args, 'case download plt'):
+                return self._execute_transfer(args, 'download')
         return self._execute_transfer(args, 'download')
 
         if getattr(args, "help", False):

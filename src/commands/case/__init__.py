@@ -576,6 +576,10 @@ class CaseCommand(BaseCommand):
                  help='binary/rst: only the timesteps that are multiples of N')
         download_parser.add_argument('--time', type=str, metavar='STEPS',
                                     help='plt: these steps only, comma-separated (100,250,900)')
+        download_parser.add_argument('--dry-run', action='store_true',
+                                    help='plt: list what would be fetched and stop')
+        download_parser.add_argument('--json', action='store_true',
+                                    help='plt --dry-run: the list as one JSON document')
         download_parser.add_argument('--force', action='store_true',
                                     help='Create the local case directory if it does not exist')
         download_parser.add_argument('--resume', action='store_true',

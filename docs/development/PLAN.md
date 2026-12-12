@@ -37,7 +37,7 @@ Design, both on `case download plt`:
   `--freq`. A step the remote does not have is named.
 
 - [x] `--time`; tests
-- [ ] `--dry-run` and `--json`; tests
+- [x] `--dry-run` and `--json`; tests
 - [ ] Help text, `docs/usage/`, `CHANGELOG.md`
 
 ### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
