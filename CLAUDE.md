@@ -17,7 +17,7 @@ python3 -m pytest tests -q
 
 The plan is managed with `repokit`; the `repokit` skill has the details:
 
-- `repokit status` says the current phase and the next task.
+- The SessionStart hook prints `repokit status --brief`; run `repokit status` for more.
 - Finish a task with `git add <its files>` then `repokit task done <ID> -m <summary>
   [-m <paragraph>]`. Do not tick boxes, change a Status or write task commits by hand.
 - Add tasks and phases with `repokit task add` / `phase add`; `repokit plan check`

@@ -658,6 +658,7 @@ permissions: the user makes merges, pushes and pull requests.
   `python-package`); the git rule merged with ours
 - [x] T76.3 `CLAUDE.md` and everything that names the old plan file point to
   `plan/`
+- [x] T76.4 The SessionStart hook in `.claude/settings.json` shows the plan's status
 
 ## Backlog
 
