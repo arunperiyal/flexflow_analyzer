@@ -5,7 +5,7 @@ from src.utils.colors import Colors
 def print_info_help():
     """Print info command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Case Show Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Case Show Command{Colors.RESET}
 
 Display information about a FlexFlow case directory.
 

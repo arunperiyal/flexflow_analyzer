@@ -639,7 +639,7 @@ class CaseCommand(BaseCommand):
 
         console = Console()
         console.print()
-        console.print("[bold cyan]FlexFlow Case Command[/bold cyan]")
+        console.print("[bold cyan]Caspian Case Command[/bold cyan]")
         console.print()
         console.print("Manage FlexFlow simulation cases.")
         console.print()

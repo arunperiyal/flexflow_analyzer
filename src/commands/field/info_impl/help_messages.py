@@ -6,7 +6,7 @@ from ....utils.colors import Colors
 def print_info_help():
     """Print field info command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field Info Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field Info Command{Colors.RESET}
 
 Show detailed information about PLT files and perform consistency checks.
 

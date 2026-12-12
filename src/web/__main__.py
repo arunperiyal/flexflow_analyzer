@@ -8,7 +8,7 @@ from .server import run
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog='python -m src.web',
-                                      description='FlexFlow web UI')
+                                      description='Caspian web UI')
     parser.add_argument('--root', default=None,
                          help='Workspace directory holding .cases.yml (default: cwd)')
     parser.add_argument('--host', default='127.0.0.1',

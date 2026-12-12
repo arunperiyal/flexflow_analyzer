@@ -10,7 +10,7 @@ def show_docs_help():
     docs [TOPIC]
 
 {Colors.BOLD}DESCRIPTION{Colors.RESET}
-    View FlexFlow documentation.
+    View the Caspian documentation.
     
     Opens the specified documentation topic using the system's default markdown
     viewer or terminal pager. If no viewer is available, prints to stdout.

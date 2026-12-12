@@ -53,7 +53,7 @@ def _show(args, report):
         case = FlexFlowCase(args.case, verbose=args.verbose)
         
         # Create main info table
-        table = Table(title="FlexFlow Case Information", box=box.ROUNDED, 
+        table = Table(title="Caspian Case Information", box=box.ROUNDED, 
                      title_style="bold cyan", show_header=True, header_style="bold")
         table.add_column("Property", style="cyan", no_wrap=True)
         table.add_column("Value", style="white")

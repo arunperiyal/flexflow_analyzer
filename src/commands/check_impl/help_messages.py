@@ -10,7 +10,7 @@ def print_check_help():
     help_text = f"""
 {Colors.CYAN}╔══════════════════════════════════════════════════════════════════════╗
 ║                                                                      ║
-║                         FlexFlow Check Command                       ║
+║                         Caspian Check Command                       ║
 ║                                                                      ║
 ╚══════════════════════════════════════════════════════════════════════╝{Colors.RESET}
 
@@ -71,7 +71,7 @@ def print_check_examples():
     examples = f"""
 {Colors.CYAN}╔══════════════════════════════════════════════════════════════════════╗
 ║                                                                      ║
-║                     FlexFlow Check - Examples                        ║
+║                     Caspian Check - Examples                         ║
 ║                                                                      ║
 ╚══════════════════════════════════════════════════════════════════════╝{Colors.RESET}
 

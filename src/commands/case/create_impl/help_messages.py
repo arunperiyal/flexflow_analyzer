@@ -8,7 +8,7 @@ from ....utils.colors import Colors
 def print_new_help():
     """Print help message for new command"""
     help_text = f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Case Create Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Case Create Command{Colors.RESET}
 
 Create a new case directory from a reference case template.
 
@@ -93,7 +93,7 @@ Create a new case directory from a reference case template.
 def print_new_examples():
     """Print examples for new command"""
     examples_text = f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow New - Examples{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian New - Examples{Colors.RESET}
 
 {Colors.BOLD}1. Basic Usage:{Colors.RESET}
     {Colors.GREEN}case create --name myCase{Colors.RESET}

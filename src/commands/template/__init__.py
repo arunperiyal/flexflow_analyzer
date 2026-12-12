@@ -122,7 +122,7 @@ class TemplateCommand(BaseCommand):
 
         console = Console()
         console.print()
-        console.print("[bold cyan]FlexFlow Template Command[/bold cyan]")
+        console.print("[bold cyan]Caspian Template Command[/bold cyan]")
         console.print()
         console.print("Generate YAML configuration templates for plots and cases.")
         console.print()

@@ -6,7 +6,7 @@ from ....utils.colors import Colors
 def print_domain_help():
     """Print case domain command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Case Domain Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Case Domain Command{Colors.RESET}
 
 What a case's domain is made of -- the fluid field and the bodies in it -- kept in
 {Colors.YELLOW}domain.yml{Colors.RESET} beside the .def.

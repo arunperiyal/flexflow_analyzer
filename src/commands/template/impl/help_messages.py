@@ -6,7 +6,7 @@ from ....utils.colors import Colors
 def print_plot_help():
     """Print template plot help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Template Plot Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Template Plot Command{Colors.RESET}
 
 Generate plot configuration templates.
 
@@ -54,7 +54,7 @@ Generate plot configuration templates.
 def print_case_help():
     """Print template case help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Template Case Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Template Case Command{Colors.RESET}
 
 Generate case creation configuration templates.
 
@@ -210,7 +210,7 @@ def print_template_examples():
 def print_script_help():
     """Print template script help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Template Script Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Template Script Command{Colors.RESET}
 
 Generate SLURM job script templates for FlexFlow simulations.
 

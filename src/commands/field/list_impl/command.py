@@ -86,7 +86,7 @@ def _print_variables(logger):
     from ....utils.colors import Colors
 
     print()
-    print(f"{Colors.BOLD}{Colors.CYAN}Variables FlexFlow can compute{Colors.RESET}")
+    print(f"{Colors.BOLD}{Colors.CYAN}Variables Caspian can compute{Colors.RESET}")
     print()
     print(f"  {Colors.DIM}Name one as contour.variable or color.variable and it "
           f"is worked out from\n  the file's own data when the solver did not "

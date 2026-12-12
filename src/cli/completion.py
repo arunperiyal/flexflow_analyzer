@@ -1,5 +1,5 @@
 """
-Tab completion for `flexflow` and `ff` in the outer shell (bash, zsh, fish).
+Tab completion for `caspian`, `flexflow` and `ff` in the outer shell (bash, zsh, fish).
 
 The scripts hold no command names. Each Tab calls `main.py --complete LINE`,
 which asks shellkit, so the outer shell offers what the interactive shell
@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-NAMES = ('flexflow', 'ff')
+NAMES = ('caspian', 'flexflow', 'ff')
 MAIN = Path(__file__).resolve().parents[2] / 'main.py'
 
 
@@ -19,7 +19,7 @@ def _asker() -> str:
 
 
 def _bash() -> str:
-    return f'''# Bash completion for flexflow and ff: asks the program, holds no command names
+    return f'''# Bash completion for caspian, flexflow and ff: asks the program, holds no command names
 _flexflow_complete() {{
     local IFS=$'\\n'
     COMPREPLY=( $({_asker()} --complete "${{COMP_LINE:0:COMP_POINT}}" 2>/dev/null) )
@@ -30,7 +30,7 @@ complete -F _flexflow_complete {' '.join(NAMES)}
 
 def _zsh() -> str:
     return f'''#compdef {' '.join(NAMES)}
-# Zsh completion for flexflow and ff: asks the program, holds no command names
+# Zsh completion for caspian, flexflow and ff: asks the program, holds no command names
 _flexflow_complete() {{
     local -a words_out
     words_out=( ${{(f)"$({_asker()} --complete "${{BUFFER[1,CURSOR]}}" 2>/dev/null)"}} )
@@ -42,7 +42,7 @@ _flexflow_complete "$@"
 
 def _fish() -> str:
     return "\n".join(
-        ['# Fish completion for flexflow and ff: asks the program, holds no command names']
+        ['# Fish completion for caspian, flexflow and ff: asks the program, holds no command names']
         + [f"complete -c {n} -f -a '({_asker()} --complete (commandline -cp) 2>/dev/null)'"
            for n in NAMES]) + "\n"
 
@@ -91,19 +91,19 @@ def get_completion_install_path(shell='bash'):
         # Always use user directory to avoid permission issues
         completion_dir = home / '.bash_completion.d'
         completion_dir.mkdir(exist_ok=True)
-        return completion_dir / 'flexflow'
+        return completion_dir / 'caspian'
     
     elif shell == 'zsh':
         # Use user's zsh completion directory
         zsh_completion_dir = home / '.zsh' / 'completion'
         zsh_completion_dir.mkdir(parents=True, exist_ok=True)
-        return zsh_completion_dir / '_flexflow'
+        return zsh_completion_dir / '_caspian'
     
     elif shell == 'fish':
         # Use fish user completions directory
         fish_completion_dir = home / '.config' / 'fish' / 'completions'
         fish_completion_dir.mkdir(parents=True, exist_ok=True)
-        return fish_completion_dir / 'flexflow.fish'
+        return fish_completion_dir / 'caspian.fish'
     
     else:
         raise ValueError(f"Unsupported shell: {shell}")
@@ -139,7 +139,7 @@ def install_completion(shell='bash', verbose=False):
         # Add instructions for enabling completion
         if shell == 'bash':
             bash_rc = Path.home() / '.bashrc'
-            completion_source = f"\n# FlexFlow completion\n"
+            completion_source = f"\n# Caspian completion\n"
             
             if not install_path.parent.name == 'bash_completion.d':
                 completion_source += f"[[ -f {install_path} ]] && source {install_path}\n"
@@ -155,7 +155,7 @@ def install_completion(shell='bash', verbose=False):
         elif shell == 'zsh':
             zsh_rc = Path.home() / '.zshrc'
             completion_dir = install_path.parent
-            completion_source = f"\n# FlexFlow completion\nfpath=({completion_dir} $fpath)\nautoload -Uz compinit && compinit\n"
+            completion_source = f"\n# Caspian completion\nfpath=({completion_dir} $fpath)\nautoload -Uz compinit && compinit\n"
             
             if zsh_rc.exists():
                 zshrc_content = zsh_rc.read_text()

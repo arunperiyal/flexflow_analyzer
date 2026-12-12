@@ -1,7 +1,7 @@
 """
-FlexFlow application, built on shellkit.
+The Caspian application, built on shellkit.
 
-This module declares what FlexFlow is -- its commands, contexts, builtins and
+This module declares what Caspian is -- its commands, contexts, builtins and
 banner. The shell itself (prompt, history, completion, `use`, pipes, ...)
 is shellkit's.
 """
@@ -22,7 +22,7 @@ def _banner(rt):
     from __version__ import __version__
     rt.console.print()
     rt.console.print(Panel(
-        f"[bold cyan]FlexFlow Interactive Shell[/bold cyan] [dim]v{__version__}[/dim]\n\n"
+        f"[bold cyan]Caspian Interactive Shell[/bold cyan] [dim]v{__version__}[/dim]\n\n"
         "Fast and efficient simulation analysis tool\n\n"
         "[yellow]Quick Start:[/yellow]\n"
         "  • Type [cyan]help[/cyan] or [cyan]?[/cyan] for available commands\n"
@@ -92,7 +92,7 @@ def _percent(raw) -> int:
 
 
 class FlexParser(ShellkitParser):
-    """Every FlexFlow parser: flags are typed in full, never shortened
+    """Every Caspian parser: flags are typed in full, never shortened
     (.claude/rules/command-design.md, rule 4). Subparsers take the class of the
     parser they are added to, so this covers the whole tree."""
 
@@ -102,18 +102,18 @@ class FlexParser(ShellkitParser):
 
 
 def create_app() -> App:
-    """The FlexFlow shellkit App, with every command registered."""
+    """The Caspian shellkit App, with every command registered."""
     from __version__ import __version__
 
     app = App(
-        'flexflow',
+        'caspian',
         version=__version__,
-        description='FlexFlow - Analyze and visualize FlexFlow simulation data',
+        description='Caspian - Analyze and visualize FlexFlow simulation data',
         storage='~/.flexflow',
         contexts=CONTEXTS,
         builtins=('core', 'files'),
         banner=_banner,
-        goodbye="\n[cyan]Thanks for using FlexFlow! Goodbye![/cyan]\n",
+        goodbye="\n[cyan]Thanks for using Caspian! Goodbye![/cyan]\n",
         help_header=HELP_HEADER,
         session_timeout=15,
         settings=[Setting('transfer_speed', 10.0, _positive_float,
