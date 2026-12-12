@@ -646,7 +646,7 @@ automatically.
 - [x] T72.4 Templates, help text, `docs/usage/`, `CHANGELOG.md`
 
 ## Phase 76: repokit manages the plan
-Branch: `phase76-repokit` · Status: in progress
+Branch: `phase76-repokit` · Status: done
 Done when: `repokit plan check`
 
 From the user (2026-12-13): use repokit for the plan. The git rules keep their
