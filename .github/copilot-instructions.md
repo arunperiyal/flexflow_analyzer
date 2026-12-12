@@ -6,7 +6,7 @@ built on the `shellkit` shell framework.
 
 ## Read first
 
-- `docs/development/PLAN.md`: the plan, as phases split into tasks. Work only
+- `plan/phases.md`: the plan, as phases split into tasks. Work only
   on the phase you were given.
 - `.claude/context/code-map.md`: where code is and how a command is laid out.
 - `.claude/rules/git-workflow.md` and `.claude/rules/output.md`: the rules
@@ -28,8 +28,8 @@ Do not start Phases 6, 7, 8, 16 or 17, and do not edit `src/core/auto/`,
 ## Rules
 
 - One branch per phase, cut from `main`, named as the plan says.
-- One commit per task. Tick the task in `docs/development/PLAN.md` in the
-  same commit.
+- One commit per task, made with `repokit task done <ID> -m <summary>`, which
+  ticks its box in `plan/phases.md` in the same commit.
 - Commit messages are plain: what changed, in the style of `git log`. No
   mention of an AI tool and no `Co-Authored-By` trailer.
 - Never stage `prompt.md`. Do not push or merge unless asked.

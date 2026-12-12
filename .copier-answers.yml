@@ -1,0 +1,6 @@
+# Answers given to repokit's base template; used by repokit update. Do not edit.
+_src_path: /media/arunperiyal/Works/projects/repokit/src/repokit/templates/base
+description: ''
+profile: python-package
+project_name: caspian
+repokit_version: 0.1.0

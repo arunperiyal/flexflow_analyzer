@@ -1,6 +1,6 @@
 """
 What stands in for a file of a case, so that the file may be deleted
-(docs/development/PLAN.md, "the deletion chain"):
+(plan/phases.md, "the deletion chain"):
 
     .out of a step   <-  its ASCII PLT      (whole, written after every .out part)
     ASCII PLT        <-  its binary PLT     (whole, written after the ASCII PLT)

@@ -85,4 +85,4 @@ src/commands/<group>/
 
 - `src/commands/config/`: a `config` command (`config template`) that is not
   registered in `src/cli/app.py`. Whether to remove or register it is open
-  (see the backlog in `docs/development/PLAN.md`). Do not build on it.
+  (see the backlog in `plan/phases.md`). Do not build on it.

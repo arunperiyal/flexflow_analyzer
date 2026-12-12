@@ -46,7 +46,7 @@ that does not yet is listed at the end and fixed by its own phase.
 
 12. Every command with words has a completion test for each position, and one
     test walks all commands so a new one without it fails.
-13. A new or changed form goes into `docs/development/PLAN.md` first.
+13. A new or changed form goes into `plan/phases.md` first.
 
 ## Not yet following these
 

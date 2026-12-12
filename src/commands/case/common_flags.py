@@ -1,5 +1,5 @@
 """The flags every `case organise` subcommand takes, defined once so that they are
-spelled, worded and ordered the same everywhere (docs/development/PLAN.md, Phase 31):
+spelled, worded and ordered the same everywhere (plan/phases.md, Phase 31):
 
     --log        a file listing what was deleted
     -y, --yes    do not ask first
