@@ -7,6 +7,7 @@ import pytest
 
 from src.commands.case.show_impl import command as case_show
 from src.commands.data.show_impl import command as data_show
+from src.commands.field.render_impl import command as render_cmd
 from src.utils.json_out import reporting
 
 
@@ -53,6 +54,45 @@ def test_data_show_without_data_is_not_ok(case_dir, capsys):
     with pytest.raises(SystemExit):
         data_show.execute_preview(args(case=str(case_dir)))
     assert document(capsys)["ok"] is False
+
+
+def fake_render(monkeypatch, steps, fail=()):
+    monkeypatch.setattr(render_cmd, "_resolve_steps",
+                        lambda a, cfg, mode, log: (steps, None, "riser"))
+
+    def step(a, cfg, mode, s, *rest):
+        print("noise from a renderer")
+        if s in fail:
+            raise SystemExit(1)
+        rest[-2]["color_range"] = [-2.0, 2.0]
+        return [f"{s}.png"]
+
+    monkeypatch.setattr(render_cmd, "_render_step", step)
+
+
+def test_render_says_steps_files_and_colour_range(monkeypatch, case_dir, capsys):
+    fake_render(monkeypatch, [100, 200])
+    render_cmd.execute_render(args(case=str(case_dir)))
+    doc = document(capsys)
+    (entry,) = doc["cases"]
+    assert doc["ok"] and entry["mode"] == "slice" and entry["color_range"] == [-2.0, 2.0]
+    assert [s["timestep"] for s in entry["steps"]] == [100, 200]
+    assert entry["steps"][0]["files"][0].endswith("/100.png")
+    assert entry["elapsed"] >= 0
+
+
+def test_render_failed_step(monkeypatch, case_dir, capsys):
+    fake_render(monkeypatch, [100], fail=(100,))
+    with pytest.raises(SystemExit):
+        render_cmd.execute_render(args(case=str(case_dir)))
+    doc = document(capsys)
+    assert not doc["ok"] and doc["cases"][0]["steps"][0]["ok"] is False
+
+
+def test_render_colorbar_refuses_json(capsys):
+    with pytest.raises(SystemExit):
+        render_cmd.execute_render(args(mode="colorbar"))
+    assert "--json" in capsys.readouterr().err
 
 
 def test_without_the_flag_nothing_changes(capsys):

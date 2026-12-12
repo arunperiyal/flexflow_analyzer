@@ -59,7 +59,7 @@ the seconds and whether it worked, and per case the mode, the colour range and
 the elapsed time.
 
 - [x] `case show --json` and `data show --json`; tests
-- [ ] `field render --json`; tests
+- [x] `field render --json`; tests
 - [ ] Help text, `docs/usage/`, `CHANGELOG.md`
 
 ### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
