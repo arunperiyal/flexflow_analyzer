@@ -1335,7 +1335,7 @@ ln -s my_postprocessing.sh postFlex.sh
 
 ## Integration with Other Commands
 
-The `run` command integrates seamlessly with other FlexFlow Manager commands:
+The `run` command integrates seamlessly with other Caspian commands:
 
 - `use` - Set case and context before running
 - `case status` - Check simulation progress

@@ -1,13 +1,13 @@
 #!/bin/bash
 #
-# FlexFlow Interactive Installation Script
+# Caspian Interactive Installation Script
 #
-# This script orchestrates the FlexFlow installation process by sourcing
+# This script orchestrates the Caspian installation process by sourcing
 # modular installation functions from the install/ directory.
 #
 # Usage:
-#   ./install.sh              # Install FlexFlow
-#   ./install.sh --uninstall  # Uninstall FlexFlow
+#   ./install.sh              # Install Caspian
+#   ./install.sh --uninstall  # Uninstall Caspian
 #   ./install.sh --help       # Show help message
 
 set -e  # Exit on error
@@ -33,11 +33,11 @@ main() {
 
     # Show help if requested
     if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
-        echo "FlexFlow Installation Script"
+        echo "Caspian Installation Script"
         echo
         echo "Usage:"
-        echo "  ./install.sh              Install FlexFlow with conda environment"
-        echo "  ./install.sh --uninstall  Remove FlexFlow installation"
+        echo "  ./install.sh              Install Caspian with conda environment"
+        echo "  ./install.sh --uninstall  Remove Caspian installation"
         echo "  ./install.sh --help       Show this help message"
         echo
         echo "Environment:"

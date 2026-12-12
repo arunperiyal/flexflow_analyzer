@@ -1,4 +1,7 @@
-# FlexFlow Manager
+# Caspian
+
+Command: `caspian` (`flexflow` still works, and `ff` in the shell alias). The solver is
+FlexFlow; Caspian is this tool.
 
 Fast command-line tool for analyzing offshore riser simulation data.
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# FlexFlow Conda Environment Management
+# Caspian Conda Environment Management
 # Functions for checking and managing conda environments
 
 # Source dependencies

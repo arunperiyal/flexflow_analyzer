@@ -1,5 +1,5 @@
 #!/bin/bash
-# FlexFlow Installation Configuration
+# Caspian Installation Configuration
 # Contains all configuration variables and constants
 
 # Colors for output

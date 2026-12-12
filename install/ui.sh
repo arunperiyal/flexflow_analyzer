@@ -1,5 +1,5 @@
 #!/bin/bash
-# FlexFlow Installation UI Functions
+# Caspian Installation UI Functions
 # Contains all user interface and display functions
 
 # Source configuration
@@ -8,7 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 print_header() {
     echo -e "${CYAN}╔══════════════════════════════════════════════════════════════════════╗${NC}"
     echo -e "${CYAN}║                                                                      ║${NC}"
-    echo -e "${CYAN}║              FlexFlow Interactive Installation                       ║${NC}"
+    echo -e "${CYAN}║              Caspian Interactive Installation                        ║${NC}"
     echo -e "${CYAN}║                                                                      ║${NC}"
     echo -e "${CYAN}╚══════════════════════════════════════════════════════════════════════╝${NC}"
     echo
@@ -68,7 +68,7 @@ print_summary() {
     
     echo -e "${GREEN}╔══════════════════════════════════════════════════════════════════════╗${NC}"
     echo -e "${GREEN}║                                                                      ║${NC}"
-    echo -e "${GREEN}║                  FlexFlow Successfully Installed!                    ║${NC}"
+    echo -e "${GREEN}║                  Caspian Successfully Installed!                     ║${NC}"
     echo -e "${GREEN}║                                                                      ║${NC}"
     echo -e "${GREEN}╚══════════════════════════════════════════════════════════════════════╝${NC}"
     echo
@@ -77,7 +77,7 @@ print_summary() {
     echo
     echo "  Python Environment: $CONDA_ENV_NAME (Python $PYTHON_VERSION)"
     echo "  Installation Type:  $INSTALL_TYPE"
-    echo "  FlexFlow Location:  $FLEXFLOW_DIR"
+    echo "  Caspian Location:  $FLEXFLOW_DIR"
     echo
     
     print_info "Next Steps:"
@@ -88,16 +88,16 @@ print_summary() {
             echo "1. Reload your shell:"
             echo "   source $(shell_rc_file)"
             echo
-            echo "2. Test FlexFlow:"
+            echo "2. Test Caspian:"
             echo "   ff -v                    # Fast version (0.4s)"
             echo "   ff case show CS4SG1U1"
             ;;
         user|system)
             echo "1. Reload your shell or open a new terminal"
             echo
-            echo "2. Test FlexFlow:"
-            echo "   flexflow -v"
-            echo "   flexflow case show CS4SG1U1"
+            echo "2. Test Caspian:"
+            echo "   caspian -v"
+            echo "   caspian case show CS4SG1U1"
             ;;
     esac
     

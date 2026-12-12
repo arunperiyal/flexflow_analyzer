@@ -1,6 +1,6 @@
 # Writing files for FlowReel
 
-A note for whoever adds this to FlexFlow Analyzer. Nothing here is built yet.
+A note for whoever adds this to Caspian. Nothing here is built yet.
 
 [FlowReel](https://github.com/arunperiyal/FlowReel) makes films of flow simulations. It
 does not import this program and this program does not import it. They meet through

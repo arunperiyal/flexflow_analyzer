@@ -4,12 +4,12 @@
 <clipPath id="clipP1"><rect x="302" y="186" width="542" height="158"/></clipPath><clipPath id="clipP2"><rect x="302" y="372" width="542" height="158"/></clipPath>
 </defs>
 <rect x="0" y="0" width="1340" height="830" rx="0" fill="#f1f5f9" stroke="none" stroke-width="1"/>
-<text x="40" y="40" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="21" font-weight="700" fill="#0f172a" text-anchor="start">FlexFlow Manager &#8212; web UI layout</text>
+<text x="40" y="40" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="21" font-weight="700" fill="#0f172a" text-anchor="start">Caspian &#8212; web UI layout</text>
 <text x="40" y="60" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#64748b" text-anchor="start">Figure 1 &#183; the main window: menu bar, panelled plot window, command window</text>
 <text x="1300" y="60" font-family="'DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="12.5" font-weight="400" fill="#94a3b8" text-anchor="end">http://localhost:8080</text>
 <rect x="40" y="78" width="830" height="690" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
 <path d="M 40 86 a8,8 0 0 1 8,-8 h 814 a8,8 0 0 1 8,8 v 32 h -830 z" fill="#1e293b"/>
-<text x="58" y="103" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#f8fafc" text-anchor="start">FlexFlow</text>
+<text x="58" y="103" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#f8fafc" text-anchor="start">Caspian</text>
 <text x="152" y="103" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#cbd5e1" text-anchor="start">Case</text>
 <rect x="200" y="84" width="54" height="28" rx="4" fill="#334155" stroke="none" stroke-width="1"/>
 <text x="212" y="103" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#ffffff" text-anchor="start">Plot</text>

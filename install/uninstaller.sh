@@ -1,6 +1,6 @@
 #!/bin/bash
-# FlexFlow Uninstallation Functions
-# Functions for removing FlexFlow installation
+# Caspian Uninstallation Functions
+# Functions for removing Caspian installation
 
 # Source dependencies
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
@@ -10,11 +10,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/conda.sh"
 uninstall_flexflow() {
     print_header
 
-    print_step "FlexFlow Uninstallation"
+    print_step "Caspian Uninstallation"
 
     echo "This will remove:"
     echo "  • FlexFlow aliases from shell config files"
-    echo "  • FlexFlow wrapper script from ~/.local/bin"
+    echo "  • Caspian wrapper script from ~/.local/bin"
     echo "  • Conda environment: $CONDA_ENV_NAME"
     echo
 
@@ -51,16 +51,18 @@ uninstall_flexflow() {
     # Remove wrapper script
     print_step "Removing wrapper scripts"
 
-    if [ -f "$HOME/.local/bin/flexflow" ]; then
-        rm -f "$HOME/.local/bin/flexflow"
-        print_success "Removed $HOME/.local/bin/flexflow"
-    fi
-
-    if [ -f "/usr/local/bin/flexflow" ]; then
-        print_info "Removing system-wide installation (requires sudo)..."
-        sudo rm -f "/usr/local/bin/flexflow"
-        print_success "Removed /usr/local/bin/flexflow"
-    fi
+    for name in caspian flexflow; do
+        # -L: the alias is a link, and may be left pointing at nothing
+        if [ -f "$HOME/.local/bin/$name" ] || [ -L "$HOME/.local/bin/$name" ]; then
+            rm -f "$HOME/.local/bin/$name"
+            print_success "Removed $HOME/.local/bin/$name"
+        fi
+        if [ -f "/usr/local/bin/$name" ] || [ -L "/usr/local/bin/$name" ]; then
+            print_info "Removing the system-wide command (requires sudo)..."
+            sudo rm -f "/usr/local/bin/$name"
+            print_success "Removed /usr/local/bin/$name"
+        fi
+    done
 
     # Remove conda environment
     remove_conda_env
@@ -70,7 +72,7 @@ uninstall_flexflow() {
 
     echo -e "${GREEN}╔══════════════════════════════════════════════════════════════════════╗${NC}"
     echo -e "${GREEN}║                                                                      ║${NC}"
-    echo -e "${GREEN}║                FlexFlow Successfully Uninstalled!                    ║${NC}"
+    echo -e "${GREEN}║                Caspian Successfully Uninstalled!                     ║${NC}"
     echo -e "${GREEN}║                                                                      ║${NC}"
     echo -e "${GREEN}╚══════════════════════════════════════════════════════════════════════╝${NC}"
     echo
@@ -78,11 +80,11 @@ uninstall_flexflow() {
     print_info "Next Steps:"
     echo
     echo "1. Reload your shell or open a new terminal"
-    echo "2. The 'ff' and 'flexflow' commands should no longer be available"
+    echo "2. The 'ff', 'caspian' and 'flexflow' commands should no longer be available"
     echo
 
     if [ -d "$FLEXFLOW_DIR" ]; then
-        print_info "The FlexFlow source code is still in: $FLEXFLOW_DIR"
+        print_info "The Caspian source code is still in: $FLEXFLOW_DIR"
         print_info "You can delete it manually if you no longer need it"
     fi
 
