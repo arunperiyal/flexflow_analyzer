@@ -7,7 +7,7 @@ import argparse
 import sys
 from ..base import BaseCommand
 from src.cli.completers import described, file_flags
-from src.cli.context import case_arg, case_flag, context_flag, freq_arg, no_words, time_window
+from src.cli.context import case_arg, case_flag, context_flag, freq_arg, no_words, say_ignored, time_window
 from .common_flags import organise_flags
 
 
@@ -37,6 +37,16 @@ def _stepped(args):
     """The t1/t2/time/freq contexts select timesteps, so they only apply to
     binary/rst (the input files are not per step)."""
     return _mode(args) in ('binary', 'rst')
+
+
+def _download_freq(store, ns):
+    """`use freq:` thins a stepped download, unless --time names the steps."""
+    if _mode(ns) not in ('binary', 'rst') or not store.is_set('freq'):
+        return None
+    if getattr(ns, 'time', None) is not None:
+        say_ignored('freq', store, ['--time'])
+        return None
+    return store.get('freq')
 
 
 def _transfer_positionals(parser, direction):
@@ -562,10 +572,10 @@ class CaseCommand(BaseCommand):
         time_window(download_parser, when=_stepped,
                     t1_kwargs=dict(metavar='STEP', help='binary/rst: first timestep to download (alone: only that step)'),
                     t2_kwargs=dict(metavar='STEP', help='binary/rst: last timestep to download'))
-        freq_arg(download_parser, metavar='N',
-                 resolve=lambda store, ns: (store.get('freq') if _mode(ns) in ('binary', 'rst')
-                                            and store.is_set('freq') else None),
+        freq_arg(download_parser, metavar='N', resolve=_download_freq,
                  help='binary/rst: only the timesteps that are multiples of N')
+        download_parser.add_argument('--time', type=str, metavar='STEPS',
+                                    help='plt: these steps only, comma-separated (100,250,900)')
         download_parser.add_argument('--force', action='store_true',
                                     help='Create the local case directory if it does not exist')
         download_parser.add_argument('--resume', action='store_true',

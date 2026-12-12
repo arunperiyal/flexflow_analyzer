@@ -36,7 +36,7 @@ Design, both on `case download plt`:
   `freq:` and `time:`, and is refused beside a typed `--t1`, `--t2` or
   `--freq`. A step the remote does not have is named.
 
-- [ ] `--time`; tests
+- [x] `--time`; tests
 - [ ] `--dry-run` and `--json`; tests
 - [ ] Help text, `docs/usage/`, `CHANGELOG.md`
 

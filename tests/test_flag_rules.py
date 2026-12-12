@@ -114,3 +114,11 @@ def test_use_t1_stays_when_only_t2_is_typed(rt):
     rt.execute_line('use t1:10')
     args = fill(rt, 'data stats --var dy --func rms --t2 90')
     assert (args.t1, args.t2) == (10, 90)
+
+
+def test_time_on_case_download_plt_sets_the_use_window_aside(rt, tmp_path):
+    for key, value in (('t1', '100'), ('t2', '900'), ('freq', '50')):
+        rt.context.set(key, value)
+    args = fill(rt, 'case download plt --case CS1 --time 100,250')
+    assert (args.t1, args.t2, args.freq, args.time) == (None, None, None, '100,250')
+    assert 'ignored: --time typed' in rt.out.getvalue()

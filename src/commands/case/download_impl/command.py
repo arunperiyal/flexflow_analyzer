@@ -66,8 +66,20 @@ def resolve_step_window(t1, t2) -> Optional[tuple]:
     return (only, only)
 
 
+def parse_steps(text) -> Optional[list]:
+    """--time "100,250,900" -> [100, 250, 900]; None when not given. ValueError
+    for anything that is not a list of step numbers."""
+    if text is None:
+        return None
+    parts = [p.strip() for p in str(text).split(',')]
+    if not all(p.isdigit() for p in parts):
+        raise ValueError(f"--time takes step numbers separated by commas "
+                         f"(100,250,900), got '{text}'")
+    return sorted({int(p) for p in parts})
+
+
 def select_steps(names: List[str], window: Optional[tuple],
-                 freq: Optional[int] = None) -> tuple:
+                 freq: Optional[int] = None, times: Optional[list] = None) -> tuple:
     """Split `names` into (kept, no_step) for a step window and frequency.
 
     Without either everything is kept. With one, a file is kept when its step
@@ -76,7 +88,7 @@ def select_steps(names: List[str], window: Optional[tuple],
     than silently swept along: asking for one timestep should not drag the
     whole post-processing script collection across the wire.
     """
-    if window is None and not freq:
+    if window is None and not freq and not times:
         return sorted(names), []
     lo, hi = window if window else (float('-inf'), float('inf'))
     kept, no_step = [], []
@@ -84,7 +96,8 @@ def select_steps(names: List[str], window: Optional[tuple],
         step = step_of(name)
         if step is None:
             no_step.append(name)
-        elif lo <= step <= hi and (not freq or step % freq == 0):
+        elif lo <= step <= hi and (not freq or step % freq == 0) \
+                and (not times or step in times):
             kept.append(name)
     return sorted(kept), sorted(no_step)
 
@@ -626,6 +639,7 @@ class CaseUploadCommand(HistoryTransferMixin):
         step_freq: Optional[int] = None,
         mode: Optional[str] = None,
         missing: bool = False,
+        step_times: Optional[list] = None,
     ) -> dict:
         """Construct a new resumable transfer state document."""
         return {
@@ -641,6 +655,7 @@ class CaseUploadCommand(HistoryTransferMixin):
             'force': force,
             'step_window': list(step_window) if step_window else None,
             'step_freq': step_freq,
+            'step_times': step_times,
             'missing': missing,
             'time_policy': getattr(self, '_time_policy', 'ask'),
             'cases': case_entries,
@@ -758,6 +773,7 @@ class CaseUploadCommand(HistoryTransferMixin):
             saved_window = state.get('step_window')
             step_window = tuple(saved_window) if saved_window else None
             step_freq = state.get('step_freq')
+            step_times = state.get('step_times')
             missing = bool(state.get('missing', False))
             self._time_policy = state.get('time_policy', 'ask')
             mode = state.get('mode') or ('binary' if step_window or step_freq else None)
@@ -785,6 +801,23 @@ class CaseUploadCommand(HistoryTransferMixin):
             step_window = resolve_step_window(self._get_arg(args, 't1'),
                                               self._get_arg(args, 't2'))
             step_freq = self._get_arg(args, 'freq')
+            try:
+                step_times = parse_steps(self._get_arg(args, 'time'))
+            except ValueError as e:
+                self.console.print(f"[red]Error:[/red] {e}")
+                return 1
+            if step_times:
+                if mode != 'binary':
+                    self.console.print("[red]Error:[/red] --time names PLT steps; "
+                                       "use `case download plt`.")
+                    return 1
+                # the `use` values were set aside when the line was read, so
+                # anything still here was typed beside --time
+                if step_window or step_freq is not None:
+                    self.console.print(
+                        "[red]Error:[/red] --time and --t1/--t2/--freq cannot be typed "
+                        "together: each says which steps are wanted.")
+                    return 1
             missing = bool(self._get_arg(args, 'missing', False))
             self._time_policy = ('fit' if self._get_arg(args, 'fit', False) else
                                  'ignore' if self._get_arg(args, 'no_time_check', False)
@@ -910,6 +943,7 @@ class CaseUploadCommand(HistoryTransferMixin):
                 step_freq,
                 mode,
                 missing,
+                step_times,
             )
             self._save_transfer_state(state)
 
@@ -948,6 +982,8 @@ class CaseUploadCommand(HistoryTransferMixin):
                           f"{lo:g}" if lo == hi else f"{lo:g} .. {hi:g}")
         if step_freq:
             table.add_row('Every', f"{step_freq} steps")
+        if step_times:
+            table.add_row('Timesteps', ', '.join(str(t) for t in step_times))
         if missing:
             table.add_row('Only', 'files missing on the other side')
         table.add_row('Force Create Missing Dir', 'Yes' if force_enabled else 'No')
@@ -1055,7 +1091,8 @@ class CaseUploadCommand(HistoryTransferMixin):
                             freq=step_freq,
                             missing=missing,
                         )
-                elif (step_window or step_freq or missing) and target['directory'] == 'binary':
+                elif (step_window or step_freq or step_times or missing) \
+                        and target['directory'] == 'binary':
                     if is_upload:
                         ok = self.upload_binary_range(
                             ssh,
@@ -1074,6 +1111,7 @@ class CaseUploadCommand(HistoryTransferMixin):
                             step_window,
                             freq=step_freq,
                             missing=missing,
+                            times=step_times,
                         )
                 elif mode == 'binary' and target['directory'] == 'binary' \
                         and (cut := self._whole_binary_check(ssh, target, is_upload)) != 'go':
@@ -2012,9 +2050,10 @@ class CaseUploadCommand(HistoryTransferMixin):
         window: Optional[tuple],
         freq: Optional[int] = None,
         missing: bool = False,
+        times: Optional[list] = None,
     ) -> bool:
         """Download binary/, restricted to the timesteps inside `window` that
-        are multiples of `freq` -- and with `missing`, to the files the local
+        are multiples of `freq`, or to those in `times` -- and with `missing`, to the files the local
         binary/ lacks."""
         remote_dir = f"{remote_case_path}/binary"
         local_dir = os.path.join(local_case_path, "binary")
@@ -2042,9 +2081,11 @@ class CaseUploadCommand(HistoryTransferMixin):
         # Only names carrying a step can be placed in the window, and those are
         # never directories, so the remote stat per entry that resolve_remote_files
         # does is not needed here.
-        kept, no_step = select_steps(entries, window, freq)
-        if not self._report_selection(kept, no_step, window, remote_dir, freq):
-            return True
+        kept, no_step = select_steps(entries, window, freq, times)
+        if times:
+            self._report_absent(times, kept, remote_dir)
+        if not self._report_selection(kept, no_step, window, remote_dir, freq, times):
+            return not times
         if missing:
             names = os.listdir(local_dir) if os.path.isdir(local_dir) else []
             there = {n: os.path.getsize(os.path.join(local_dir, n)) for n in names
@@ -2229,9 +2270,21 @@ class CaseUploadCommand(HistoryTransferMixin):
             note = f"; planned with {planned:g}: `set transfer_speed {rate:.3g}` to plan with this"
         self.console.print(f"[dim]    {rate:.3g} Mbps{note}[/dim]")
 
-    def _report_selection(self, kept, no_step, window, where, freq=None) -> bool:
+    def _report_absent(self, times, names, where) -> list:
+        """Name the steps of --time the remote has no file for."""
+        absent = sorted(set(times) - {step_of(n) for n in names})
+        if absent:
+            self.console.print(f"[yellow]Warning:[/yellow] not on the remote: step"
+                               f"{'' if len(absent) == 1 else 's'} "
+                               f"{', '.join(map(str, absent))} ({where})")
+        return absent
+
+    def _report_selection(self, kept, no_step, window, where, freq=None, times=None) -> bool:
         """Say what the window picked out. False when there is nothing to move."""
-        if window or freq:
+        if times:
+            self.console.print(f"[cyan]Selecting:[/cyan] {len(times)} named step"
+                               f"{'' if len(times) == 1 else 's'} in binary/")
+        elif window or freq:
             span = "all steps"
             if window:
                 lo, hi = window
