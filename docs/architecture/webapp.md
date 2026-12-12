@@ -429,7 +429,7 @@ ssh -L 8080:localhost:8080 cluster                          # on the laptop
 ## 11. Phases
 
 The checklist that stood here was checked against the code on 2026-11-27 and
-retired; the plan is `docs/development/PLAN.md`. What is built:
+retired; the plan is `plan/phases.md`. What is built:
 
 | Was listed | Where it is now |
 |---|---|

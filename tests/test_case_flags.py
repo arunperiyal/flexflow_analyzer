@@ -1,4 +1,4 @@
-"""One flag vocabulary for `case` (docs/development/PLAN.md, Phase 31): every command that
+"""One flag vocabulary for `case` (plan/phases.md, Phase 31): every command that
 deletes takes the same safety flags, spelled the same, and no option goes by two names."""
 
 import argparse

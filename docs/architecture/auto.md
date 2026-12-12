@@ -869,7 +869,7 @@ will do, and any of them can be run by hand.
   it. A range (`--t1`, `--t2`) never spans a file that is not meant to go.
 - `auto apply` does not run the check and delete steps yet (kinds `check`
   and `delete` of `PlanStep`); the `By hand` row says so. That is the next
-  stage (PLAN.md, phases 17 and 6).
+  stage (plan/phases.md, phases 17 and 6).
 
 ### 13.15 `auto apply <target>` (2026-11-14)
 

@@ -656,7 +656,7 @@ permissions: the user makes merges, pushes and pull requests.
   in repokit's format
 - [x] T76.2 repokit's rules, skills and commit hook (`repokit adopt`, profile
   `python-package`); the git rule merged with ours
-- [ ] T76.3 `CLAUDE.md` and everything that names the old plan file point to
+- [x] T76.3 `CLAUDE.md` and everything that names the old plan file point to
   `plan/`
 
 ## Backlog
