@@ -654,7 +654,7 @@ permissions: the user makes merges, pushes and pull requests.
 
 - [x] T76.1 The plan moves from `docs/development/PLAN.md` to `plan/phases.md`,
   in repokit's format
-- [ ] T76.2 repokit's rules, skills and commit hook (`repokit adopt`, profile
+- [x] T76.2 repokit's rules, skills and commit hook (`repokit adopt`, profile
   `python-package`); the git rule merged with ours
 - [ ] T76.3 `CLAUDE.md` and everything that names the old plan file point to
   `plan/`

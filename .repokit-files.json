@@ -1,0 +1,14 @@
+{
+  "repokit_version": "0.1.0",
+  "templates": "1da297455d6f3a63",
+  "files": {
+    ".claude/rules/documentation.md": "9325bb07a3fc37e650c41241c1b0661a65311e65851c582eedc2366a0ad759e6",
+    ".claude/rules/observations.md": "f90929fb6046c06352f2a56e39e2c307947f4505d44a72ec13359dc63297c668",
+    ".claude/rules/planning.md": "431fe73e48c0d6ff1d5666bbbfcadd05cbc8c6aaac777eca40b56496aa4a9841",
+    ".claude/rules/session-notes.md": "20ca8b1a6e01ca639fe7e66ed19ba3ff31b5b57112dce82dbfba35a4785bf257",
+    ".claude/skills/cbus/SKILL.md": "8f6a0b1e8facf54cb87abb6cd3bf52b2e7c97e04314761f140b2688e6b33f244",
+    ".claude/skills/phase-plan/SKILL.md": "2eefadf58bd6505dbae8823e6a9cc35ef914679f566c6bf584da10699bc5de1b",
+    ".claude/skills/repokit/SKILL.md": "efbf5f8f13e4ed40f4c30fab29bd2bdc00ec8ce2b8ad3cda7a30d2205f93893f",
+    ".githooks/pre-commit": "cbb87af5728ed561f2121ddda193781bfa8068f746b4f615a47bc4ef4b5ca44a"
+  }
+}
