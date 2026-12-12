@@ -58,7 +58,7 @@ other messages go to stderr; the exit code is as without it. The document is
 the seconds and whether it worked, and per case the mode, the colour range and
 the elapsed time.
 
-- [ ] `case show --json` and `data show --json`; tests
+- [x] `case show --json` and `data show --json`; tests
 - [ ] `field render --json`; tests
 - [ ] Help text, `docs/usage/`, `CHANGELOG.md`
 

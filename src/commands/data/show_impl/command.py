@@ -14,6 +14,7 @@ from rich.console import Console
 from rich import box
 from rich.table import Table
 
+from ....utils.json_out import reporting
 from ....utils.logger import Logger
 from .. import shared
 
@@ -79,6 +80,25 @@ def _describe(console, kind, meta, freq):
         console.print()
 
 
+def _facts(meta, freq):
+    """What _describe prints, as data for --json."""
+    groups = []
+    for group in meta.groups:
+        found = meta.variables_of(group)
+        shorts = shared.short_names(found)
+        groups.append({
+            "id": int(group), "nodes": int(meta.nodes_of(group)),
+            "variables": [{"name": name, "components": int(found[name].ncomp),
+                           "columns": [name] if found[name].ncomp == 1 else list(found[name].columns),
+                           "short": shared.alias_of(name, found[name], shorts)}
+                          for name in sorted(found)]})
+    with_plt = [t for t in meta.tsids.tolist() if freq and t % freq == 0]
+    return {"files": len(meta.files), "groups": groups, "timesteps": len(meta.times),
+            "time": [float(meta.times.min()), float(meta.times.max())],
+            "tsid": [int(meta.tsids.min()), int(meta.tsids.max())],
+            "plt_every": int(freq) if freq else None, "steps_with_plt": len(with_plt)}
+
+
 def execute_preview(args):
     """Execute `data show`."""
     from .help_messages import print_preview_help, print_preview_examples
@@ -97,11 +117,14 @@ def execute_preview(args):
     def run_one(case_dir, case_args):
         _run_preview(case_dir, case_args, logger)
 
-    shared.for_each_case(args, logger, run_one)
+    with reporting(args, "data show"):
+        shared.for_each_case(args, logger, run_one)
 
 
 def _run_preview(case_dir, args, logger):
     """`data show` for one case."""
+    report = getattr(args, "_report", None)
+    entry = report.case(case_dir) if report else None
     kinds = shared.which_kinds(args)
     metas = shared.scan_kinds(case_dir, kinds, logger)
 
@@ -115,6 +138,9 @@ def _run_preview(case_dir, args, logger):
         sys.exit(1)
 
     freq = shared.out_freq(case_dir)
+    if entry is not None:
+        entry.update(ok=True, **{k: _facts(metas[k], freq) if k in metas else None
+                                 for k in kinds})
     console.print()
     for kind in kinds:
         if kind in metas:
