@@ -32,6 +32,8 @@ class DataCommand(BaseCommand):
                                                 help='What the time-history data holds')
         case_flag(show_parser)
         no_words(show_parser)
+        show_parser.add_argument('--json', action='store_true',
+            help='Print one JSON document on stdout; messages go to stderr')
         show_parser.add_argument('--othd', action='store_true',
                                 help='Report on the othd files only')
         show_parser.add_argument('--oisd', action='store_true',

@@ -96,6 +96,8 @@ class CaseCommand(BaseCommand):
                                                  help='Show case information')
         case_flag(show_parser)
         no_words(show_parser)
+        show_parser.add_argument('--json', action='store_true',
+            help='Print one JSON document on stdout; messages go to stderr')
         show_parser.add_argument('-v', '--verbose', action='store_true',
                                 help='Enable verbose output')
         show_parser.add_argument('-h', '--help', action='store_true',

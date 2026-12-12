@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 🧾 `--json` for `case show`, `data show` and `field render`
+
+One JSON document on stdout, for other programs to read; messages go to stderr.
+
 ### ⚠️ Vorticity and `QCriterion` are now the true values
 
 A FlexFlow PLT's `xVor`, `yVor`, `zVor` are sums over the elements at each node, and its

@@ -144,6 +144,9 @@ def for_each_case(args, logger, run_one):
         if not path.is_dir():
             logger.warning(f"case directory not found: {path} -- skipping")
             skipped.append((name, "no such directory"))
+            report = getattr(args, "_report", None)
+            if report:
+                report.case(path, error="no such directory")
             continue
         case_args = copy.copy(args)
         # A bare --output already lands in each case's own data_tables/.

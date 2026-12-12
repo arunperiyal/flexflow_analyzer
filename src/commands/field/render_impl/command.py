@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from ....utils.colors import Colors
+from ....utils.json_out import reporting
 from ....utils.logger import Logger
 from ....plt import layers as layered
 from ....plt import render, render_config
@@ -483,6 +484,7 @@ class _Progress:
         self.covered = []                # warnings the header already gave
         self.started = time.time()
         self.failed = []
+        self.steps = []                  # what --json says of each step
 
     def warn(self, message):
         key = _NUMBER.sub("#", message)
@@ -505,6 +507,11 @@ class _Progress:
         return f"  {Colors.DIM}[{n:>{width}}/{self.total}]{Colors.RESET} {what}"
 
     def done(self, n, step, steplog, outs, seconds, error=None, started=False):
+        self.steps.append({"timestep": step, "ok": not error,
+                           "files": [os.path.abspath(f) for f in outs],
+                           "seconds": round(seconds, 2),
+                           **({"error": next((m for lv, m in steplog.lines if lv == "error"), error)}
+                              if error else {})})
         notes = steplog.notes
         parts = []
         if "converted" in notes:
@@ -735,6 +742,14 @@ def execute_render(args):
 
     _check_mode_flags(args, mode, logger)
 
+    if getattr(args, "json", False):
+        for flag, given in (("--write-template", getattr(args, "write_template", None)),
+                            ("--pick-camera", getattr(args, "pick_camera", None)),
+                            ("colorbar", mode == "colorbar")):
+            if given:
+                logger.error(f"--json reports on rendered steps; it does not go with {flag}")
+                sys.exit(1)
+
     if getattr(args, "write_template", None):
         with open(args.write_template, "w") as f:
             f.write(TEMPLATES[mode])
@@ -748,10 +763,11 @@ def execute_render(args):
     # `*` means every case in the .cases.yml registry, as it does for `case out`,
     # `case check` and `run`. Rendering is the same job per case, so it is the
     # loop that differs, not the work.
-    if is_wildcard_case(getattr(args, "case", None)):
-        _render_all_cases(args, mode, logger)
-        return
-    _render_one_case(args, mode, logger)
+    with reporting(args, "field render"):
+        if is_wildcard_case(getattr(args, "case", None)):
+            _render_all_cases(args, mode, logger)
+            return
+        _render_one_case(args, mode, logger)
 
 
 def _render_all_cases(args, mode, logger):
@@ -793,6 +809,9 @@ def _render_all_cases(args, mode, logger):
         if not path.exists():
             logger.warning(f"case directory not found: {path} -- skipping")
             skipped.append((name, "no such directory"))
+            report = getattr(args, "_report", None)
+            if report:
+                report.case(path, mode=mode, error="no such directory")
             continue
         case_args = copy.copy(args)
         case_args.case = str(path)
@@ -803,6 +822,9 @@ def _render_all_cases(args, mode, logger):
             # _render_one_case says what went wrong before it exits; here the
             # only decision left is to carry on to the next case.
             skipped.append((name, "see the error above"))
+            report = getattr(args, "_report", None)
+            if report and not any(c["path"] == os.path.abspath(path) for c in report.cases):
+                report.case(path, mode=mode, error="see the messages on stderr")
 
     # print, not logger.success: the tally of a twenty-case run is the one line
     # that must not need --verbose to appear.
@@ -1016,6 +1038,16 @@ def _print_header(args, cfg, mode, steps, out_dir, jobs):
     print(flush=True)
 
 
+def _ranges(cfg):
+    """The colour ranges of the run for --json, as they stand at its end."""
+    scales = [{"layer": name, "variable": one["color"]["variable"],
+               "range": None if one["surface"].get("color") is not None
+               else one["color"].get("range")} for name, one in _scales(cfg)]
+    if cfg.get("_layers"):
+        return scales
+    return scales[0]["range"]
+
+
 def _render_one_case(args, mode, logger, shared=None):
     """Render the one case named by args.case (or --vtu)."""
     args.normal = _parse_vector(getattr(args, "normal", None), "normal", logger)
@@ -1074,6 +1106,13 @@ def _render_one_case(args, mode, logger, shared=None):
     verbose = getattr(args, "verbose", False)
     _print_header(args, cfg, mode, steps, out_dir, jobs)
     progress = _Progress(total, mode, ext, verbose)
+    report = getattr(args, "_report", None)
+    entry = None
+    if report:
+        entry = report.case(args.case or args.vtu or cfg["input"].get("vtu"), mode=mode,
+                            variable=None if mode == "layers" else cfg["color"]["variable"],
+                            color_range=lambda: _ranges(cfg), steps=progress.steps,
+                            elapsed=lambda: round(time.time() - progress.started, 2))
     pictured = [layer["cfg"] for layer in cfg.get("_layers") or []] or [cfg]
     if total > 1 and any(one["color"].get("range") is None
                          and one["surface"].get("color") is None for one in pictured):
@@ -1128,6 +1167,14 @@ def _render_one_case(args, mode, logger, shared=None):
                     if Path(f).parent != out_dir and Path(f).parent.parent == out_dir})
     where = _shown(out_dir) + os.sep + (f" {{{','.join(views)}}}" if views else "")
     ok = len(steps) - len(progress.failed)
+    if entry:
+        # A run of the latest step, or of a --vtu, has no number on its line
+        if steps == [None] and binary_dir and not args.vtu:
+            latest = find_plt(binary_dir, problem, None)
+            found = re.search(r"\.(\d+)\.plt$", str(latest))
+            for one in progress.steps:
+                one["timestep"] = int(found.group(1)) if found else None
+        entry["ok"] = not progress.failed
     print(f"{Colors.GREEN}✓{Colors.RESET} {len(written)} {noun}{'' if len(written) == 1 else 's'}"
           f" over {ok} step{'' if ok == 1 else 's'}"
           f" in {_fmt_seconds(time.time() - progress.started)}  →  {where}")

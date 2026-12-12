@@ -187,6 +187,8 @@ class FieldCommand(BaseCommand):
             ('colorbar', 'The colour scale on its own'))
         case_flag(render_parser)
         no_words(render_parser)
+        render_parser.add_argument('--json', action='store_true',
+            help='Print one JSON document on stdout; messages go to stderr')
         render_parser.add_argument('-v', '--verbose', action='store_true',
                                    help='Enable verbose output')
         render_parser.add_argument('-h', '--help', action='store_true',

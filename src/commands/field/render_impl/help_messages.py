@@ -99,6 +99,9 @@ _COMMON_MISC = f"""\
                            contour: in a slice and slice: or streamlines: in
                            an iso
     {Colors.YELLOW}--write-template PATH{Colors.RESET}  Write this mode's YAML config template and exit
+    {Colors.YELLOW}--json{Colors.RESET}                 One JSON document on stdout, messages on stderr:
+                           per case the mode, colour range and elapsed time,
+                           per step the timestep and the files written
     {Colors.YELLOW}--verbose, -v{Colors.RESET}          Verbose output
     {Colors.YELLOW}--help, -h{Colors.RESET}             Show this help message"""
 

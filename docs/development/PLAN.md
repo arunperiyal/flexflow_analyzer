@@ -20,6 +20,31 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
+### Phase 75: the tool is called Caspian (branch `rename-caspian`)
+
+From the user (2026-12-12). The command is `caspian`; `flexflow` stays as an
+alias (the user allows this one exception to "no alias is kept").
+
+Design: the name of the tool changes in what it prints, its help, installer and
+docs. "FlexFlow" still names the solver and its files. `~/.flexflow/`, the
+conda environment `flexflow_env` and the GitHub repository keep their names.
+
+- [ ] Banner, version, help text and web UI title say Caspian; tests
+- [ ] Installer writes the `caspian` wrapper and the `flexflow` alias, so both
+      work over a non-interactive ssh; `README.md`, `docs/`, `CHANGELOG.md`
+
+### Phase 74: list the PLTs a remote holds (branch `remote-plt-list`)
+
+From the R4 check on the WSL workstation (2026-12-12): no command only lists
+the PLTs of a case on the remote; `case check plt --remote` reads checksums and
+had printed nothing after 5 minutes. Fetching steps that are not a range or a
+`--freq` series takes one call each.
+
+Design: to be decided with the user before building.
+
+- [ ] A listing of the steps on the remote, names and sizes only
+- [ ] `case download plt` for a list of separate steps
+
 ### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
 
 From the user (2026-12-11, `CS4SG3U1P0`, example layered pictures): a plane
@@ -633,6 +658,7 @@ As noted on 2026-11-26.
 | 50 | `shell-completion` | Outer-shell completion scripts ask `main.py --complete` instead of holding command lists |
 | 51 | `remove-config` | The unregistered `config template` command removed; `template` does the job |
 | 52 | `tests-folder` | `test_scripts/` is `tests/`; `pyproject.toml` names it; test helpers are imported without a package prefix because another `tests` package sits in site-packages |
+| 73 | `json-output` | `--json` for `case show`, `data show` and `field render`: one document on stdout, `{command, ok, cases}`, messages on stderr |
 
 ---
 
