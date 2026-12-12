@@ -5,7 +5,7 @@ from ....utils.colors import Colors
 
 def print_preview_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Data Show Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Data Show Command{Colors.RESET}
 
 What a case's time-history data holds -- {Colors.BOLD}not{Colors.RESET} the numbers themselves.
 Run it before `data table` or `data stats` to learn what can be named to --var.
@@ -36,7 +36,7 @@ Run it before `data table` or `data stats` to learn what can be named to --var.
         Always reported, since one group numbered 0 is still an answer. When a
         run wrote several, each has its own nodes and its own variables
 
-    The variables are read out of the files rather than listed in FlexFlow, so
+    The variables are read out of the files rather than listed in Caspian, so
     whatever a run was asked to write is what shows up here.
 
 {Colors.BOLD}EXAMPLES:{Colors.RESET}

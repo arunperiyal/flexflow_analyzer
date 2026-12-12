@@ -1,5 +1,5 @@
 #!/bin/bash
-# FlexFlow Installation Methods
+# Caspian Installation Methods
 # Functions for different installation types (alias, user, system)
 
 # Source dependencies
@@ -26,7 +26,7 @@ choose_installation_type() {
     echo
     echo "  4) Both fast alias + wrapper"
     echo "     - Alias 'ff' for fast use"
-    echo "     - Command 'flexflow' for convenience"
+    echo "     - Command 'caspian' (and its alias 'flexflow')"
     echo
     
     read -p "Enter your choice [1-4]: " choice
@@ -92,8 +92,8 @@ EOF
 # Fast version - uses source directly (0.4s startup)
 alias ff='conda activate $CONDA_ENV_NAME && python "$FLEXFLOW_DIR/main.py"'
 
-# Alternative fast alias (if you prefer full name)
-alias flexflow-dev='conda activate $CONDA_ENV_NAME && python "$FLEXFLOW_DIR/main.py"'
+# The same under the full name
+alias caspian-dev='conda activate $CONDA_ENV_NAME && python "$FLEXFLOW_DIR/main.py"'
 # End FlexFlow aliases
 
 EOF
@@ -101,11 +101,11 @@ EOF
     print_success "Aliases added to $SHELL_RC"
     print_info "Aliases created:"
     echo "  - ff              (fast, recommended)"
-    echo "  - flexflow-dev    (same as ff)"
+    echo "  - caspian-dev     (same as ff)"
 }
 
 install_wrapper() {
-    print_step "Installing FlexFlow wrapper"
+    print_step "Installing Caspian wrapper"
     
     local install_dir="$1"
     local bin_dir="$2"
@@ -115,11 +115,11 @@ install_wrapper() {
     print_info "Binary directory: $bin_dir"
     
     # Create wrapper script
-    local wrapper_script="$FLEXFLOW_DIR/flexflow_wrapper_temp.sh"
+    local wrapper_script="$FLEXFLOW_DIR/caspian_wrapper_temp.sh"
     
     cat > "$wrapper_script" << 'EOF'
 #!/bin/bash
-# FlexFlow Wrapper with Automatic Python 3.12
+# Caspian Wrapper with Automatic Python 3.12
 FLEXFLOW_DIR="__FLEXFLOW_DIR__"
 CONDA_ENV="__CONDA_ENV__"
 
@@ -132,7 +132,7 @@ fi
 
 conda activate "$CONDA_ENV" 2>/dev/null
 
-# Run FlexFlow
+# Run Caspian
 exec python "$FLEXFLOW_DIR/main.py" "$@"
 EOF
     
@@ -146,13 +146,16 @@ EOF
     if [ "$needs_sudo" = "yes" ]; then
         print_info "Installing system-wide (requires sudo)..."
         sudo mkdir -p "$bin_dir"
-        sudo cp "$wrapper_script" "$bin_dir/flexflow"
-        sudo chmod +x "$bin_dir/flexflow"
+        sudo cp "$wrapper_script" "$bin_dir/caspian"
+        sudo chmod +x "$bin_dir/caspian"
+        sudo ln -sfn caspian "$bin_dir/flexflow"
     else
         print_info "Installing for current user..."
         mkdir -p "$bin_dir"
-        cp "$wrapper_script" "$bin_dir/flexflow"
-        chmod +x "$bin_dir/flexflow"
+        # an earlier install left a file here; -sfn replaces it with the alias
+        cp "$wrapper_script" "$bin_dir/caspian"
+        chmod +x "$bin_dir/caspian"
+        ln -sfn caspian "$bin_dir/flexflow"
         
         # Check if ~/.local/bin is in PATH
         if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
@@ -166,7 +169,7 @@ EOF
     fi
     
     rm -f "$wrapper_script"
-    print_success "FlexFlow wrapper installed to: $bin_dir/flexflow"
+    print_success "Caspian wrapper installed to: $bin_dir/caspian (alias: flexflow)"
 }
 
 perform_installation() {

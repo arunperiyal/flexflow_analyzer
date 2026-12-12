@@ -200,7 +200,7 @@ class DataCommand(BaseCommand):
 
         console = Console()
         console.print()
-        console.print("[bold cyan]FlexFlow Data Command[/bold cyan]")
+        console.print("[bold cyan]Caspian Data Command[/bold cyan]")
         console.print()
         console.print("Work with time-series data from OTHD/OISD files.")
         console.print()

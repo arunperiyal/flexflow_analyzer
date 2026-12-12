@@ -1,5 +1,5 @@
 """
-FlexFlow's own shell builtins -- `web`, `quota`, `missing` -- the basic file and
+Caspian's own shell builtins -- `web`, `quota`, `missing` -- the basic file and
 system commands shellkit does not have (`find`, `mkdir`, `mv`, `touch`,
 `top`), so the shell need not be left for them, and the colours `ls`/`tree`
 give FlexFlow files.
@@ -52,8 +52,8 @@ def builtins():
                 usage='web start [--root PATH] [--port N] | web stop',
                 complete=lambda rt, args, cur: [] if args else
                 [('start', 'Start the web UI'), ('stop', 'Stop it')],
-                category='FlexFlow', own_help=True),
-        Builtin('quota', _quota, help='Disk quota for /home and /scratch', category='FlexFlow'),
+                category='Caspian', own_help=True),
+        Builtin('quota', _quota, help='Disk quota for /home and /scratch', category='Caspian'),
         Builtin('find', _find, help='Find files and directories by name',
                 usage='find [-f|-d|-c] [pattern] [path]',
                 details="  [cyan]-f[/cyan]  Files only\n"

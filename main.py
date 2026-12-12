@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-FlexFlow - Main entry point.
+Caspian - Main entry point.
 
 This is the application entry point. The app is declared in src/cli/app.py;
 the shell itself is shellkit's.
@@ -8,7 +8,8 @@ the shell itself is shellkit's.
 Usage:
     python main.py [--cli | --ui] [options]
     ff                       # interactive shell
-    ff case show CS4SG1U1    # run one command and exit
+    ff case show --case CS4SG1U1   # run one command and exit
+    caspian ...              # the same, from the installed wrapper (`flexflow` too)
 """
 
 import argparse
@@ -53,7 +54,7 @@ def completions(line: str):
     quiet = Console(file=io.StringIO())
     runtime = Runtime(create_app(), console=quiet, err_console=quiet)
     first, _, after = line.partition(' ')
-    if after and first in ('flexflow', 'ff'):       # the outer shell passes the whole line
+    if after and first in ('caspian', 'flexflow', 'ff'):       # the outer shell passes the whole line
         line = after
     current = '' if not line or line[-1].isspace() else line.split()[-1]
     words = []
@@ -69,7 +70,7 @@ def _complete(line: str) -> int:
 
 def main() -> int:
     """
-    Main entry point for FlexFlow application.
+    Main entry point for the Caspian application.
 
     Returns:
         Exit code (0 for success, non-zero for error)

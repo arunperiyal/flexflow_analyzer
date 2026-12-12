@@ -6,7 +6,7 @@ from src.utils.colors import Colors
 def print_run_help():
     """Print run command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Run Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Run Command{Colors.RESET}
 
 Submit and manage SLURM jobs for FlexFlow simulations.
 

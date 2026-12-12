@@ -1,6 +1,6 @@
 # FlexFlow Installation Guide
 
-Complete installation guide for FlexFlow Manager.
+Complete installation guide for Caspian.
 
 ## Quick Install
 

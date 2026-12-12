@@ -5,7 +5,7 @@ from src.utils.colors import Colors
 def print_plot_help():
     """Print plot command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Plot Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Plot Command{Colors.RESET}
 
 Plot the history of a variable -- the columns `data table` shows for the
 same --var, node and window.

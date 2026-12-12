@@ -108,7 +108,7 @@ _COMMON_MISC = f"""\
 
 def print_render_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field Render Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field Render Command{Colors.RESET}
 
 Make pictures from PLT field data using {Colors.BOLD}pyvista{Colors.RESET} (no Tecplot, no ParaView).
 Given a case, the PLT is auto-converted to a cached .vtu first.
@@ -158,7 +158,7 @@ Given a case, the PLT is auto-converted to a cached .vtu first.
 
 def print_iso_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field Render Iso{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field Render Iso{Colors.RESET}
 
 Render isosurface PNGs from PLT field data (Q-criterion or any scalar), coloured
 by another variable.
@@ -236,7 +236,7 @@ by another variable.
 
 def print_slice_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field Render Slice{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field Render Slice{Colors.RESET}
 
 Cut a plane through the volume and colour it -- the other picture you routinely
 want out of a run. Or cut a series of planes along one normal.
@@ -329,7 +329,7 @@ def print_layers_help():
 
 def print_colorbar_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field Render Colorbar{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field Render Colorbar{Colors.RESET}
 
 Save a standalone legend, matching a slice/iso figure whose own scalar bar was
 turned off ({Colors.YELLOW}color.show_scalar_bar: false{Colors.RESET} there). Vector PDF or SVG, so it

@@ -4,7 +4,7 @@
 <clipPath id="pk"><rect x="430" y="168" width="486" height="288"/></clipPath>
 </defs>
 <rect x="0" y="0" width="1340" height="702" rx="0" fill="#f1f5f9" stroke="none" stroke-width="1"/>
-<text x="40" y="40" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="21" font-weight="700" fill="#0f172a" text-anchor="start">FlexFlow Manager &#8212; web UI layout</text>
+<text x="40" y="40" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="21" font-weight="700" fill="#0f172a" text-anchor="start">Caspian &#8212; web UI layout</text>
 <text x="40" y="60" font-family="'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#64748b" text-anchor="start">Figure 2 &#183; Plot &#8594; New: the probe set and the node picker</text>
 <rect x="40" y="78" width="900" height="520" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
 <path d="M 40 86 a8,8 0 0 1 8,-8 h 884 a8,8 0 0 1 8,8 v 26 h -900 z" fill="#f8fafc"/>

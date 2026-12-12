@@ -147,7 +147,7 @@ def _restart_order(name: str):
 def show_upload_help() -> None:
     """Print help for case upload command."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Case Upload Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Case Upload Command{Colors.RESET}
 
 Upload case directories from local machine to a remote server.
 
@@ -242,7 +242,7 @@ the remote gets the restarts it lacks.
     it). A file with no step in its name -- a script, a summary table -- is left
     where it is, and the count of those is reported.
 
-    The two flags read as they do everywhere else in FlexFlow: both bounds make
+    The two flags read as they do everywhere else in Caspian: both bounds make
     a range, one alone names that single step. They need {Colors.YELLOW}plt{Colors.RESET} or {Colors.YELLOW}rst{Colors.RESET},
     since nothing else in a case is written per step. The t1/t2 context
     supplies them: {Colors.DIM}use t1:1000 t2:5000{Colors.RESET}, then {Colors.DIM}case upload plt --case CS4SG1U1{Colors.RESET}.
@@ -326,7 +326,7 @@ the remote gets the restarts it lacks.
 def show_download_help() -> None:
     """Print help for case download command."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Case Download Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Case Download Command{Colors.RESET}
 
 Download case directories from a remote server to the local machine.
 
@@ -405,7 +405,7 @@ the restarts found only on the remote are added here.
     beside it). A file with no step in its name -- a script, a summary table --
     is left where it is, and the count of those is reported.
 
-    The two flags read as they do everywhere else in FlexFlow: both bounds make
+    The two flags read as they do everywhere else in Caspian: both bounds make
     a range, one alone names that single step. They need {Colors.YELLOW}plt{Colors.RESET} or {Colors.YELLOW}rst{Colors.RESET},
     since nothing else in a case is written per step. The t1/t2 context
     supplies them: {Colors.DIM}use t1:1000 t2:5000{Colors.RESET}, then {Colors.DIM}case download plt --case CS4SG1U1{Colors.RESET}.

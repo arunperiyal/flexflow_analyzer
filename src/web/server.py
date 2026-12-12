@@ -73,6 +73,6 @@ def run(root: Optional[str] = None, host: str = '127.0.0.1', port: int = 8080) -
         raise SystemExit(f"Not a directory: {workspace_root}")
 
     app = create_app(workspace_root)
-    print(f"FlexFlow web UI — workspace root: {workspace_root}")
+    print(f"Caspian web UI — workspace root: {workspace_root}")
     print(f"Serving on http://{host}:{port}  (Ctrl+C to stop)")
     app.run(host=host, port=port)

@@ -9,7 +9,7 @@ def print_def_help():
     """Show help for the def command."""
     console = Console()
     console.print()
-    console.print("[bold cyan]FlexFlow Def Command[/bold cyan]")
+    console.print("[bold cyan]Caspian Def Command[/bold cyan]")
     console.print()
     console.print("Inspect and edit parameters and fields in a case's .def file.")
     console.print()

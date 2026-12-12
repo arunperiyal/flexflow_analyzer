@@ -1,6 +1,6 @@
 # FlexFlow Usage Guide
 
-Complete guide to using FlexFlow Manager for simulation analysis.
+Complete guide to using Caspian for simulation analysis.
 
 ## Table of Contents
 
@@ -626,7 +626,7 @@ layers:
 ### Vorticity and QCriterion
 
 The `xVor`, `yVor`, `zVor` in a FlexFlow PLT are sums over the elements at each node (8 times
-the vorticity inside a brick mesh, about 24 in a tetrahedral one). FlexFlow Manager divides
+the vorticity inside a brick mesh, about 24 in a tetrahedral one). Caspian divides
 them out wherever it reads a PLT, and computes `QCriterion` from U,V,W, so ranges and
 isovalues compare between meshes: ±2 suits the wake of a cylinder with D = U = 1.
 

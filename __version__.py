@@ -1,5 +1,5 @@
 """
-FlexFlow Version Information
+Caspian Version Information
 """
 
 __version__ = "2.0.0"
@@ -25,11 +25,11 @@ FEATURES = [
 
 def get_version_string():
     """Get formatted version string"""
-    return f"FlexFlow v{VERSION} ({VERSION_NAME})"
+    return f"Caspian v{VERSION} ({VERSION_NAME})"
 
 def get_full_version_info():
     """Get complete version information"""
-    return f"""FlexFlow Version {VERSION} - {VERSION_NAME}
+    return f"""Caspian Version {VERSION} - {VERSION_NAME}
 
 Build Date:    {BUILD_DATE}
 Python:        {PYTHON_VERSION}

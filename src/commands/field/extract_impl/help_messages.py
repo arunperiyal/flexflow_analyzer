@@ -6,7 +6,7 @@ from ....utils.colors import Colors
 def print_extract_help():
     """Print field extract command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field Extract Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field Extract Command{Colors.RESET}
 
 Extract nodal data from binary PLT files to CSV (Tecplot-free; pure numpy).
 

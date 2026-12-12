@@ -29,7 +29,7 @@ class CaseRunCommand:
         
     def execute(self):
         """Main execution flow"""
-        print(f"[FlexFlow] Starting case: {self.case_dir.name}")
+        print(f"[Caspian] Starting case: {self.case_dir.name}")
         
         # Step 1: Check SLURM availability
         if not self.check_slurm_available():
@@ -54,7 +54,7 @@ class CaseRunCommand:
         is_first_run = self.is_first_run()
         
         if self.clean:
-            print("[FlexFlow] Clean start requested - removing existing OTHD files")
+            print("[Caspian] Clean start requested - removing existing OTHD files")
             is_first_run = True
             if not self.dry_run:
                 self.clean_output_dir()
@@ -69,12 +69,12 @@ class CaseRunCommand:
             if self.from_step:
                 last_tsid = self.from_step
             
-            print(f"[FlexFlow] Restart from timestep: {last_tsid}")
+            print(f"[Caspian] Restart from timestep: {last_tsid}")
             if not self.dry_run:
                 self.update_restart_config(last_tsid)
                 self.log_restart(last_tsid)
         else:
-            print("[FlexFlow] First run - starting from timestep 0")
+            print("[Caspian] First run - starting from timestep 0")
             if not self.dry_run:
                 self.ensure_restart_disabled()
                 self.log_restart(0, first_run=True)
@@ -88,19 +88,19 @@ class CaseRunCommand:
         
         # Submit preFlex only on first run
         if is_first_run:
-            print("[FlexFlow] Submitting preFlex.sh (mesh generation)...")
+            print("[Caspian] Submitting preFlex.sh (mesh generation)...")
             if not self.dry_run:
                 job_ids['preFlex'] = self.submit_job('preFlex.sh')
-                print(f"[FlexFlow] preFlex job submitted: {job_ids['preFlex']}")
+                print(f"[Caspian] preFlex job submitted: {job_ids['preFlex']}")
             else:
                 print("[DRY-RUN] Would submit: preFlex.sh")
         
         # Submit mainFlex with dependency on preFlex if applicable
-        print("[FlexFlow] Submitting mainFlex.sh (main simulation)...")
+        print("[Caspian] Submitting mainFlex.sh (main simulation)...")
         if not self.dry_run:
             dependency = job_ids.get('preFlex')
             job_ids['mainFlex'] = self.submit_job('mainFlex.sh', dependency=dependency)
-            print(f"[FlexFlow] mainFlex job submitted: {job_ids['mainFlex']}")
+            print(f"[Caspian] mainFlex job submitted: {job_ids['mainFlex']}")
             from ...core import case_status
             try:
                 case_status.add_log(self.case_dir, f"main job {job_ids['mainFlex']} submitted: "
@@ -123,15 +123,15 @@ class CaseRunCommand:
         
         # Step 9: Monitor if requested
         if not self.no_monitor:
-            print("\n[FlexFlow] Monitoring job progress...")
+            print("\n[Caspian] Monitoring job progress...")
             print("Press Ctrl+C to stop monitoring (jobs will continue running)")
             try:
                 self.monitor_jobs(job_ids)
             except KeyboardInterrupt:
-                print("\n[FlexFlow] Monitoring stopped (jobs still running)")
+                print("\n[Caspian] Monitoring stopped (jobs still running)")
         else:
-            print("\n[FlexFlow] Jobs submitted. Use 'squeue' to monitor progress.")
-            print(f"[FlexFlow] Run 'case run --case {self.case_dir.name}' again after mainFlex completes.")
+            print("\n[Caspian] Jobs submitted. Use 'squeue' to monitor progress.")
+            print(f"[Caspian] Run 'case run --case {self.case_dir.name}' again after mainFlex completes.")
         
         return True
     
@@ -193,7 +193,7 @@ class CaseRunCommand:
             print("Error: Could not find maxTimeSteps in .def file")
             return False
         
-        print(f"[FlexFlow] Configuration:")
+        print(f"[Caspian] Configuration:")
         print(f"  Problem: {self.problem_name}")
         print(f"  Output dir: {self.output_dir}")
         print(f"  Max timesteps: {self.max_timesteps}")
@@ -380,7 +380,7 @@ class CaseRunCommand:
         if not main_job:
             return
         
-        print(f"[FlexFlow] Monitoring job: {main_job}")
+        print(f"[Caspian] Monitoring job: {main_job}")
         
         while True:
             # Check job status
@@ -391,33 +391,33 @@ class CaseRunCommand:
                 last_tsid = self.get_last_timestep()
                 if last_tsid is not None:
                     progress = (last_tsid / self.max_timesteps) * 100
-                    print(f"[FlexFlow] Progress: {last_tsid}/{self.max_timesteps} ({progress:.1f}%)")
+                    print(f"[Caspian] Progress: {last_tsid}/{self.max_timesteps} ({progress:.1f}%)")
                 else:
-                    print(f"[FlexFlow] Job running, waiting for OTHD file...")
+                    print(f"[Caspian] Job running, waiting for OTHD file...")
             
             elif status == 'PENDING':
-                print(f"[FlexFlow] Job pending in queue...")
+                print(f"[Caspian] Job pending in queue...")
             
             elif status == 'COMPLETED':
-                print(f"[FlexFlow] Job completed!")
+                print(f"[Caspian] Job completed!")
                 
                 # Check if simulation is complete
                 last_tsid = self.get_last_timestep()
                 if last_tsid >= self.max_timesteps:
-                    print(f"[FlexFlow] Simulation complete! Submitting postFlex...")
+                    print(f"[Caspian] Simulation complete! Submitting postFlex...")
                     self.submit_job('postFlex.sh')
                     break
                 else:
-                    print(f"[FlexFlow] Simulation at step {last_tsid}, restarting...")
+                    print(f"[Caspian] Simulation at step {last_tsid}, restarting...")
                     # Restart will be handled by running the command again
                     break
             
             elif status == 'FAILED':
-                print(f"[FlexFlow] Job failed! Check SLURM logs.")
+                print(f"[Caspian] Job failed! Check SLURM logs.")
                 break
             
             elif status is None:
-                print(f"[FlexFlow] Job not found in queue (may have completed)")
+                print(f"[Caspian] Job not found in queue (may have completed)")
                 break
             
             time.sleep(30)
@@ -479,7 +479,7 @@ def show_run_help():
     
     console = Console()
     console.print()
-    console.print("[bold cyan]FlexFlow Case Run Command[/bold cyan]")
+    console.print("[bold cyan]Caspian Case Run Command[/bold cyan]")
     console.print()
     console.print("Submit and monitor SLURM jobs for FlexFlow simulations.")
     console.print()

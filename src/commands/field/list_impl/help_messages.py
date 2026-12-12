@@ -5,11 +5,11 @@ from ....utils.colors import Colors
 
 def print_list_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field List Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field List Command{Colors.RESET}
 
 Print the names you have to know before you can use them. Neither of these is
 discoverable from your data: a colormap lives in matplotlib, and a derived
-variable lives in FlexFlow.
+variable lives in Caspian.
 
 {Colors.BOLD}USAGE:{Colors.RESET}
     field list <what>
@@ -19,7 +19,7 @@ variable lives in FlexFlow.
                      field they suit, plus the ParaView preset names that are
                      accepted and translated. {Colors.YELLOW}-v{Colors.RESET} also lists every
                      colormap installed.
-    {Colors.YELLOW}--variables{Colors.RESET}      Variables FlexFlow can compute when the solver did
+    {Colors.YELLOW}--variables{Colors.RESET}      Variables Caspian can compute when the solver did
                      not write them (lambda2), and what each needs.
 
 {Colors.BOLD}OPTIONS:{Colors.RESET}

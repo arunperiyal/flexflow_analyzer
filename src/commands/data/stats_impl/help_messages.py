@@ -5,7 +5,7 @@ from ....utils.colors import Colors
 
 def print_statistics_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Data Stats Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Data Stats Command{Colors.RESET}
 
 One row per variable instead of one row per timestep.
 

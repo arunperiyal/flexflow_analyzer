@@ -6,7 +6,7 @@ from ....utils.colors import Colors
 def print_out_help():
     """Print case out command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Case Out Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Case Out Command{Colors.RESET}
 
 Build small derived files from a case's own inputs.
 

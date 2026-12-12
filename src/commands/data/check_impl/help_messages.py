@@ -5,7 +5,7 @@ from ....utils.colors import Colors
 
 def print_check_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Data Check Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Data Check Command{Colors.RESET}
 
 Verdicts on the time history.
 
@@ -21,7 +21,7 @@ Verdicts on the time history.
 
 def print_steady_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Data Check Steady Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Data Check Steady Command{Colors.RESET}
 
 Whether the history of a variable has settled into a steady state -- a
 steady oscillation, or a steady value -- and from which tsId it has.

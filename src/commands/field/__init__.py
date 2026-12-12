@@ -256,7 +256,7 @@ class FieldCommand(BaseCommand):
                                  action='store_true',
                                  help='Colormaps for color.preset, grouped by kind')
         list_parser.add_argument('--variables', action='store_true',
-                                 help='Variables FlexFlow can compute (lambda2)')
+                                 help='Variables Caspian can compute (lambda2)')
         list_parser.add_argument('-v', '--verbose', action='store_true',
                                  help='More detail where there is more to show')
         list_parser.add_argument('-h', '--help', action='store_true',
@@ -334,7 +334,7 @@ class FieldCommand(BaseCommand):
 
         console = Console()
         console.print()
-        console.print("[bold cyan]FlexFlow Field Command[/bold cyan]")
+        console.print("[bold cyan]Caspian Field Command[/bold cyan]")
         console.print()
         console.print("Work with binary PLT field data files (Tecplot-free).")
         console.print()

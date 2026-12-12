@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 🌊 The tool is now called Caspian
+
+The command is `caspian`; `flexflow` stays as an alias. Banners, help, the web UI and the
+installer say Caspian. "FlexFlow" still means the solver. `~/.flexflow/` and the
+`flexflow_env` conda environment keep their names. Run `./install.sh` again to get the
+`caspian` command.
+
 ### 🧾 `--json` for `case show`, `data show` and `field render`
 
 One JSON document on stdout, for other programs to read; messages go to stderr.

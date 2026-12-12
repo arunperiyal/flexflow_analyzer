@@ -6,7 +6,7 @@ from ....utils.colors import Colors
 def print_compute_help():
     """Print field compute command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Field Compute Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Field Compute Command{Colors.RESET}
 
 Quantities derived from a surface zone's own elements (Tecplot-free).
 

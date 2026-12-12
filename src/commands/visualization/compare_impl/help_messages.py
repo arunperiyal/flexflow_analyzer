@@ -5,7 +5,7 @@ from src.utils.colors import Colors
 def print_compare_help():
     """Print compare command help."""
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Compare Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Compare Command{Colors.RESET}
 
 Compare data from multiple FlexFlow cases on a single plot.
 

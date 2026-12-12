@@ -110,7 +110,7 @@ def docs_command(args):
     
     if not docs_dir:
         print(f"{Colors.RED}Error:{Colors.RESET} Documentation directory not found", file=sys.stderr)
-        print(f"\nPlease reinstall FlexFlow with --install flag to include documentation.")
+        print(f"\nPlease reinstall Caspian with --install flag to include documentation.")
         return 1
     
     # If no topic specified, list available docs

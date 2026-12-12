@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-FlexFlow Manager: a command-line shell (`ff`) and a Flask web UI for creating,
+Caspian: a command-line shell (`ff`) and a Flask web UI for creating,
 running and analysing FlexFlow riser simulations on an HPC cluster. Python,
 built on the `shellkit` shell framework.
 

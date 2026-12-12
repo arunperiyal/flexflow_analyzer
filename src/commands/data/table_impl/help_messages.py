@@ -5,7 +5,7 @@ from ....utils.colors import Colors
 
 def print_table_help():
     print(f"""
-{Colors.BOLD}{Colors.CYAN}FlexFlow Data Table Command{Colors.RESET}
+{Colors.BOLD}{Colors.CYAN}Caspian Data Table Command{Colors.RESET}
 
 The time history of chosen variables, as a table. {Colors.BOLD}Time runs down the rows{Colors.RESET}
 and variables across the columns.

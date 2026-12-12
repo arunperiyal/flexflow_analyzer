@@ -106,7 +106,7 @@ def ensure(mesh, name, log=print):
         return False
     if name not in DERIVED:
         raise ValueError(
-            "'%s' is not in this mesh and is not a variable FlexFlow can "
+            "'%s' is not in this mesh and is not a variable Caspian can "
             "compute. Present: %s. Computable: %s."
             % (name, ", ".join(sorted(mesh.point_data.keys())),
                ", ".join(names()) or "none"))
