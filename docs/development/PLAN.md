@@ -20,17 +20,25 @@ Status marks: `[ ]` to do, `[x]` done, `[~]` dropped (say why).
 
 ## Open phases
 
-### Phase 74: list the PLTs a remote holds (branch `remote-plt-list`)
+### Phase 74: list and pick the PLTs on a remote (branch `remote-plt-list`)
 
 From the R4 check on the WSL workstation (2026-12-12): no command only lists
-the PLTs of a case on the remote; `case check plt --remote` reads checksums and
-had printed nothing after 5 minutes. Fetching steps that are not a range or a
-`--freq` series takes one call each.
+the PLTs of a case on the remote, and fetching steps that are not a range or a
+`--freq` series takes one call each. Shape agreed with the user the same day.
 
-Design: to be decided with the user before building.
+Design, both on `case download plt`:
 
-- [ ] A listing of the steps on the remote, names and sizes only
-- [ ] `case download plt` for a list of separate steps
+- `--dry-run` lists what would be fetched (step, size, already here or not) and
+  stops. It reads names and sizes only, writes nothing here (no case folder,
+  notes or resume state), and is narrowed by `--t1`, `--t2`, `--freq`,
+  `--time` and `--missing`. With `--json` the list is one JSON document.
+- `--time 100,250,900` takes separate steps. It displaces `use t1:`, `t2:`,
+  `freq:` and `time:`, and is refused beside a typed `--t1`, `--t2` or
+  `--freq`. A step the remote does not have is named.
+
+- [ ] `--time`; tests
+- [ ] `--dry-run` and `--json`; tests
+- [ ] Help text, `docs/usage/`, `CHANGELOG.md`
 
 ### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
 
