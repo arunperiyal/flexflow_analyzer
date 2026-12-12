@@ -45,23 +45,6 @@ Design: to be decided with the user before building.
 - [ ] A listing of the steps on the remote, names and sizes only
 - [ ] `case download plt` for a list of separate steps
 
-### Phase 73: `--json` for `case show`, `data show`, `field render` (branch `json-output`)
-
-From the user (2026-12-12): results another program can read without parsing
-tables.
-
-Design: with `--json`, stdout holds one JSON document and nothing else; all
-other messages go to stderr; the exit code is as without it. The document is
-`{"command", "ok", "cases": [...]}`, one entry per case (several with
-`--case '*'` where the command takes it). A case that failed has `"ok": false`.
-`field render` gives per step the timestep, the files written (absolute paths),
-the seconds and whether it worked, and per case the mode, the colour range and
-the elapsed time.
-
-- [x] `case show --json` and `data show --json`; tests
-- [x] `field render --json`; tests
-- [ ] Help text, `docs/usage/`, `CHANGELOG.md`
-
 ### Phase 71: cleaner layered pictures: fading weak flow, wall gap, plain colour (branch `layers-looks`)
 
 From the user (2026-12-11, `CS4SG3U1P0`, example layered pictures): a plane
@@ -675,6 +658,7 @@ As noted on 2026-11-26.
 | 50 | `shell-completion` | Outer-shell completion scripts ask `main.py --complete` instead of holding command lists |
 | 51 | `remove-config` | The unregistered `config template` command removed; `template` does the job |
 | 52 | `tests-folder` | `test_scripts/` is `tests/`; `pyproject.toml` names it; test helpers are imported without a package prefix because another `tests` package sits in site-packages |
+| 73 | `json-output` | `--json` for `case show`, `data show` and `field render`: one document on stdout, `{command, ok, cases}`, messages on stderr |
 
 ---
 

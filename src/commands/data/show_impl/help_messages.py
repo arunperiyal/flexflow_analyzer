@@ -16,6 +16,7 @@ Run it before `data table` or `data stats` to learn what can be named to --var.
 {Colors.BOLD}OPTIONS:{Colors.RESET}
     {Colors.YELLOW}--othd{Colors.RESET}                 The othd files alone
     {Colors.YELLOW}--oisd{Colors.RESET}                 The oisd files alone
+    {Colors.YELLOW}--json{Colors.RESET}                 One JSON document on stdout, messages on stderr
     {Colors.YELLOW}-v, --verbose{Colors.RESET}          Verbose output
     {Colors.YELLOW}-h, --help{Colors.RESET}             Show this help message
 

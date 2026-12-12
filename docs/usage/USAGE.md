@@ -174,6 +174,20 @@ ff case show --case CS4SG1U1
 ```bash
 ff case show --case CS4SG1U1 --verbose    # Detailed output
 ff case show --case CS4SG1U1 --json       # JSON format
+ff data show --case CS4SG1U1 --json
+ff field render slice --case CS4SG1U1 --timestep 500 --json
+```
+
+`case show`, `data show` and `field render` take `--json`: stdout holds one
+document and nothing else, messages go to stderr, and the exit code is as
+without the flag.
+
+```json
+{"command": "field render", "ok": true,
+ "cases": [{"case": "CS4SG1U1", "path": "...", "ok": true, "mode": "slice",
+            "variable": "xVor", "color_range": [-1.0, 1.0], "elapsed": 6.1,
+            "steps": [{"timestep": 500, "ok": true, "seconds": 6.1,
+                       "files": ["/.../slice_xVor_500.png"]}]}]}
 ```
 
 ### Create New Case

@@ -16,6 +16,7 @@ Display information about a FlexFlow case directory.
     {Colors.YELLOW}case_directory{Colors.RESET}        Path to case directory (optional if context is set)
 
 {Colors.BOLD}OPTIONS:{Colors.RESET}
+    {Colors.YELLOW}--json{Colors.RESET}                 One JSON document on stdout, messages on stderr
     {Colors.YELLOW}-v, --verbose{Colors.RESET}          Show detailed information
     {Colors.YELLOW}-h, --help{Colors.RESET}             Show this help message
 
