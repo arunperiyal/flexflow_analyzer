@@ -270,6 +270,9 @@ def _plt(v):
         s.row('Waiting', f"post job {c['post_now'][0].jobid} is "
                          f"{c['post_now'][0].state.lower()}: nothing is posted or uploaded "
                          f"until it ends")
+    if c.get('earlier_unposted'):
+        s.row('Unposted', f"{steps_text(c['earlier_unposted'])}: of earlier runs, with no PLT "
+                          f"here or on {remote}")
     posts = plan.steps_of('post')
     if len(posts) > 1:
         s.row('Waiting', "submit each post job after the previous one has ended")

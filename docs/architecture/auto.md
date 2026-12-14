@@ -1126,3 +1126,11 @@ the order `auto show` lists. A command that fails stops the stage. One visible c
 records a remote copy with another md5 in the ledger, so the plan made right before the stage holds
 the whole case, where `do_delete` had left only that step's files. `organise vtu --age-hours 24`
 keeps the 24-hour rule for leftovers that the old executor applied itself.
+
+### 13.28 Unposted steps of earlier runs (2026-12-14)
+
+The post rule looked only at the newest run's window, so a restart hid the steps of the runs
+before it that had not been posted yet. Steps below the window with a finished `.out` or an
+ASCII PLT and no whole PLT here or on the remote are now posted too, earliest first
+(`ctx['earlier_unposted']`, the `Unposted` row of `auto show`). Step 0 is left out. A step a
+post job was given and did not make needs you, as in the newest run.

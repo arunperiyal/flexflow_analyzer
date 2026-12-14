@@ -952,3 +952,44 @@ def test_without_a_declaration_files_below_the_restart_step_are_trusted():
                                        for t in range(50, 601, 50)})
     plan = decide(s, CONF, True, True)
     assert 50 not in (plan.ctx.get('stale_plt') or [])
+
+
+def earlier_run(**kw):
+    """The newest run starts at 401; .out 150..300 of the run before it were never posted."""
+    base = dict(live=(401, 600), archive_range=(1, 400), max_steps=600,
+                ledger=recorded(*range(450, 601, 50)),
+                settled=[150, 200, 250, 300, 450, 500, 550, 600],
+                out={t: [] for t in (150, 200, 250, 300, 450, 500, 550, 600)},
+                cloud=cloud_with(50, 100, *range(450, 601, 50)))
+    base.update(kw)
+    return snap(**base)
+
+
+def test_unposted_steps_of_an_earlier_run_are_posted():
+    plan = decide(earlier_run(), CONF, True, True)
+    assert plan.post_jobs == [(150, 300, 50, 'full')] and not plan.needs_you
+    assert plan.ctx['earlier_unposted'] == [150, 200, 250, 300]
+    assert [s.command for s in plan.steps_of('post')] == [
+        'run post full --case case --t1 150 --t2 300 --no-remote']
+
+
+def test_earlier_runs_steps_are_posted_before_the_newest_runs():
+    plan = decide(earlier_run(cloud=cloud_with(50, 100)), CONF, True, True)
+    assert [j[:2] for j in plan.post_jobs] == [(150, 300), (450, 600)]
+    assert [s.now for s in plan.steps_of('post')] == [True, False]
+
+
+def test_an_earlier_step_a_post_job_was_given_and_did_not_make_needs_you():
+    done = Job('7', 'postcase', 'COMPLETED', '', '/c/case', '2026-11-08T10:00:00')
+    plan = decide(earlier_run(ended=[done], post_windows={'7': (150, 200)},
+                              out_time={t: 1_000.0 for t in (150, 200, 250, 300)}),
+                  CONF, True, True)
+    assert plan.post_jobs == [(250, 300, 50, 'full')]
+    assert kinds(plan, 'needs')[0].startswith('Post job 7 ended COMPLETED')
+    assert '150, 200' in kinds(plan, 'needs')[0]
+
+
+def test_step_zero_and_unfinished_out_of_an_earlier_run_are_not_posted():
+    s = earlier_run(out={t: [] for t in (0, 150, 450, 500, 550, 600)},
+                    settled=[0, 450, 500, 550, 600])
+    assert not decide(s, CONF, True, True).post_jobs

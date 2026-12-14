@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `auto`: steps of an earlier run that have `.out` here and no PLT anywhere are now
+  reported and posted, before the newest run's. A restart used to hide them.
+
 ### 📋 `case download plt`: list the remote's PLTs, and fetch separate steps
 
 - `--dry-run` lists what would be fetched (step, size, already here or not) and writes
