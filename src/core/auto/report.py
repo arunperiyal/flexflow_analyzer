@@ -378,7 +378,10 @@ def _rst(v):
             if absent and absent < total:
                 return f"{t} ({absent} of {total} files missing there)"
             return f"{t} (not there)"
-        if cloud is not None:
+        if cloud is not None and c.get('post_now'):
+            s.row('Upload', f"every {conf.upload_rst}: not worked out while post job "
+                            f"{c['post_now'][0].jobid} is {c['post_now'][0].state.lower()}")
+        elif cloud is not None:
             now = ', '.join(reason(t) for t in sorted(todo)) if todo else 'none, up to date'
             s.row('Upload', f"every {conf.upload_rst}"
                             + (f" + the final set {c['rst_final']}" if c.get('rst_final') else '')

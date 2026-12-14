@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `auto show` no longer says restart uploads are up to date while a post job is running.
 - `auto show` suggests `auto apply all ...`; without a target `auto apply` does nothing.
 - `auto`: steps of an earlier run that have `.out` here and no PLT anywhere are now
   reported and posted, before the newest run's. A restart used to hide them.
