@@ -309,7 +309,7 @@ def test_every_action_is_a_command_and_the_rest_is_in_rows(dummy):
     assert waiting.startswith('post job') and 'until it ends' in waiting
 def test_a_case_that_needs_you_has_no_deletion_candidates(dummy):
     sec = report_of(dummy, 'case6')                  # a cut-short binary PLT and a bad post job
-    assert 'auto apply --delete deletes nothing' in dict(sec['plt'].rows)['Deleting']
+    assert 'auto apply all --delete deletes nothing' in dict(sec['plt'].rows)['Deleting']
     results, _, _ = gather(resolve_cases('case6', dummy / 'bare'), 'local')
     ctx = results[0][1].ctx
     assert ctx['delete_hold'] and not ctx['delete_allowed']
@@ -337,7 +337,7 @@ def test_the_footer_does_not_claim_apply_is_missing(dummy, monkeypatch, capsys):
     execute_show(SimpleNamespace(case='case3', remote='local', detail=False, only=None))
     out = ' '.join(capsys.readouterr().out.split())
     assert 'not built yet).' not in out
-    assert '`auto apply --dry-run` lists what it would do: history, uploads, post jobs; `--delete` adds the deletions.' in out
+    assert '`auto apply all --dry-run` lists what it would do: history, uploads, post jobs; `--delete` adds the deletions.' in out
 
 
 def test_the_rst_section_says_what_the_remote_holds_and_what_is_due(dummy):
@@ -450,7 +450,7 @@ def test_no_report_line_says_deleting_is_not_built(dummy):
             assert not any('not built' in a for a in sec.actions)
     thin = [a for a in report_of(dummy, 'case5')['rst'].actions if a.startswith('case organise rst')]
     assert thin
-    assert 'auto apply --delete' in dict(report_of(dummy, 'case5')['rst'].rows)['By hand']
+    assert 'auto apply all --delete' in dict(report_of(dummy, 'case5')['rst'].rows)['By hand']
 
 
 # --- `auto status` offers rows (shellkit 0.1.8) -------------------------------------------

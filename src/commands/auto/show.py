@@ -293,7 +293,7 @@ def execute_show(args) -> int:
                   + (f"[bold red]{needs} need(s) you[/bold red]" if needs
                      else "[green]none needs you[/green]"))
     console.print(upload)
-    console.print("[dim]Nothing was changed. `auto apply --dry-run` lists what it would do: "
+    console.print("[dim]Nothing was changed. `auto apply all --dry-run` lists what it would do: "
                   "history, uploads, post jobs; `--delete` adds the deletions.[/dim]")
     console.rule(style='cyan')
     console.print()
