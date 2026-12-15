@@ -838,6 +838,53 @@ def _unrecorded_copy(w, t) -> bool:
     return not (e and e.get('verified') in ('md5', 'adopted') and e.get('md5'))
 
 
+def _md5_mismatches(w):
+    """A PLT whose copy on the remote has the same size and another md5: one line for all the
+    steps, with which copy is the older one and the command that sends the local one again."""
+    snap, conf, plan, p = w.snap, w.conf, w.plan, w.p
+    steps, when = [], ''
+    for rel, e in sorted(snap.ledger.items()):
+        if not e.get('mismatch'):
+            continue
+        m = re.match(rf'binary/{re.escape(p)}\.(\d+)\.plt$', rel)
+        if not m:
+            plan.add('needs', f"{rel}: the copy on {conf.remote} had another md5 than this file "
+                              f"when a deletion was tried ({e['mismatch']}). Find out which is "
+                              f"right, then send it again.")
+            continue
+        steps.append(int(m.group(1)))
+        when = max(when, e['mismatch'])
+    steps.sort()
+    if not steps:
+        return
+    # the copy there is the older one when it reached the remote before the .out here were
+    # written (a restart wrote the step again) and the local PLT was made after them
+    older, unclear = [], []
+    for t in steps:
+        out, there = snap.out_time.get(t), snap.cloud_mtime.get(f"binary/{p}.{t}.plt")
+        here = snap.binary_time.get(t)
+        (older if out and there and here and there < out <= here else unclear).append(t)
+    text = (f"{steps_phrase(steps)}: the PLT on {conf.remote} has the size of the one here and "
+            f"another md5 (found when a deletion was tried, {when}), so nothing is deleted on "
+            f"its strength.")
+    if older:
+        sends = []
+        for r in stretches(older):          # a short stretch is sent step by step: a range
+            pieces = ([(r.first, r.last, f" --freq {r.step}")] if r.solid     # would send more
+                      else [(t, t, '') for t in sorted({r.first, r.last})])
+            sends += [f"case upload plt --case {snap.name} --t1 {a} --t2 {b}{fr} "
+                      f"--remote {conf.remote}" for a, b, fr in pieces]
+        text += (f" For {steps_text(older)} the copy on {conf.remote} reached it before the .out "
+                 f"here were written and the PLT here was made after them: the copy there is the "
+                 f"older one (a restart may have written the step again). To replace it, which "
+                 f"cannot be undone: `{'`, `'.join(sends)}`.")
+    if unclear:
+        text += (f" For {steps_text(unclear)} the times do not settle which is right "
+                 f"(`case check plt --case {snap.name} --remote {conf.remote}` shows them): find "
+                 f"out before sending.")
+    plan.add('needs', text)
+
+
 def _deletions(w):
     """What may go once its copy on the cloud is checked (not carried out yet)."""
     snap, conf, plan = w.snap, w.conf, w.plan
@@ -845,11 +892,7 @@ def _deletions(w):
         w.p, w.f, w.cloud, w.post_now, w.running, w.covered, w.provisional, w.local_ok, \
         w.stale_rst, w.stale_plt, w.sacct_ok
     state, reached = w.state, w.reached
-    for rel, e in sorted(snap.ledger.items()):
-        if e.get('mismatch'):
-            plan.add('needs', f"{rel}: the copy on {conf.remote} had another md5 than this file "
-                              f"when a deletion was tried ({e['mismatch']}). Find out which is "
-                              f"right, then send it again.")
+    _md5_mismatches(w)
 
     # -- deletions, once the copies on the cloud are checked ----------------------
     # The commands and rows `auto show` prints (ascii, binary, outs, thin) are the hand

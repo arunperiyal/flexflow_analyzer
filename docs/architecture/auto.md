@@ -1134,3 +1134,16 @@ before it that had not been posted yet. Steps below the window with a finished `
 ASCII PLT and no whole PLT here or on the remote are now posted too, earliest first
 (`ctx['earlier_unposted']`, the `Unposted` row of `auto show`). Step 0 is left out. A step a
 post job was given and did not make needs you, as in the newest run.
+
+### 13.29 A copy with another md5: one line, and which copy is older (2026-12-15)
+
+Eight steps of CH4SG3U4P1 and one of CH4SG3U3P1 had a copy on the remote of the same size and
+another md5, and `auto show` gave one identical "find out which is right" line each. Now the
+steps are one line. A copy counts as the older one when it reached the remote before the
+`.out` of its step were written here and the local PLT was written after them (the
+`snap.cloud_mtime`, `out_time` and `binary_time` the plan already holds); then the line gives
+the `case upload plt` that sends the local file again. Otherwise it says the times do not
+settle it and gives no command. Replacing a copy on the remote cannot be undone, so
+`auto apply` never does it. The remote's time is when the file arrived (it is sent over ssh),
+so it shows which copy is older, not which is right. `case check plt --remote` prints the same
+two times on its `differs` line.

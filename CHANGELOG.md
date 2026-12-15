@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `auto show`: PLTs whose copy on the remote has the same size and another md5 are one line,
+  not one per step. It says which copy is the older one (from the times of the `.out`, the local
+  PLT and the remote file) and, when the remote's is older, the `case upload plt` that replaces
+  it. `case check plt --remote` shows the two times on its `differs` line.
 - `auto show` no longer says restart uploads are up to date while a post job is running.
 - `run check`: a `.vols` file is wanted only when `simflow.config` names one; InfiniBand
   warnings are not errors and a repeated message is listed once; `--verbose` is not
