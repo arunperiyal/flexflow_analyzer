@@ -195,6 +195,31 @@ def _post_jobs(todo: List[int], freq: int, ascii_steps) -> Tuple[List[Tuple[int,
     return out, off
 
 
+def _emit_posts(plan, name: str, f: int, earlier_jobs, newest_jobs, already: str):
+    """Add the post steps to the plan: earlier runs' steps first, then the newest run's.
+    Only the first is submitted now. `already` is said of the newest run's first job."""
+    jobs = earlier_jobs + newest_jobs
+    if not jobs:
+        return
+    plan.post_jobs = jobs
+    plan.post = (jobs[0][0], jobs[-1][1],
+                 'convert' if all(j[3] == 'convert' for j in jobs) else 'full')
+    for n, (a, b, d, mode) in enumerate(jobs):
+        freq_part = f" --freq {d}" if (len(jobs) > 1 or d != f) else ''
+        plan.step('plt', 'post', 'post',
+                  f"run post {mode} --case {name} --t1 {a} --t2 {b}{freq_part} --no-remote",
+                  now=(n == 0), note='' if n == 0 else 'after the post job before it has ended')
+        count = len(range(a, b + 1, d))
+        tail = already if n == len(earlier_jobs) else ''
+        plan.add('post', f"Submit `run post {mode} --t1 {a} --t2 {b}{freq_part}`: "
+                         f"{count} output step{'s' if count != 1 else ''} with no PLT yet{tail}")
+    if len(jobs) > 1:
+        why = ("The run changed its output frequency, so it takes" if not earlier_jobs
+               else "These steps take")
+        plan.add('note', f"{why} {len(jobs)} post jobs (one --t1/--t2/--freq each). Submit the "
+                         f"next when the previous has ended.", 'post')
+
+
 class _Work:
     """What the parts of decide() share for one case: the snapshot, the settings,
     the plan being written, and what earlier parts worked out for later ones."""
@@ -589,6 +614,34 @@ def _post(w):
         missed = [t for t in missing if ended_at and t in snap.out_time
                   and snap.out_time[t] < ended_at
                   and (given is None or given[0] <= t <= given[1])]
+        # Steps of earlier runs with .out (or ASCII PLT) here and no PLT anywhere. A restart
+        # moves the window past them, so they are looked for on their own, or nothing would
+        # ever post them.
+        earlier = sorted(t for t in set(snap.settled) | snap.ascii
+                         if 0 < t < lo and (t in snap.out or t in snap.ascii)
+                         and not on_cloud(t) and not local_ok(t))
+        plan.ctx['earlier_unposted'] = earlier
+        earlier_jobs, newest_jobs, already = [], [], ''
+        if earlier:
+            tried = [t for t in earlier if ended_at and t in snap.out_time
+                     and snap.out_time[t] < ended_at
+                     and (given is None or given[0] <= t <= given[1])]
+            if tried:
+                plan.add('needs', f"Post job {last_post.jobid} ended {last_post.state} after the "
+                                  f".out of steps {steps_text(tried)} (an earlier run) were "
+                                  f"written, yet they have no whole PLT here or on the remote. "
+                                  f"Check its log (run list log) before posting them again.")
+            rest = [t for t in earlier if t not in tried]
+            earlier_jobs, off = _post_jobs(rest, f, snap.ascii)
+            plan.add('note', f"Earlier runs: {steps_phrase(earlier, f).lower()} "
+                             f"{'has' if len(earlier) == 1 else 'have'} no PLT on {conf.remote} "
+                             f"or here.", 'post')
+            if off:
+                plan.add('flag', f"{steps_phrase(off, f)} of an earlier run {'is' if len(off) == 1 else 'are'} "
+                                 f"not on a multiple of the spacing around "
+                                 f"{'it' if len(off) == 1 else 'them'}; `run post` only converts "
+                                 f"multiples of its --freq. Post {'it' if len(off) == 1 else 'them'} "
+                                 f"by hand.")
         if lost:
             plan.add('needs', f"{steps_phrase(lost, f)} {'has' if len(lost) == 1 else 'have'} no PLT "
                               f"and no .out anywhere ({conf.remote} or here): lost, or never "
@@ -634,26 +687,11 @@ def _post(w):
                                           f"{'it' if len(off) == 1 else 'them'}; `run post` only "
                                           f"converts multiples of its --freq. Post "
                                           f"{'it' if len(off) == 1 else 'them'} by hand.")
-                    plan.post_jobs = jobs
-                    if jobs:
-                        plan.post = (jobs[0][0], jobs[-1][1],
-                                     'convert' if all(j[3] == 'convert' for j in jobs) else 'full')
-                    for n, (a, b, d, mode) in enumerate(jobs):
-                        freq_part = f" --freq {d}" if (len(jobs) > 1 or d != f) else ''
-                        plan.step('plt', 'post', 'post',
-                                  f"run post {mode} --case {name} --t1 {a} --t2 {b}{freq_part} "
-                                  f"--no-remote", now=(n == 0),
-                                  note='' if n == 0 else 'after the post job before it has ended')
-                        count = len(range(a, b + 1, d))
-                        already = (f"; the {len(have)} before {todo[0]} have one ({where})"
-                                   if have and n == 0 else '')
-                        plan.add('post', f"Submit `run post {mode} --t1 {a} --t2 {b}{freq_part}`: "
-                                         f"{count} output step{'s' if count != 1 else ''} "
-                                         f"with no PLT yet{already}")
-                    if len(jobs) > 1:
-                        plan.add('note', f"The run changed its output frequency, so it takes "
-                                         f"{len(jobs)} post jobs (one --freq each). Submit the next "
-                                         f"when the previous has ended.", 'post')
+                    newest_jobs = jobs
+                    already = (f"; the {len(have)} before {todo[0]} have one ({where})"
+                               if have else '')
+
+        _emit_posts(plan, name, f, earlier_jobs, newest_jobs, already)
         later = [t for t in snap.out if pending and provisional(t)]
         plan.ctx['later'] = sorted(later)
         if later:

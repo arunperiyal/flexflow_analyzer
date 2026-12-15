@@ -2,6 +2,7 @@
 
 import os
 import re
+from collections import Counter
 from pathlib import Path
 from datetime import datetime
 from rich.console import Console
@@ -92,7 +93,7 @@ def _execute_check_on_case(case_dir: Path, args):
         results['executables'] = check_executable_paths(case_dir, verbose, console)
 
     # Display summary
-    display_summary(results, console)
+    display_summary(results, console, verbose)
 
     # 5. Check last SLURM job status
     console.print()
@@ -129,9 +130,13 @@ def check_required_files(case_dir, verbose, console):
         'simflow.config': 'Simulation configuration',
         '*.geo': 'Geometry file for mesh generation',
         '*.def': 'Problem definition file',
-        '*.srfs': 'Surface definitions',
-        '*.vols': 'Volume definitions'
+        '*.srfs': 'Surface definitions'
     }
+    # a volume file is read only when simflow.config names one
+    from src.core.simflow_config import SimflowConfig
+    vols = SimflowConfig.find(case_dir).get('vols')
+    if vols:
+        required_files[vols] = 'Volume definitions'
 
     results = []
 
@@ -188,7 +193,7 @@ def check_required_directories(case_dir, verbose, console):
             if verbose:
                 console.print(f"  [green]✓[/green] {dir_name}/ - {description}")
         else:
-            results.append(('✗', dir_name + '/', description, 'yellow'))
+            results.append(('⚠', dir_name + '/', description, 'yellow'))
             if verbose:
                 console.print(f"  [yellow]✗[/yellow] {dir_name}/ - {description} [dim](will be created)[/dim]")
 
@@ -378,7 +383,7 @@ def check_executable_paths(case_dir, verbose, console):
     return results
 
 
-def display_summary(results, console):
+def display_summary(results, console, verbose=False):
     """Display validation summary."""
     console.print()
     console.print("[bold cyan]Validation Summary:[/bold cyan]")
@@ -425,8 +430,9 @@ def display_summary(results, console):
         console.print("[bold red]✗ Case directory has errors![/bold red]")
         console.print()
         console.print("[dim]Please fix the errors before submitting jobs.[/dim]")
-        console.print("[dim]Run with --verbose for more details:[/dim]")
-        console.print("[dim]  run check --verbose[/dim]")
+        if not verbose:
+            console.print("[dim]Run with --verbose for more details:[/dim]")
+            console.print("[dim]  run check --verbose[/dim]")
 
     console.print()
 
@@ -480,7 +486,7 @@ Also checks the status of the last submitted SLURM job.
     • *.geo - Geometry file for mesh generation
     • *.def - Problem definition file
     • *.srfs - Surface definitions
-    • *.vols - Volume definitions
+    • the volume file simflow.config names with vols =, if it does
 
     {Colors.GREEN}Directories:{Colors.RESET}
     • othd_files/ - OTHD output storage
@@ -559,6 +565,10 @@ def extract_job_id_from_filename(filename: str) -> str:
     return "Unknown"
 
 
+# Open MPI's complaints about the InfiniBand device: printed by jobs that run well
+INTERCONNECT_NOISE = re.compile(r'OpenFabrics|mlx5_\d|openib|error obtaining device attributes')
+
+
 def check_slurm_output_for_errors(slurm_file: Path) -> tuple:
     """
     Check SLURM output file for errors.
@@ -608,6 +618,8 @@ def check_slurm_output_for_errors(slurm_file: Path) -> tuple:
             
             # Search for error keywords
             for i, line in enumerate(lines):
+                if INTERCONNECT_NOISE.search(line):
+                    continue
                 for keyword in error_keywords:
                     if keyword in line and line.strip():
                         error_messages.append(line.strip())
@@ -615,6 +627,10 @@ def check_slurm_output_for_errors(slurm_file: Path) -> tuple:
     except Exception as e:
         return 'failure', [f"Could not read SLURM file: {str(e)}"]
     
+    # every rank says the same thing: each message once, with its count
+    error_messages = [m if n == 1 else f"{m} ({n} times)"
+                      for m, n in Counter(error_messages).items()]
+
     # Determine status
     if error_messages:
         return 'failure', error_messages
@@ -748,7 +764,9 @@ def check_last_slurm_status(case_dir: Path, verbose: bool, console: Console):
         for i, error in enumerate(displayed_errors, 1):
             # Truncate long error messages
             if len(error) > 120:
-                error = error[:117] + "..."
+                count = re.search(r' \(\d+ times\)$', error)
+                tail = count.group(0) if count else ''
+                error = error[:117 - len(tail)] + "..." + tail
             console.print(f"  [red]{i}.[/red] {error}")
         
         if len(error_messages) > 10:

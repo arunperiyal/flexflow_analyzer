@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `auto show` no longer says restart uploads are up to date while a post job is running.
+- `run check`: a `.vols` file is wanted only when `simflow.config` names one; InfiniBand
+  warnings are not errors and a repeated message is listed once; `--verbose` is not
+  suggested when it was used; a missing `binary/` is a warning, not an error.
+- `auto show` suggests `auto apply all ...`; without a target `auto apply` does nothing.
+- `auto`: steps of an earlier run that have `.out` here and no PLT anywhere are now
+  reported and posted, before the newest run's. A restart used to hide them.
+
 ### 📋 `case download plt`: list the remote's PLTs, and fetch separate steps
 
 - `--dry-run` lists what would be fetched (step, size, already here or not) and writes

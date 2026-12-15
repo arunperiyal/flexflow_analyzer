@@ -27,8 +27,8 @@ def _predate(steps):
     return 'predates' if len(steps) == 1 else 'predate'
 
 
-# `auto apply` alone never deletes; `--delete` does it, checking each file again right before
-BY_HAND = ("auto apply does not delete unless asked (auto apply --delete); "
+# `auto apply all` alone never deletes; `--delete` does it, checking each file again right before
+BY_HAND = ("auto apply does not delete unless asked (auto apply all --delete); "
            "or run the delete commands below yourself")
 
 
@@ -270,11 +270,14 @@ def _plt(v):
         s.row('Waiting', f"post job {c['post_now'][0].jobid} is "
                          f"{c['post_now'][0].state.lower()}: nothing is posted or uploaded "
                          f"until it ends")
+    if c.get('earlier_unposted'):
+        s.row('Unposted', f"{steps_text(c['earlier_unposted'])}: of earlier runs, with no PLT "
+                          f"here or on {remote}")
     posts = plan.steps_of('post')
     if len(posts) > 1:
         s.row('Waiting', "submit each post job after the previous one has ended")
     if c.get('delete_hold'):
-        s.row('Deleting', "auto apply --delete deletes nothing while the case needs you "
+        s.row('Deleting', "auto apply all --delete deletes nothing while the case needs you "
                           "(see Needs you); the commands below check each file when they run")
     gone = [f"{kind} {steps_text(c[key])}" for kind, key in (('ASCII', 'del_ascii'),
                                                                ('binary', 'del_binary'))
@@ -375,7 +378,10 @@ def _rst(v):
             if absent and absent < total:
                 return f"{t} ({absent} of {total} files missing there)"
             return f"{t} (not there)"
-        if cloud is not None:
+        if cloud is not None and c.get('post_now'):
+            s.row('Upload', f"every {conf.upload_rst}: not worked out while post job "
+                            f"{c['post_now'][0].jobid} is {c['post_now'][0].state.lower()}")
+        elif cloud is not None:
             now = ', '.join(reason(t) for t in sorted(todo)) if todo else 'none, up to date'
             s.row('Upload', f"every {conf.upload_rst}"
                             + (f" + the final set {c['rst_final']}" if c.get('rst_final') else '')
