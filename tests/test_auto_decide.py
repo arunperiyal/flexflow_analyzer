@@ -993,3 +993,43 @@ def test_step_zero_and_unfinished_out_of_an_earlier_run_are_not_posted():
     s = earlier_run(out={t: [] for t in (0, 150, 450, 500, 550, 600)},
                     settled=[0, 450, 500, 550, 600])
     assert not decide(s, CONF, True, True).post_jobs
+
+
+def mismatched(steps, **kw):
+    """Steps 450..600 on the cloud, their local PLTs whole, and the cloud copies marked as
+    having another md5 than the local files."""
+    binary = {t: PltCheck(Path(f'b/{t}'), True, '', 424, 424) for t in steps}
+    ledger = recorded(*range(450, 601, 50))
+    for t in steps:
+        ledger[f"binary/riser.{t}.plt"]['mismatch'] = '2026-12-10 23:30:18'
+    return snap(cloud=cloud_with(*range(50, 601, 50)), binary=binary, ledger=ledger, **kw)
+
+
+def test_steps_with_another_md5_are_one_line_and_say_which_copy_is_older():
+    s = mismatched((450, 500, 550, 600),
+                   out_time={t: 2000.0 for t in (450, 500, 550, 600)},
+                   binary_time={t: 3000.0 for t in (450, 500, 550, 600)},
+                   cloud_mtime={f"binary/riser.{t}.plt": 1000.0 for t in (450, 500, 550, 600)})
+    got = kinds(decide(s, CONF, True, True), 'needs')
+    assert len(got) == 1
+    assert got[0].startswith('Steps 450–600 every 50 (4 steps): the PLT on local has the size')
+    assert 'the copy there is the older one' in got[0]
+    assert '`case upload plt --case case --t1 450 --t2 600 --freq 50 --remote local`' in got[0]
+
+
+def test_when_the_times_do_not_settle_it_no_command_to_send_is_given():
+    # the copy on the remote came after the .out here: it may be the right one
+    s = mismatched((450, 500),
+                   out_time={450: 2000.0, 500: 2000.0}, binary_time={450: 3000.0, 500: 3000.0},
+                   cloud_mtime={'binary/riser.450.plt': 2500.0, 'binary/riser.500.plt': 2500.0})
+    got = kinds(decide(s, CONF, True, True), 'needs')
+    assert len(got) == 1 and 'case upload plt' not in got[0]
+    assert 'the times do not settle which is right' in got[0]
+
+
+def test_a_short_stretch_is_sent_step_by_step():
+    s = mismatched((450, 500), out_time={450: 2000.0, 500: 2000.0},
+                   binary_time={450: 3000.0, 500: 3000.0},
+                   cloud_mtime={'binary/riser.450.plt': 1000.0, 'binary/riser.500.plt': 1000.0})
+    text = kinds(decide(s, CONF, True, True), 'needs')[0]
+    assert '--t1 450 --t2 450 --remote local`, `case upload plt --case case --t1 500 --t2 500' in text

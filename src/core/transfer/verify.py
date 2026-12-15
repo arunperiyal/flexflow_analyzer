@@ -14,12 +14,24 @@ relies on the remote copy.
 """
 
 import re
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 from .cloud import file_md5
 from ..plt_valid import check_plt
+
+
+def _which_is_older(here: float, there: Optional[float]) -> str:
+    """'; written here <time>, reached the remote <time>: the copy there is older', or '' when
+    the remote gave no time. A file sent over ssh has the time it arrived, not the time it was
+    made, so this says which copy is the older one, not which one is right."""
+    if there is None:
+        return ''
+    fmt = lambda t: time.strftime('%Y-%m-%d %H:%M', time.localtime(t))
+    older = 'the copy there is older' if there < here else 'the copy there is newer'
+    return f"; written here {fmt(here)}, reached the remote {fmt(there)}: {older}"
 
 
 @dataclass
@@ -122,6 +134,7 @@ def verify_plts(case_dir, problem: str, cloud, remote_name: str, ledger=None,
             if m and f.is_file() and _picked(int(m.group(1)), window, freq):
                 here[int(m.group(1))] = f
     listing = cloud.listing(case)
+    when_there = getattr(listing, 'mtimes', None) or {}
     there = {}
     for rel, size in listing.items():
         head, _, name = rel.rpartition('/')
@@ -177,7 +190,8 @@ def verify_plts(case_dir, problem: str, cloud, remote_name: str, ledger=None,
             result.size_only.append(name)
             done(name, rel, "same size (the remote gave no md5)", dict(entry, verified='size'))
         elif theirs != mine:
-            result.differs[name] = f"md5 {mine} here, {theirs} there"
+            result.differs[name] = (f"md5 {mine} here, {theirs} there"
+                                    + _which_is_older(before.st_mtime, when_there.get(rel)))
             done(name, rel, "differs: same size, another md5")
         else:
             result.verified.append(name)

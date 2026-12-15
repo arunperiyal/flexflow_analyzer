@@ -257,3 +257,17 @@ def test_the_command_needs_a_remote_it_knows(world, capsys):
 def test_without_remote_the_plain_check_still_runs(world, capsys):
     assert run(world, remote=None) is None
     assert 'PLT file check' in capsys.readouterr().out
+
+
+def test_a_differing_copy_says_which_one_is_older(world):
+    import os
+    copy = world.there / 'riser.200.plt'
+    data = bytearray(copy.read_bytes())
+    data[-1] ^= 0xFF
+    copy.write_bytes(bytes(data))
+    os.utime(copy, (1_000_000_000, 1_000_000_000))               # reached the remote long ago
+    result, _ = verify(world)
+    assert result.differs['riser.200.plt'].startswith('md5 ')
+    assert 'the copy there is older' in result.differs['riser.200.plt']
+    os.utime(copy, (4_000_000_000, 4_000_000_000))
+    assert 'the copy there is newer' in verify(world)[0].differs['riser.200.plt']
