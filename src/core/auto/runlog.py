@@ -10,6 +10,8 @@ pasted into a conversation). Also the lock that keeps two runs off one folder.
 import os
 import re
 import socket
+import threading
+import signal
 import time
 from datetime import datetime
 from pathlib import Path
@@ -24,13 +26,22 @@ class AutoLockError(RuntimeError):
     pass
 
 
+def _exit_on_term(signum, frame):
+    raise SystemExit(128 + signum)
+
+
 class FolderLock:
     """auto_logs/apply.lock, created with O_EXCL and holding host, pid and time.
-    A lock older than STALE_SECS is taken over (a run that was killed)."""
+    A lock older than STALE_SECS is taken over (a run that was killed).
+
+    While it is held, SIGTERM ends the run by SystemExit, so the lock is
+    removed: a job out of walltime would otherwise leave it, and no run could
+    start in the folder for STALE_SECS."""
 
     def __init__(self, folder):
         self.path = logs_dir(folder) / 'apply.lock'
         self.held = False
+        self._old_term = None
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -52,6 +63,8 @@ class FolderLock:
                 f.write(f"{socket.gethostname()} pid {os.getpid()} "
                         f"{time.strftime('%Y-%m-%d %H:%M:%S')}")
             self.held = True
+            if threading.current_thread() is threading.main_thread():
+                self._old_term = signal.signal(signal.SIGTERM, _exit_on_term)
             return self
         raise AutoLockError(f"could not take {self.path}")
 
@@ -59,6 +72,9 @@ class FolderLock:
         if self.held:
             self.path.unlink(missing_ok=True)
             self.held = False
+        if self._old_term is not None:
+            signal.signal(signal.SIGTERM, self._old_term)
+            self._old_term = None
 
 
 class RunLog:

@@ -669,7 +669,7 @@ the main job submits its successor with --dependency=afterany. Nothing is delete
 WATCH_DELETE=1 is set for the case. To be built after the cluster probe shows a job can
 submit its successor.
 
-- [ ] T77.1 A watcher function in mainFlex.sh, run in the background: every few hours `auto apply all` for the case without
+- [x] T77.1 A watcher function in mainFlex.sh, run in the background: every few hours `auto apply all` for the case without
   --delete; a failed round is logged and tried again; a STOP file ends it
 - [ ] T77.2 Resume point: pick the newest complete .rst set (all nsg parts, none empty
   or short) and set restartTsId to it; refuse when there is none

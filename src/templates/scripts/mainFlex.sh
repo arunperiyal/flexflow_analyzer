@@ -185,6 +185,78 @@ if [ "$APPLY_RESTART" -eq 1 ]; then
     echo ""
 fi
 
+# >>> watcher >>>
+# -----------------------------------------------------------------------------
+# Watcher: runs beside the solver for a run nobody will log in to look at
+# -----------------------------------------------------------------------------
+# With WATCH=1, every WATCH_EVERY seconds: `auto apply all` for this case
+# (history, uploads to WATCH_REMOTE, a post job). It deletes nothing. A round
+# that fails is logged in watch.log and tried again. `touch STOP` in the case
+# folder ends it.
+WATCH=0
+WATCH_EVERY=${WATCH_EVERY:-10800}       # between rounds
+WATCH_LIMIT=${WATCH_LIMIT:-10800}       # a round longer than this is stopped
+WATCH_REMOTE=${WATCH_REMOTE:-cloud}
+WATCH_PID=""
+
+watch_log() { echo "$(date '+%F %T')  $*" >> "$SLURM_SUBMIT_DIR/watch.log"; }
+
+# Sets FF_PYTHON and FF_MAIN (both may be given in the environment) from the
+# installed `caspian` or `flexflow` launcher
+watch_find_caspian() {
+    local launcher dir env base
+    launcher=$(command -v caspian || command -v flexflow)
+    if [ -z "${FF_MAIN:-}" ] && [ -n "$launcher" ]; then
+        dir=$(sed -n 's/^FLEXFLOW_DIR="\{0,1\}\([^"]*\).*/\1/p' "$launcher" | head -1)
+        FF_MAIN=${dir:+$dir/main.py}
+    fi
+    if [ -z "${FF_PYTHON:-}" ] && [ -n "$launcher" ]; then
+        env=$(sed -n 's/^CONDA_ENV="\{0,1\}\([^"]*\).*/\1/p' "$launcher" | head -1)
+        for base in "$HOME/.conda" "$HOME/miniconda3" "$HOME/anaconda3" "$HOME/miniforge3"; do
+            [ -x "$base/envs/${env:-flexflow_env}/bin/python" ] \
+                && FF_PYTHON="$base/envs/${env:-flexflow_env}/bin/python" && break
+        done
+    fi
+    [ -f "${FF_MAIN:-}" ] && [ -x "${FF_PYTHON:-}" ]
+}
+
+watcher() {
+    local child="" case_dir="$SLURM_SUBMIT_DIR"
+    trap '[ -n "$child" ] && kill "$child" 2>/dev/null; wait; exit 0' TERM
+    watch_log "watcher of job ${SLURM_JOB_ID:-?}: every ${WATCH_EVERY}s, to ${WATCH_REMOTE}"
+    while :; do
+        sleep "$WATCH_EVERY" & child=$!
+        wait "$child"
+        [ -f "$case_dir/STOP" ] && break
+        watch_log "round started"
+        # from the folder of cases, where .cases.yml is
+        ( cd "$case_dir/.." && exec timeout "$WATCH_LIMIT" "$FF_PYTHON" "$FF_MAIN" \
+            auto apply all --case "$(basename "$case_dir")" --remote "$WATCH_REMOTE" --yes \
+        ) >> "$case_dir/watch.log" 2>&1 & child=$!
+        wait "$child" && watch_log "round done" \
+            || watch_log "round failed (exit $?): tried again in ${WATCH_EVERY}s"
+    done
+    watch_log "STOP file: the watcher ends"
+}
+
+watch_start() {
+    [ "$WATCH" = 1 ] || return 0
+    if ! watch_find_caspian; then
+        watch_log "caspian not found (set FF_PYTHON and FF_MAIN): no watcher for this job"
+        return 0
+    fi
+    watcher &
+    WATCH_PID=$!
+}
+
+watch_stop() {
+    [ -n "$WATCH_PID" ] || return 0
+    kill "$WATCH_PID" 2>/dev/null
+    wait "$WATCH_PID" 2>/dev/null
+    WATCH_PID=""
+}
+# <<< watcher <<<
+
 # -----------------------------------------------------------------------------
 # Validate executables
 # -----------------------------------------------------------------------------

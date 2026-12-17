@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `mainFlex.sh` has a watcher, off unless `WATCH=1`: beside the solver it runs `auto apply all`
+  for the case every few hours, deletes nothing, and ends when a `STOP` file is in the case.
+- `auto apply` stopped by SIGTERM (a job out of walltime) removes its folder lock.
 - `auto show`: PLTs whose copy on the remote has the same size and another md5 are one line,
   not one per step. It says which copy is the older one (from the times of the `.out`, the local
   PLT and the remote file) and, when the remote's is older, the `case upload plt` that replaces
