@@ -121,3 +121,22 @@ def test_the_restart_sets_that_stay_are_the_grid_the_newest_and_the_restart_poin
     delete('case13')
     names = {n for n in files(dummy, 'case13') if n.endswith('.rst')}
     assert {int(n.split('.')[1].split('_')[0]) for n in names} == {200, 400, 600, 800, 1000}
+
+
+def test_run_files_only_takes_out_and_rst_and_no_plt(dummy):
+    """--delete-run-files: and the .out of a step only when the remote has its PLT."""
+    (dummy / 'cloud' / 'bare' / 'case13' / 'binary' / 'riser.900.plt').unlink()
+    before = files(dummy, 'case13')
+    assert delete('case13', delete_run_files=True) == 0
+    gone = before - files(dummy, 'case13')
+    assert not any(n.endswith('.plt') for n in gone)
+    for t in (800, 850, 950, 1000):
+        assert {f'RUN_1/riser.{t}_{k}.out' for k in range(4)} <= gone
+    assert not any('.900_' in n and n.endswith('.out') for n in gone)     # not on the remote
+    assert {f'RUN_1/riser.750_{k}.rst' for k in range(4)} <= gone
+
+
+def test_run_files_only_keeps_an_out_newer_than_its_plt(dummy):
+    before = files(dummy, 'case15')
+    assert delete('case15', delete_run_files=True) == 0
+    assert not any(n.endswith(('.out', '.plt')) for n in before - files(dummy, 'case15'))

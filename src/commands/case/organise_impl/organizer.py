@@ -603,7 +603,8 @@ class CaseOrganizer(HistoryMixin):
                 stood[step] = 'PLT not checked (--no-verify)'
                 return None
             if step not in verdict:
-                stand_in = chain.for_out(step, out_by_step.get(step, []))
+                stand_in = chain.for_out(step, out_by_step.get(step, []),
+                                         on_remote=getattr(self.args, 'on_remote', False))
                 if stand_in.ok:
                     verdict[step] = None
                     stood[step] = stand_in.why

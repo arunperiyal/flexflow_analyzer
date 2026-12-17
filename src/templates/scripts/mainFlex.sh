@@ -116,10 +116,13 @@ echo ""
 # Watcher: runs beside the solver for a run nobody will log in to look at
 # -----------------------------------------------------------------------------
 # With WATCH=1, every WATCH_EVERY seconds: `auto apply all` for this case
-# (history, uploads to WATCH_REMOTE, a post job). It deletes nothing. A round
+# (history, uploads to WATCH_REMOTE, a post job). It deletes nothing unless
+# WATCH_DELETE=1: then each round also removes the .out whose PLT is verified on
+# the remote and thins the .rst (keep_rst, keep_newest_rst). A round
 # that fails is logged in watch.log and tried again. `touch STOP` in the case
 # folder ends it.
 WATCH=0
+WATCH_DELETE=0
 WATCH_EVERY=${WATCH_EVERY:-10800}       # between rounds
 WATCH_LIMIT=${WATCH_LIMIT:-10800}       # a round longer than this is stopped
 WATCH_REMOTE=${WATCH_REMOTE:-cloud}
@@ -150,7 +153,8 @@ watch_find_caspian() {
 }
 
 watcher() {
-    local child="" case_dir="$SLURM_SUBMIT_DIR"
+    local child="" case_dir="$SLURM_SUBMIT_DIR" delete=()
+    [ "$WATCH_DELETE" = 1 ] && delete=(--delete-run-files)
     trap '[ -n "$child" ] && kill "$child" 2>/dev/null; wait; exit 0' TERM
     watch_log "watcher of job ${SLURM_JOB_ID:-?}: every ${WATCH_EVERY}s, to ${WATCH_REMOTE}"
     while :; do
@@ -160,7 +164,7 @@ watcher() {
         watch_log "round started"
         # from the folder of cases, where .cases.yml is
         ( cd "$case_dir/.." && exec timeout "$WATCH_LIMIT" "$FF_PYTHON" "$FF_MAIN" \
-            auto apply all --case "$(basename "$case_dir")" --remote "$WATCH_REMOTE" --yes \
+            auto apply all --case "$(basename "$case_dir")" --remote "$WATCH_REMOTE" "${delete[@]}" --yes \
         ) >> "$case_dir/watch.log" 2>&1 & child=$!
         wait "$child" && watch_log "round done" \
             || watch_log "round failed (exit $?): tried again in ${WATCH_EVERY}s"

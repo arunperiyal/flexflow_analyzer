@@ -213,6 +213,9 @@ class CaseCommand(BaseCommand):
                 sub.add_argument('--no-verify', action='store_true',
                                  help='Delete every .out in --t1/--t2 without a PLT standing in '
                                       'for it (steps with no PLT lose their field data)')
+                sub.add_argument('--on-remote', action='store_true',
+                                 help='Delete a step only when its binary PLT has a verified '
+                                      'copy on --remote')
             organise_flags(sub, 'out/rst')
 
         # case organise plt

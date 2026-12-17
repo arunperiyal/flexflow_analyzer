@@ -175,13 +175,31 @@ class Chain:
             return None
         return StandIn(True, 'remote', f"{binary.name} is on the remote, as verified")
 
-    def for_out(self, step: int, out_paths: Iterable) -> StandIn:
-        """What stands in for the .out files of a step."""
+    def _remote_only(self, step: int, newest: Optional[float], tried: list) -> StandIn:
+        binary = self.binary_path(step)
+        written = self.remote.written(step)
+        if written is None:
+            tried.append(f"no verified copy of {binary.name} on the remote"
+                         + (f" ({self.remote.problem})" if self.remote.problem else ''))
+        elif binary.is_file() and not self.binary_check(step).ok:
+            tried.append(f"binary/{binary.name} is {self.binary_check(step).reason}")
+        elif newest is not None and written < newest:
+            tried.append(f"the copy of {binary.name} on the remote is older than its .out")
+        else:
+            return StandIn(True, 'remote', f"{binary.name} is on the remote, as verified")
+        return StandIn(False, why='; '.join(tried), found=binary.is_file() or written is not None)
+
+    def for_out(self, step: int, out_paths: Iterable, on_remote: bool = False) -> StandIn:
+        """What stands in for the .out files of a step. With `on_remote` only a
+        good copy of the binary PLT on the remote does, newer than the .out: a
+        PLT that is only on this machine is not enough."""
         try:
             newest = max((_mtime(p) for p in out_paths), default=None)
         except OSError as e:
             return StandIn(False, why=f"cannot read the .out: {e.strerror or e}", found=True)
         tried = []
+        if on_remote:
+            return self._remote_only(step, newest, tried)
         ascii_plt = self.ascii_path(step)
         if ascii_plt is not None and ascii_plt.is_file():
             check = self.ascii_check(step)

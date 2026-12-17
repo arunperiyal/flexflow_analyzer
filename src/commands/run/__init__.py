@@ -108,6 +108,8 @@ class RunCommand(BaseCommand):
         main_parser.add_argument('--dependency', type=str, metavar='JOB_ID', help='Job dependency')
         main_parser.add_argument('--watch', action='store_true',
                                  help='Watch the run and submit a follow-on job')
+        main_parser.add_argument('--watch-delete', action='store_true',
+                                 help='With --watch: also delete verified .out and thin .rst')
         main_parser.add_argument('--partition', type=str, metavar='NAME', help='Apply partition header to script')
         main_parser.add_argument('--account', type=str, metavar='NAME', help='Set SLURM account (passed to sbatch)')
         main_parser.add_argument('--qos', type=str, metavar='NAME', help='Set SLURM QOS (passed to sbatch)')

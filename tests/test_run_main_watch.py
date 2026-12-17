@@ -92,3 +92,12 @@ def test_a_mistyped_job_id_is_refused_while_the_case_has_a_main_job(tmp_path, mo
         _submit(tmp_path, monkeypatch, '127156', queued=['1271560'])
     assert '127156 is not a main job of this case' in ' '.join(capsys.readouterr().out.split())
     assert '\nWATCH=1' not in (tmp_path / 'mainFlex.sh').read_text()
+
+
+def test_watch_delete_is_switched_on_and_off_with_the_submit(tmp_path):
+    script = _case(tmp_path)
+    assert set_watch(script, Namespace(yes=True, watch_delete=True), Console())
+    assert '\nWATCH_DELETE=1\n' in script.read_text()
+    unset_watch(script)
+    text = script.read_text()
+    assert '\nWATCH_DELETE=0\n' in text and '\nWATCH=0\n' in text

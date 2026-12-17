@@ -202,3 +202,8 @@ def test_a_refused_follow_on_changes_nothing_and_submits_nothing(tmp_path):
                 SLURM_SUBMIT_DIR=str(tmp_path), SLURM_JOB_ID='222')
     assert got.returncode == 0 and 'STOP file' in got.stdout and 'went on' not in got.stdout
     assert (tmp_path / 'simflow.config').read_text() == '#restartTsId = 10\n'
+
+
+def test_it_deletes_run_files_only_when_asked(tmp_path):
+    _, log = _run(tmp_path, 'WATCH_DELETE=1; watch_start; sleep 1; watch_stop')
+    assert '--remote cloud --delete-run-files --yes\n' in log

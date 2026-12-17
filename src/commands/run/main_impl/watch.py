@@ -39,7 +39,7 @@ def lost_lines(old: str, new: str) -> list:
         return [l.strip() for l in text.splitlines()
                 if l.strip() and not l.strip().startswith('#')]
     have = set(commands(new))
-    return [l for l in commands(old) if l not in have and not re.match(r'WATCH=[01]', l)]
+    return [l for l in commands(old) if l not in have and not re.match(r'WATCH(_DELETE)?=[01]', l)]
 
 
 def _backup(script: Path) -> Path:
@@ -55,11 +55,18 @@ def set_watch(script: Path, args, console, dry: bool = False) -> bool:
     would go and asks first (--yes skips the question). False when nothing was
     changed and the job must not be submitted."""
     old = script.read_text()
+    delete = bool(getattr(args, 'watch_delete', False))
     try:
         new = watched(old, TEMPLATE.read_text())
+        if delete:
+            new = re.sub(r'^WATCH_DELETE=0', 'WATCH_DELETE=1', new, flags=re.M)
     except ValueError as e:
         console.print(f"[red]{script.name} is left as it is:[/red] {e}")
         return False
+    if delete:
+        console.print("[yellow]--watch-delete:[/yellow] while the job runs, with no question "
+                      "asked, .out files whose PLT is verified on the remote are deleted and "
+                      ".rst sets are thinned (keep_rst)")
     if new == old:
         return True
     lost = lost_lines(old, new)
@@ -93,6 +100,6 @@ def set_watch(script: Path, args, console, dry: bool = False) -> bool:
 def unset_watch(script: Path):
     """A submit without --watch: WATCH=0, so no watcher and no follow-on job."""
     text = script.read_text()
-    new = re.sub(r'^WATCH=1\b', 'WATCH=0', text, flags=re.M)
+    new = re.sub(r'^WATCH(_DELETE)?=1\b', r'WATCH\1=0', text, flags=re.M)
     if new != text:
         script.write_text(new)

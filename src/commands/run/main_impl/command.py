@@ -905,6 +905,9 @@ def submit_main_job(script_path, case_dir, args, console):
         return
 
     watch = bool(getattr(args, 'watch', False))
+    if getattr(args, 'watch_delete', False) and not watch:
+        console.print("[red]Not submitted:[/red] --watch-delete goes with --watch.")
+        return
     follow = False      # the job follows a main job of this case, and resumes where it stops
     if watch and has_dependency:
         jobs = active_main_jobs(case_dir)
@@ -1176,6 +1179,7 @@ the job behind it instead; --dry-run only warns.
     {Colors.YELLOW}-n, --np N{Colors.RESET}            Set #SBATCH -n/--ntasks in main script before submit
     {Colors.YELLOW}--dependency JOB_ID{Colors.RESET}   Wait for another job to complete first
     {Colors.YELLOW}--watch{Colors.RESET}               For a run left alone (see WATCHING below)
+    {Colors.YELLOW}--watch-delete{Colors.RESET}        With --watch: free disk as the run goes
     {Colors.YELLOW}--partition NAME{Colors.RESET}      Apply partition header to script before submission
     {Colors.YELLOW}--account NAME{Colors.RESET}         Set SLURM account (passed to sbatch)
     {Colors.YELLOW}--qos NAME{Colors.RESET}             Set SLURM QOS (passed to sbatch)
@@ -1233,7 +1237,10 @@ the job behind it instead; --dry-run only warns.
     mainFlex.sh is rebuilt from the template with the case's own #SBATCH lines
     (the old one is kept as mainFlex.sh.bak; lines that would go are listed and
     asked about, -y skips that). The job then
-    • runs `auto apply all` for the case every 3 h (no --delete)
+    • runs `auto apply all` for the case every 3 h, deleting nothing
+    • with --watch-delete, each round also deletes the .out whose PLT is
+      verified on the remote and thins the .rst (keep_rst, keep_newest_rst);
+      no PLT is deleted
     • submits a follow-on job that starts when it ends and resumes from the
       newest whole .rst set
     For a run already going:  run main --case NAME --watch --dependency <its id>

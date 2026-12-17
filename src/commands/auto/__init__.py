@@ -10,6 +10,7 @@ auto - the per-case workflow for a folder of cases (docs/architecture/auto.md §
     auto status [--case NAME] [--only needs|todo|running|all]
                          one line per case; the cases --only picks go to a command after a |
     auto apply <target> [--case NAME] [--remote NAME] [--delete] [--dry-run] [--yes]
+                        [--delete-run-files]
                          target: history, plt, output, input, rst, all
                          organise history, upload (checked), submit post jobs; --delete also
                          deletes what has an md5-checked copy on the remote
@@ -85,6 +86,9 @@ class AutoCommand(BaseCommand):
         parser.add_argument('--delete', action='store_true',
                             help='apply: also delete what has an md5-checked copy on the remote '
                                  '(or use --only delete)')
+        parser.add_argument('--delete-run-files', action='store_true',
+                            help="apply: delete only the solver's .out (once their PLT is "
+                                 'verified on the remote) and the thinned .rst')
         parser.add_argument('--dry-run', action='store_true',
                             help='apply: list what would be done, do nothing')
         parser.add_argument('--list', action='store_true',

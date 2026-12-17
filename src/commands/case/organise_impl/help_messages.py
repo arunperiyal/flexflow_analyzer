@@ -104,6 +104,10 @@ Organize and clean up case directories. Pick one subcommand.
         restart), keeps its .out and is listed; the other steps go. The
         .rst are not touched.
 
+        {Colors.CYAN}--on-remote{Colors.RESET}
+            out: delete a step only when its binary PLT has a verified copy on
+            --remote; a PLT that is only here does not count
+
         {Colors.CYAN}--no-verify{Colors.RESET}
             Delete every .out in --t1/--t2 without a PLT standing in for it,
             for steps you do not want to convert. The steps with no PLT here

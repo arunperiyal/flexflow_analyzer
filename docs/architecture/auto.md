@@ -1156,3 +1156,13 @@ matches (`compare_inputs`); one that differs is uploaded like a missing one, and
 names it under `differs`. The local file is taken as the right one, as it already was when the
 sizes differed. When no md5 can be had the file is judged by size, and the report says which.
 History files keep their own checks (13.23).
+
+### 13.31 Deleting while nobody watches (2026-12-18)
+
+`mainFlex.sh` with `WATCH_DELETE=1` runs `auto apply all --delete-run-files`. Of the delete
+stage it keeps `case organise out` (with `--on-remote`) and `case organise rst`. The hand rule
+lets a `.out` go on a whole local PLT; unwatched, the step must also be safe from a full or
+lost scratch disk, so only a verified copy on the remote counts. The order of apply (upload,
+delete, post) makes this work within a round: the PLTs of the last post job are sent, their
+`.out` go, then the next post job is submitted. A case that needs you, or has a post job in
+the queue, loses nothing in that round.

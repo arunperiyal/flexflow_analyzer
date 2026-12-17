@@ -680,7 +680,7 @@ submit its successor.
   full
 - [ ] T77.5 Status report: step, speed, time left, quota and what needs you, written to
   the case and copied to the remote
-- [ ] T77.6 Deleting, off by default: WATCH_DELETE=1 adds --delete, and .out go only
+- [x] T77.6 Deleting, off by default: WATCH_DELETE=1 adds --delete, and .out go only
   when their PLT is verified on the remote
 - [x] T77.7 run main --watch: add the block to a case's existing mainFlex.sh and turn it
   on

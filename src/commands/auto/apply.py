@@ -70,12 +70,29 @@ def for_target(plan, target):
     ctx = dict(plan.ctx)
     ctx['delete'] = {k: v for k, v in (plan.ctx.get('delete') or {}).items() if k in keys}
     return dataclasses.replace(plan, steps=[s for s in plan.steps if s.target == target], ctx=ctx)
+def run_files_only(plan):
+    """The plan with the delete stage cut down to the solver's own files: .out, each
+    only once its PLT has a verified copy on the remote, and the thinned .rst. No
+    PLT and no .vtu is deleted (`--delete-run-files`)."""
+    import dataclasses
+    steps = []
+    for step in plan.steps:
+        if step.kind == 'delete' and step.key == 'delete-out':
+            step = dataclasses.replace(step, command=step.command + ' --on-remote')
+        elif step.kind == 'delete' and step.key != 'thin-rst':
+            continue
+        steps.append(step)
+    return dataclasses.replace(plan, steps=steps)
+
+
 KINDS = ('history', 'upload', 'delete', 'post')
 MARK = {'history': '↻', 'upload': '↑', 'delete': '✗', 'post': '▶', 'later': '·'}
 
 
 def _kinds(args):
     from src.core.auto.conf import AutoConfError
+    if getattr(args, 'delete_run_files', False):
+        args.delete = True
     raw = getattr(args, 'only', None)
     if not raw:
         # deleting is never part of a plain apply: it is asked for
@@ -253,7 +270,8 @@ def plan_for_delete(plan):
     return plan
 
 
-def _run_case(case_dir, remote, only, target, clouds, ledgers, log, console):
+def _run_case(case_dir, remote, only, target, clouds, ledgers, log, console,
+              narrow=lambda plan: plan):
     """The steps taken for one case: [Step]."""
     from src.commands.auto.show import gather
     from src.core.auto import executor, organise_run
@@ -269,7 +287,7 @@ def _run_case(case_dir, remote, only, target, clouds, ledgers, log, console):
             console.print(f"  [bold red]![/bold red] {escape(problems[0] if problems else 'nothing read')}")
             break
         snap, plan = results[0]
-        plan = for_target(plan, target)
+        plan = narrow(for_target(plan, target))
         conf = confs[Path(case_dir).parent]
         if kind == 'history' and plan.due('history'):
             step = executor.do_history(snap, plan)
@@ -322,6 +340,7 @@ def execute_apply(args) -> int:
         console.print("[dim]e.g. `auto apply plt --case BR0SG0U1P0 --dry-run`; `auto show` lists the steps.[/dim]")
         return 0
     args.case = case
+    narrow = run_files_only if getattr(args, 'delete_run_files', False) else (lambda plan: plan)
     got = _collect(args)
     if isinstance(got, int):
         return got
@@ -339,8 +358,10 @@ def execute_apply(args) -> int:
     if 'delete' in only:
         from src.core.auto import organise_run
         for snap, plan in first:
-            plan.ctx['delete'] = organise_run.listed(for_target(plan, target), Path(snap.dir).parent)
-    todo = [(snap, plan, _intended(for_target(plan, target), only)) for snap, plan in first]
+            plan.ctx['delete'] = organise_run.listed(narrow(for_target(plan, target)),
+                                                      Path(snap.dir).parent)
+    todo = [(snap, plan, _intended(narrow(for_target(plan, target)), only))
+            for snap, plan in first]
     todo = [t for t in todo if any(kind not in ('detail', 'later') for kind, _ in t[2])]
     console.print()
     console.rule(f"[bold]auto apply {target}[/bold]  [dim]{escape(remote or '')}[/dim]", style='cyan')
@@ -401,7 +422,8 @@ def execute_apply(args) -> int:
                 console.print()
                 console.rule(f"[bold cyan]{escape(snap.name)}[/bold cyan]", align='left',
                              style='grey50')
-                steps = _run_case(snap.dir, remote, only, target, clouds, ledgers, log, console)
+                steps = _run_case(snap.dir, remote, only, target, clouds, ledgers, log, console,
+                                  narrow)
                 failures += sum(1 for s in steps if not s.ok)
             # what is left
             results, _, _ = gather(case_dirs, remote, clouds)
