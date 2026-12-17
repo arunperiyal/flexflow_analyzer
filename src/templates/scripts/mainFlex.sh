@@ -255,6 +255,66 @@ watch_stop() {
     wait "$WATCH_PID" 2>/dev/null
     WATCH_PID=""
 }
+# --- where a follow-on job resumes from --------------------------------------
+
+# The last tsId of the run: the live .othd, else the newest numbered one kept
+chain_last_tsid() {
+    local f="$RUN_DIR/$PROBLEM.othd" n
+    if [ ! -f "$f" ]; then
+        n=$(ls othd_files/archive othd_files/cleaned 2>/dev/null \
+            | sed -n "s/^${PROBLEM}\([0-9][0-9]*\)\.othd\$/\1/p" | sort -n | tail -1)
+        f="othd_files/archive/$PROBLEM$n.othd"
+        [ -f "$f" ] || f="othd_files/cleaned/$PROBLEM$n.othd"
+    fi
+    grep '^tsId ' "$f" 2>/dev/null | tail -1 | awk '{print $2}'
+}
+
+# The step of the newest .rst set that can be trusted: every one of its nsg
+# parts there and not short of that part's size in the other sets, and a step
+# the solver had moved past (the set of the last tsId may be half written).
+# Fails when there is none: the last tsId alone is not a place to resume from.
+chain_resume_step() {
+    local nsg last
+    nsg=$(grep -oP '^\s*nsg\s*=\s*\K\d+' "$CONFIG_FILE" | head -1)
+    [ -n "$nsg" ] || nsg=$(grep -oP '^\s*np\s*=\s*\K\d+' "$CONFIG_FILE" | head -1)
+    last=$(chain_last_tsid)
+    [ -n "$nsg" ] && [ -n "$last" ] || return 1
+    find "$RUN_DIR/" -maxdepth 1 -name "$PROBLEM.*.rst" -printf '%f %s\n' 2>/dev/null \
+        | awk -v p="$PROBLEM." -v nsg="$nsg" -v last="$last" '
+            index($1, p) == 1 {
+                rest = substr($1, length(p) + 1)
+                if (rest !~ /^[0-9]+_[0-9]+\.rst$/) next
+                split(rest, a, /[_.]/); t = a[1] + 0; k = a[2] + 0
+                size[t, k] = $2 + 0; steps[t] = 1
+                if ($2 + 0 > max[k]) max[k] = $2 + 0
+            }
+            END {
+                best = -1
+                for (t in steps) {
+                    if (t + 0 >= last + 0 || t + 0 <= best) continue
+                    ok = 1
+                    for (k = 0; k < nsg; k++)
+                        if (!((t, k) in size) || size[t, k] == 0 || size[t, k] < 0.95 * max[k]) ok = 0
+                    if (ok) best = t + 0
+                }
+                if (best < 0) exit 1
+                print best
+            }'
+}
+
+# chain_set_restart STEP: simflow.config resumes from that step
+chain_set_restart() {
+    local key value
+    for key in restartTsId restartFlag; do
+        value=$1
+        [ "$key" = restartFlag ] && value=1
+        if grep -q "^#*[[:space:]]*$key[[:space:]]*=" "$CONFIG_FILE"; then
+            sed -i "s/^#*[[:space:]]*$key[[:space:]]*=.*/$key = $value/" "$CONFIG_FILE" || return 1
+        else
+            printf '\n%s = %s\n' "$key" "$value" >> "$CONFIG_FILE" || return 1
+        fi
+    done
+}
 # <<< watcher <<<
 
 # -----------------------------------------------------------------------------

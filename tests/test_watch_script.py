@@ -66,3 +66,53 @@ def test_a_terminated_run_removes_its_lock(tmp_path):
     p.send_signal(signal.SIGTERM)
     assert p.wait(timeout=10) == 128 + signal.SIGTERM
     assert not lock.exists()
+
+
+def _sets(case, sizes):
+    (case / 'RUN_1').mkdir(parents=True)
+    for step, parts in sizes.items():
+        for k, size in enumerate(parts):
+            (case / 'RUN_1' / f'riser.{step}_{k}.rst').write_bytes(b'x' * size)
+
+
+def _bash(case, body, **env):
+    head = 'PROBLEM=riser; RUN_DIR=./RUN_1; CONFIG_FILE=simflow.config\n'
+    return subprocess.run(['bash', '-c', head + BLOCK + '\n' + body], cwd=case, text=True,
+                          capture_output=True, env=dict(os.environ, **env), timeout=30)
+
+
+def _resume(tmp_path, sizes, last):
+    case = tmp_path / 'C1'
+    _sets(case, sizes)
+    (case / 'simflow.config').write_text('nsg = 2\n#restartTsId = 10\n')
+    (case / 'RUN_1' / 'riser.othd').write_text(f'tsId {last}\n')
+    return _bash(case, 'chain_resume_step')
+
+
+def test_resume_from_the_newest_whole_set_the_solver_passed(tmp_path):
+    got = _resume(tmp_path, {100: [50, 40], 200: [50, 40], 300: [50, 40]}, last=300)
+    assert got.stdout.strip() == '200'              # 300 may still have been written
+
+
+def test_a_set_with_a_missing_short_or_empty_part_is_passed_over(tmp_path):
+    got = _resume(tmp_path, {100: [50, 40], 200: [50], 300: [50, 12], 400: [0, 40]}, last=450)
+    assert got.stdout.strip() == '100'
+
+
+def test_no_whole_set_is_a_refusal(tmp_path):
+    got = _resume(tmp_path, {100: [50]}, last=450)
+    assert got.returncode != 0 and got.stdout == ''
+
+
+def test_last_step_comes_from_the_highest_numbered_history(tmp_path):
+    (tmp_path / 'othd_files' / 'archive').mkdir(parents=True)
+    for n, t in ((2, 100), (10, 900)):
+        (tmp_path / 'othd_files' / 'archive' / f'riser{n}.othd').write_text(f'tsId {t}\n')
+    assert _bash(tmp_path, 'chain_last_tsid').stdout.strip() == '900'
+
+
+def test_the_config_is_set_to_the_step(tmp_path):
+    (tmp_path / 'simflow.config').write_text('dir = ./RUN_1\n#restartTsId = 10\n')
+    assert _bash(tmp_path, 'chain_set_restart 250').returncode == 0
+    assert (tmp_path / 'simflow.config').read_text() == \
+        'dir = ./RUN_1\nrestartTsId = 250\n\nrestartFlag = 1\n'

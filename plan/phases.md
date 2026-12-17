@@ -671,7 +671,7 @@ submit its successor.
 
 - [x] T77.1 A watcher function in mainFlex.sh, run in the background: every few hours `auto apply all` for the case without
   --delete; a failed round is logged and tried again; a STOP file ends it
-- [ ] T77.2 Resume point: pick the newest complete .rst set (all nsg parts, none empty
+- [x] T77.2 Resume point: pick the newest complete .rst set (all nsg parts, none empty
   or short) and set restartTsId to it; refuse when there is none
 - [ ] T77.3 mainFlex.sh: start and stop the watcher around the solver, and submit the
   successor with --dependency=afterany

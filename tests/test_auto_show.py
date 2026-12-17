@@ -427,12 +427,14 @@ def test_run_numbers_read_as_ranges():
 
 
 def test_the_dry_run_says_what_the_files_are(dummy):
+    import re
     from src.commands.auto.apply import _intended
     results, _, _ = gather(resolve_cases('case3', dummy / 'bare'), 'local')
     items = _intended(results[0][1], {'upload'})
-    assert items[0][1] == '14 files, 29.7 KB'
-    assert [t for k, t in items if k == 'detail'] == [
-        'inputs and case files: 10 files, 29.6 KB', 'restart sets 400: 4 files, 112 B']
+    assert items[0][1].startswith('14 files, ')
+    # sizes left out: the job scripts are among the files, and they grow
+    assert [re.sub(r'[\d.]+ KB$', 'KB', t) for k, t in items if k == 'detail'] == [
+        'inputs and case files: 10 files, KB', 'restart sets 400: 4 files, 112 B']
     plan = results[0][1]
     plan.ctx['rst_why'] = {400: (0, 4, 4)}                  # a set that replaces remote files
     detail = [t for k, t in _intended(plan, {'upload'}) if k == 'detail']
