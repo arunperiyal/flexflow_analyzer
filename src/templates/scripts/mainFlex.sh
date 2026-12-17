@@ -111,80 +111,6 @@ echo "Tasks/Node:   ${SLURM_NTASKS_PER_NODE:-N/A}"
 echo "=========================================="
 echo ""
 
-# -----------------------------------------------------------------------------
-# Archive previous output files (if any exist)
-# -----------------------------------------------------------------------------
-
-echo "Step 1: Archiving previous output files..."
-
-mkdir -p othd_files/archive
-mkdir -p oisd_files/archive
-mkdir -p rcv_files
-
-# The highest run number kept: in archive/, in cleaned/ (archive/ pruned), or
-# directly in othd_files/ (the layout before archive/)
-last_run() {
-    ls othd_files/archive othd_files/cleaned othd_files \
-       oisd_files/archive oisd_files/cleaned oisd_files rcv_files 2>/dev/null \
-        | sed -n "s/^${PROBLEM}\([0-9][0-9]*\)\.\(othd\|oisd\|rcv\)\$/\1/p" | sort -n | tail -1
-}
-
-# Archive previous run's output if it exists
-# .othd, .oisd, and .rcv are all archived together as a set, under one number
-if [ -f "${RUN_DIR}/${PROBLEM}.othd" ]; then
-    run_n=$(last_run)
-    run_n=$(( ${run_n:-0} + 1 ))
-
-    mv "${RUN_DIR}/${PROBLEM}.othd" "othd_files/archive/${PROBLEM}${run_n}.othd"
-    [ -f "${RUN_DIR}/${PROBLEM}.oisd" ] \
-        && mv "${RUN_DIR}/${PROBLEM}.oisd" "oisd_files/archive/${PROBLEM}${run_n}.oisd"
-
-    if [ -f "${PROBLEM}.rcv" ]; then
-        cp "${PROBLEM}.rcv" "rcv_files/${PROBLEM}${run_n}.rcv"
-        echo "  ✓ Archived run ${run_n}: .othd, .oisd, .rcv"
-    else
-        echo "  ✓ Archived run ${run_n}: .othd, .oisd (no .rcv found)"
-    fi
-else
-    echo "  No previous output files to archive"
-fi
-
-echo ""
-
-# -----------------------------------------------------------------------------
-# Auto-restart configuration (managed by 'run main --dependency')
-# Set to 1 by flexflow-manager when chaining dependent jobs; resets on fresh submit
-# -----------------------------------------------------------------------------
-APPLY_RESTART=0
-
-if [ "$APPLY_RESTART" -eq 1 ]; then
-    echo "Step 1b: Configuring auto-restart..."
-
-    LATEST_OTHD=$(ls -t othd_files/archive/*.othd othd_files/cleaned/*.othd othd_files/*.othd 2>/dev/null | head -1)
-    if [ -z "$LATEST_OTHD" ]; then
-        echo "Error: APPLY_RESTART=1 but no .othd files found under othd_files/"
-        exit 1
-    fi
-
-    LAST_TSID=$(grep "^tsId " "$LATEST_OTHD" | tail -1 | awk '{print $2}')
-    if [ -z "$LAST_TSID" ]; then
-        echo "Error: Could not read tsId from $LATEST_OTHD"
-        exit 1
-    fi
-
-    echo "  Last tsId: $LAST_TSID (from $(basename "$LATEST_OTHD"))"
-
-    grep -q "restartTsId" "$CONFIG_FILE" \
-        && sed -i "s/^#*[[:space:]]*restartTsId[[:space:]]*=.*/restartTsId = $LAST_TSID/" "$CONFIG_FILE" \
-        || echo "restartTsId = $LAST_TSID" >> "$CONFIG_FILE"
-    grep -q "restartFlag" "$CONFIG_FILE" \
-        && sed -i "s/^#*[[:space:]]*restartFlag[[:space:]]*=.*/restartFlag = 1/" "$CONFIG_FILE" \
-        || echo "restartFlag = 1" >> "$CONFIG_FILE"
-
-    echo "  ✓ simflow.config updated: restartTsId = $LAST_TSID, restartFlag = 1"
-    echo ""
-fi
-
 # >>> watcher >>>
 # -----------------------------------------------------------------------------
 # Watcher: runs beside the solver for a run nobody will log in to look at
@@ -315,7 +241,124 @@ chain_set_restart() {
         fi
     done
 }
+# --- the follow-on job --------------------------------------------------------
+# A job with WATCH=1 submits the next one as it starts, to run after it however
+# it ends (afterany): it exists even if the node is lost. That job has
+# CHAIN_PARENT set, and picks its own restart step before anything else.
+
+chain_begin() {
+    [ -n "${CHAIN_PARENT:-}" ] || return 0
+    local step
+    if ! step=$(chain_resume_step) || ! chain_set_restart "$step"; then
+        chain_end "no whole .rst set to resume from"
+    fi
+    echo "Follow-on of job $CHAIN_PARENT: resuming from step $step"
+}
+
+# chain_end WHY: this follow-on job does not run; no further one is submitted
+chain_end() {
+    echo "Follow-on job not run: $*"
+    watch_log "job ${SLURM_JOB_ID:-?} not run: $*"
+    casestatus_log "main job ${SLURM_JOB_ID:-?} (follow-on of $CHAIN_PARENT) not run: $*"
+    casestatus_state stopped
+    exit 0
+}
+
+# chain_submit START: submit the job that follows this one, which starts at START
+chain_submit() {
+    [ "$WATCH" = 1 ] && [ ! -f "$SLURM_SUBMIT_DIR/STOP" ] || return 0
+    local script id
+    script=$(scontrol show job "$SLURM_JOB_ID" 2>/dev/null | sed -n 's/^ *Command=//p' | awk '{print $1}')
+    [ -f "$script" ] || script="$SLURM_SUBMIT_DIR/mainFlex.sh"
+    if id=$(sbatch --parsable --dependency=afterany:"$SLURM_JOB_ID" \
+            --export=ALL,CHAIN_PARENT="$SLURM_JOB_ID",CHAIN_COUNT=$(( ${CHAIN_COUNT:-0} + 1 )),CHAIN_START="${1:-0}" \
+            "$script" 2>&1); then
+        watch_log "follow-on job ${id%%;*} submitted, to start after ${SLURM_JOB_ID}"
+        casestatus_log "follow-on job ${id%%;*} submitted (after ${SLURM_JOB_ID})"
+    else
+        watch_log "the follow-on job was NOT submitted: $id"
+        casestatus_log "the follow-on job was NOT submitted: $id"
+    fi
+}
 # <<< watcher <<<
+
+# a follow-on job picks its restart step before anything is moved
+chain_begin
+
+# -----------------------------------------------------------------------------
+# Archive previous output files (if any exist)
+# -----------------------------------------------------------------------------
+
+echo "Step 1: Archiving previous output files..."
+
+mkdir -p othd_files/archive
+mkdir -p oisd_files/archive
+mkdir -p rcv_files
+
+# The highest run number kept: in archive/, in cleaned/ (archive/ pruned), or
+# directly in othd_files/ (the layout before archive/)
+last_run() {
+    ls othd_files/archive othd_files/cleaned othd_files \
+       oisd_files/archive oisd_files/cleaned oisd_files rcv_files 2>/dev/null \
+        | sed -n "s/^${PROBLEM}\([0-9][0-9]*\)\.\(othd\|oisd\|rcv\)\$/\1/p" | sort -n | tail -1
+}
+
+# Archive previous run's output if it exists
+# .othd, .oisd, and .rcv are all archived together as a set, under one number
+if [ -f "${RUN_DIR}/${PROBLEM}.othd" ]; then
+    run_n=$(last_run)
+    run_n=$(( ${run_n:-0} + 1 ))
+
+    mv "${RUN_DIR}/${PROBLEM}.othd" "othd_files/archive/${PROBLEM}${run_n}.othd"
+    [ -f "${RUN_DIR}/${PROBLEM}.oisd" ] \
+        && mv "${RUN_DIR}/${PROBLEM}.oisd" "oisd_files/archive/${PROBLEM}${run_n}.oisd"
+
+    if [ -f "${PROBLEM}.rcv" ]; then
+        cp "${PROBLEM}.rcv" "rcv_files/${PROBLEM}${run_n}.rcv"
+        echo "  ✓ Archived run ${run_n}: .othd, .oisd, .rcv"
+    else
+        echo "  ✓ Archived run ${run_n}: .othd, .oisd (no .rcv found)"
+    fi
+else
+    echo "  No previous output files to archive"
+fi
+
+echo ""
+
+# -----------------------------------------------------------------------------
+# Auto-restart configuration (managed by 'run main --dependency')
+# Set to 1 by flexflow-manager when chaining dependent jobs; resets on fresh submit
+# -----------------------------------------------------------------------------
+APPLY_RESTART=0
+
+# (a follow-on job has set its restart step already)
+if [ "$APPLY_RESTART" -eq 1 ] && [ -z "${CHAIN_PARENT:-}" ]; then
+    echo "Step 1b: Configuring auto-restart..."
+
+    LATEST_OTHD=$(ls -t othd_files/archive/*.othd othd_files/cleaned/*.othd othd_files/*.othd 2>/dev/null | head -1)
+    if [ -z "$LATEST_OTHD" ]; then
+        echo "Error: APPLY_RESTART=1 but no .othd files found under othd_files/"
+        exit 1
+    fi
+
+    LAST_TSID=$(grep "^tsId " "$LATEST_OTHD" | tail -1 | awk '{print $2}')
+    if [ -z "$LAST_TSID" ]; then
+        echo "Error: Could not read tsId from $LATEST_OTHD"
+        exit 1
+    fi
+
+    echo "  Last tsId: $LAST_TSID (from $(basename "$LATEST_OTHD"))"
+
+    grep -q "restartTsId" "$CONFIG_FILE" \
+        && sed -i "s/^#*[[:space:]]*restartTsId[[:space:]]*=.*/restartTsId = $LAST_TSID/" "$CONFIG_FILE" \
+        || echo "restartTsId = $LAST_TSID" >> "$CONFIG_FILE"
+    grep -q "restartFlag" "$CONFIG_FILE" \
+        && sed -i "s/^#*[[:space:]]*restartFlag[[:space:]]*=.*/restartFlag = 1/" "$CONFIG_FILE" \
+        || echo "restartFlag = 1" >> "$CONFIG_FILE"
+
+    echo "  ✓ simflow.config updated: restartTsId = $LAST_TSID, restartFlag = 1"
+    echo ""
+fi
 
 # -----------------------------------------------------------------------------
 # Validate executables
@@ -344,6 +387,9 @@ else
 fi
 casestatus_state running
 
+[ "${RESTART_FLAG:-0}" != 0 ] && START_STEP=$RESTART_TSID || START_STEP=0
+chain_submit "${START_STEP:-0}"
+
 # The step the run got to, from the .othd it writes
 last_step() {
     grep '^tsId ' "${RUN_DIR}/${PROBLEM}.othd" 2>/dev/null | tail -1 | awk '{print $2}'
@@ -360,9 +406,11 @@ echo "=========================================="
 echo "Simulation Output:"
 echo "=========================================="
 
+watch_start
 $MPISIMFLOW -n $SLURM_NTASKS
 
 SIMFLOW_EXIT=$?
+watch_stop
 
 echo "=========================================="
 echo ""

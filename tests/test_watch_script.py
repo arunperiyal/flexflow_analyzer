@@ -116,3 +116,42 @@ def test_the_config_is_set_to_the_step(tmp_path):
     assert _bash(tmp_path, 'chain_set_restart 250').returncode == 0
     assert (tmp_path / 'simflow.config').read_text() == \
         'dir = ./RUN_1\nrestartTsId = 250\n\nrestartFlag = 1\n'
+
+
+def _slurm(tmp_path, **commands):
+    """PATH with stand-ins for SLURM's commands; each logs its arguments."""
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir(exist_ok=True)
+    for name, body in commands.items():
+        (bin_dir / name).write_text(f'#!/bin/bash\necho "{name} $*" >> "{tmp_path}/calls"\n{body}\n')
+        (bin_dir / name).chmod(0o755)
+    return f"{bin_dir}:{os.environ['PATH']}"
+
+
+def test_the_follow_on_is_submitted_after_this_job(tmp_path):
+    path = _slurm(tmp_path, sbatch='echo 222', scontrol='true')
+    (tmp_path / 'mainFlex.sh').write_text('')
+    got = _bash(tmp_path, 'casestatus_log() { :; }; WATCH=1; chain_submit 250', PATH=path,
+                SLURM_SUBMIT_DIR=str(tmp_path), SLURM_JOB_ID='111')
+    assert got.returncode == 0, got.stderr
+    call = (tmp_path / 'calls').read_text().splitlines()[-1]
+    assert '--dependency=afterany:111' in call
+    assert 'CHAIN_PARENT=111,CHAIN_COUNT=1,CHAIN_START=250' in call
+    assert call.endswith(str(tmp_path / 'mainFlex.sh'))
+
+
+def test_nothing_is_submitted_when_not_watching_or_stopped(tmp_path):
+    path = _slurm(tmp_path, sbatch='echo 222')
+    env = dict(PATH=path, SLURM_SUBMIT_DIR=str(tmp_path), SLURM_JOB_ID='111')
+    _bash(tmp_path, 'chain_submit 0', **env)
+    (tmp_path / 'STOP').write_text('')
+    _bash(tmp_path, 'WATCH=1; chain_submit 0', **env)
+    assert not (tmp_path / 'calls').exists()
+
+
+def test_the_template_resumes_before_it_moves_anything_and_stops_the_watcher():
+    order = [SCRIPT.index(mark) for mark in (
+        '\nchain_begin\n', 'Step 1: Archiving', '\nchain_submit "', '\nwatch_start\n',
+        '\n$MPISIMFLOW -n', '\nwatch_stop\n')]
+    assert order == sorted(order)
+    assert '"$APPLY_RESTART" -eq 1 ] && [ -z "${CHAIN_PARENT:-}" ]' in SCRIPT
