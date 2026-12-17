@@ -1,0 +1,86 @@
+"""`run main --watch`: the case's script is rebuilt with the watcher."""
+
+from argparse import Namespace
+
+from rich.console import Console
+
+from src.commands.run.main_impl.watch import TEMPLATE, set_watch, unset_watch
+
+OLD = '''#!/bin/bash
+#SBATCH -J mainC1
+#SBATCH -n 80
+#SBATCH -t 48:00:00
+
+cd "$SLURM_SUBMIT_DIR"
+./my_own_step.sh
+$MPISIMFLOW -n $SLURM_NTASKS
+'''
+
+
+def _case(tmp_path, text=OLD):
+    script = tmp_path / 'mainFlex.sh'
+    script.write_text(text)
+    script.chmod(0o755)
+    return script
+
+
+def test_the_sbatch_lines_are_kept_and_the_old_script_saved(tmp_path, capsys):
+    script = _case(tmp_path)
+    assert set_watch(script, Namespace(yes=True), Console(width=200))
+    new = script.read_text()
+    assert '#SBATCH -n 80\n#SBATCH -t 48:00:00\n' in new and '#SBATCH -n 120' not in new
+    assert '\nWATCH=1\n' in new and 'chain_begin' in new
+    assert (tmp_path / 'mainFlex.sh.bak').read_text() == OLD
+    assert script.stat().st_mode & 0o100
+    assert './my_own_step.sh' in capsys.readouterr().out
+
+
+def test_commands_that_would_go_are_asked_about(tmp_path, monkeypatch):
+    script = _case(tmp_path)
+    monkeypatch.setattr('builtins.input', lambda *_: 'n')
+    assert not set_watch(script, Namespace(yes=False), Console())
+    assert script.read_text() == OLD and not (tmp_path / 'mainFlex.sh.bak').exists()
+
+
+def test_dry_run_changes_nothing(tmp_path):
+    script = _case(tmp_path)
+    assert set_watch(script, Namespace(yes=False), Console(), dry=True)
+    assert script.read_text() == OLD
+
+
+def test_an_up_to_date_script_is_only_switched(tmp_path, monkeypatch):
+    script = _case(tmp_path, TEMPLATE.read_text())
+    monkeypatch.setattr('builtins.input', lambda *_: (_ for _ in ()).throw(AssertionError()))
+    assert set_watch(script, Namespace(yes=False), Console())
+    assert '\nWATCH=1\n' in script.read_text()
+    unset_watch(script)
+    assert '\nWATCH=0\n' in script.read_text()
+
+
+def _submit(tmp_path, monkeypatch, dependency, queued):
+    """The sbatch command of `run main --watch --dependency N`."""
+    from src.commands.run.main_impl import command
+    from src.core import slurm
+    script = _case(tmp_path, TEMPLATE.read_text().replace('{CASE_NAME}', tmp_path.name))
+    calls = []
+    for name in ('check_slurm_available', 'check_jobname_consistency', 'check_task_consistency'):
+        monkeypatch.setattr(command, name, lambda *a, **k: True)
+    monkeypatch.setattr(command, 'active_main_jobs',
+                        lambda d: [slurm.Job(j, 'mainC1', 'RUNNING', 'medium', str(d)) for j in queued])
+    monkeypatch.setattr(command.subprocess, 'run', lambda cmd, **k: (
+        calls.append(cmd), Namespace(stdout='Submitted batch job 9'))[1])
+    command.submit_main_job(script, tmp_path, Namespace(watch=True, dependency=dependency), Console())
+    return calls[0]
+
+
+def test_behind_a_main_job_it_runs_however_that_ends_and_picks_its_step(tmp_path, monkeypatch):
+    cmd = _submit(tmp_path, monkeypatch, '7', queued=['7'])
+    assert '--dependency=afterany:7' in cmd
+    assert '--export=ALL,CHAIN_PARENT=7,CHAIN_COUNT=1' in cmd
+    assert '\nAPPLY_RESTART=1' not in (tmp_path / 'mainFlex.sh').read_text()
+
+
+def test_behind_another_job_it_is_an_ordinary_dependency(tmp_path, monkeypatch):
+    cmd = _submit(tmp_path, monkeypatch, '5', queued=[])
+    assert '--dependency=afterok:5' in cmd
+    assert not any(a.startswith('--export') for a in cmd)

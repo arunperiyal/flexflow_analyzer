@@ -682,7 +682,7 @@ submit its successor.
   the case and copied to the remote
 - [ ] T77.6 Deleting, off by default: WATCH_DELETE=1 adds --delete, and .out go only
   when their PLT is verified on the remote
-- [ ] T77.7 run main --watch: add the block to a case's existing mainFlex.sh and turn it
+- [x] T77.7 run main --watch: add the block to a case's existing mainFlex.sh and turn it
   on
 - [ ] T77.8 Test a two-job chain on a dummy case with fake SLURM
 - [ ] T77.9 Docs and CHANGELOG: how to start, watch and stop a chain

@@ -9,6 +9,8 @@ from rich.table import Table
 from rich import box
 
 from .above import check_above
+from .watch import set_watch, unset_watch
+from .guard import active_main_jobs
 from ..shared_helpers import (
     apply_partition_header,
     execute_on_all_cases,
@@ -173,6 +175,8 @@ def _execute_main_on_case(case_dir: Path, args):
 
     # Handle --dry-run flag
     if hasattr(args, 'dry_run') and args.dry_run:
+        if getattr(args, 'watch', False):
+            set_watch(script_path, args, console, dry=True)
         from .guard import check_no_main_job
         check_no_main_job(case_dir, args, console, dry=True)
         show_dry_run(script_path, case_dir, args, console)
@@ -900,6 +904,30 @@ def submit_main_job(script_path, case_dir, args, console):
     if (has_restart or restart_last) and not confirm_restart(case_dir, args, console):
         return
 
+    watch = bool(getattr(args, 'watch', False))
+    follow = False      # the job follows a main job of this case, and resumes where it stops
+    if watch and has_dependency:
+        jobs = active_main_jobs(case_dir)
+        if jobs is None:
+            console.print("[red]Not submitted:[/red] the queue cannot be read, so it is not "
+                          f"known whether job {args.dependency} is a main job of this case.")
+            return
+        follow = any(str(j.jobid) == str(args.dependency) for j in jobs)
+    if follow and (has_restart or restart_last or getattr(args, 'reset', False)):
+        console.print("[red]Not submitted:[/red] with --watch behind a main job the new one picks "
+                      "its own restart step; leave out restart and reset.")
+        return
+    if watch:
+        if not set_watch(script_path, args, console):
+            return
+        lost = [f"--{n.replace('_', '-')}" for n in ('account', 'qos', 'wall_time')
+                if getattr(args, n, None)]
+        if lost:
+            console.print(f"[yellow]{', '.join(lost)} applies to this job only: the follow-on "
+                          f"jobs take the script's #SBATCH lines.[/yellow]")
+    else:
+        unset_watch(script_path)
+
     if restart_last:
         console.print()
         console.print("[bold cyan]Preparing restart from the last written .rst file[/bold cyan]")
@@ -917,6 +945,10 @@ def submit_main_job(script_path, case_dir, args, console):
         console.print()
         if not handle_restart(case_dir, args.restart, console):
             return
+        _set_apply_restart(script_path, False, console)
+
+    elif follow:
+        # the script's own follow-on logic picks the step, from a whole .rst set
         _set_apply_restart(script_path, False, console)
 
     elif has_dependency:
@@ -973,6 +1005,8 @@ def submit_main_job(script_path, case_dir, args, console):
         table.add_row("Mode", "Restart from the last written .rst file")
     elif has_restart:
         table.add_row("Mode", f"Restart from TSID {args.restart}")
+    elif follow:
+        table.add_row("Mode", "Follow-on (restarts from the newest whole .rst set)")
     elif has_dependency:
         table.add_row("Mode", "Auto-restart (tsId detected at job start)")
     else:
@@ -1016,7 +1050,12 @@ def submit_main_job(script_path, case_dir, args, console):
 
         # Add dependency if specified
         if hasattr(args, 'dependency') and args.dependency:
-            cmd.append(f'--dependency=afterok:{args.dependency}')
+            if follow:
+                # afterany: a run cut off by its walltime does not end "ok"
+                cmd.append(f'--dependency=afterany:{args.dependency}')
+                cmd.append(f'--export=ALL,CHAIN_PARENT={args.dependency},CHAIN_COUNT=1')
+            else:
+                cmd.append(f'--dependency=afterok:{args.dependency}')
 
         # Fall back to --partition CLI flag only when no header file was applied
         if partition_override and not header_applied:
@@ -1113,6 +1152,7 @@ This runs the primary FlexFlow simulation (mpiSimflow).
     run main [--case NAME] [options]
     run main restart [--case NAME] [--time TSID] [options]
     run main reset [--case NAME] [options]
+    run main [restart] [--case NAME] --watch [options]
 
 {Colors.BOLD}SUBCOMMANDS:{Colors.RESET}
     {Colors.YELLOW}restart{Colors.RESET}               Restart the case. Asks for confirmation first (-y skips it)
@@ -1129,6 +1169,7 @@ the job behind it instead; --dry-run only warns.
     {Colors.YELLOW}-y, --yes{Colors.RESET}             With restart: do not ask for confirmation
     {Colors.YELLOW}-n, --np N{Colors.RESET}            Set #SBATCH -n/--ntasks in main script before submit
     {Colors.YELLOW}--dependency JOB_ID{Colors.RESET}   Wait for another job to complete first
+    {Colors.YELLOW}--watch{Colors.RESET}               For a run left alone (see WATCHING below)
     {Colors.YELLOW}--partition NAME{Colors.RESET}      Apply partition header to script before submission
     {Colors.YELLOW}--account NAME{Colors.RESET}         Set SLURM account (passed to sbatch)
     {Colors.YELLOW}--qos NAME{Colors.RESET}             Set SLURM QOS (passed to sbatch)
@@ -1181,6 +1222,17 @@ the job behind it instead; --dry-run only warns.
     • Job will wait in queue until dependency completes
     • Uses SLURM's --dependency=afterok:JOB_ID
     • Useful for preprocessing → main → postprocessing chains
+
+{Colors.BOLD}WATCHING (--watch):{Colors.RESET}
+    mainFlex.sh is rebuilt from the template with the case's own #SBATCH lines
+    (the old one is kept as mainFlex.sh.bak; lines that would go are listed and
+    asked about, -y skips that). The job then
+    • runs `auto apply all` for the case every 3 h (no --delete)
+    • submits a follow-on job that starts when it ends and resumes from the
+      newest whole .rst set
+    For a run already going:  run main --case NAME --watch --dependency <its id>
+    To end it: create a file STOP in the case folder (scancel the waiting job
+    too). A submit without --watch turns it off.
 
 {Colors.BOLD}TYPICAL WORKFLOW:{Colors.RESET}
     # Option 1: Manual chain
