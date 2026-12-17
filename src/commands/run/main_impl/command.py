@@ -913,6 +913,12 @@ def submit_main_job(script_path, case_dir, args, console):
                           f"known whether job {args.dependency} is a main job of this case.")
             return
         follow = any(str(j.jobid) == str(args.dependency) for j in jobs)
+        if jobs and not follow:
+            # a mistyped id would start a second main job beside the one there
+            names = ', '.join(f"{j.jobid} ({j.state})" for j in jobs)
+            console.print(f"[red]Not submitted:[/red] {args.dependency} is not a main job of this "
+                          f"case. Its main job: {names}.")
+            return
     if follow and (has_restart or restart_last or getattr(args, 'reset', False)):
         console.print("[red]Not submitted:[/red] with --watch behind a main job the new one picks "
                       "its own restart step; leave out restart and reset.")

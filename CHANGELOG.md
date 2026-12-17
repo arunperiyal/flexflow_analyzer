@@ -14,6 +14,8 @@
 - `run main --watch` turns both on for a case: its `mainFlex.sh` is rebuilt from the template
   with its own `#SBATCH` lines (the old one is kept as `mainFlex.sh.bak`). With
   `--dependency JOB_ID` it attaches a follow-on to a run already going, with `afterany`.
+- `run main --watch --dependency JOB_ID` refuses an id that is not a main job of the case while
+  the case has one, so a mistyped id cannot start a second run beside it.
 - `auto apply` stopped by SIGTERM (a job out of walltime) removes its folder lock.
 - `auto show`: PLTs whose copy on the remote has the same size and another md5 are one line,
   not one per step. It says which copy is the older one (from the times of the `.out`, the local

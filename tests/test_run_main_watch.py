@@ -1,5 +1,6 @@
 """`run main --watch`: the case's script is rebuilt with the watcher."""
 
+import pytest
 from argparse import Namespace
 
 from rich.console import Console
@@ -84,3 +85,10 @@ def test_behind_another_job_it_is_an_ordinary_dependency(tmp_path, monkeypatch):
     cmd = _submit(tmp_path, monkeypatch, '5', queued=[])
     assert '--dependency=afterok:5' in cmd
     assert not any(a.startswith('--export') for a in cmd)
+
+
+def test_a_mistyped_job_id_is_refused_while_the_case_has_a_main_job(tmp_path, monkeypatch, capsys):
+    with pytest.raises(IndexError):                      # nothing was given to sbatch
+        _submit(tmp_path, monkeypatch, '127156', queued=['1271560'])
+    assert '127156 is not a main job of this case' in ' '.join(capsys.readouterr().out.split())
+    assert '\nWATCH=1' not in (tmp_path / 'mainFlex.sh').read_text()
