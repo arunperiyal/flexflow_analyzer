@@ -92,6 +92,10 @@ def read_queue(user: Optional[str] = None, all_users: bool = False) -> List[Job]
 
     Raises QueueError when squeue is missing, times out, exits non-zero,
     writes anything to stderr, or prints a line that does not parse.
+
+    The job named in $CASPIAN_IGNORE_JOB is left out: a job that runs no
+    solver and applies `auto` to its own case (mainFlex.sh's last round) must
+    not count as the case's running main job.
     """
     if not available():
         raise QueueError("squeue not found (not on a SLURM cluster?)")
@@ -111,7 +115,8 @@ def read_queue(user: Optional[str] = None, all_users: bool = False) -> List[Job]
     if result.returncode != 0 or err:
         why = err.splitlines()[0] if err else f"exit {result.returncode}"
         raise QueueError(f"squeue failed: {why}")
-    return parse_queue(result.stdout)
+    ignore = os.environ.get('CASPIAN_IGNORE_JOB')
+    return [j for j in parse_queue(result.stdout) if j.jobid != ignore]
 
 
 def parse_queue(text: str) -> List[Job]:

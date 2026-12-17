@@ -63,7 +63,7 @@ def _case(tmp_path):
     # the first look comes before SLURM has recorded the end of the job
     _tool(tools, 'sacct', f'[ -f {tmp_path}/looked ] && echo TIMEOUT || echo RUNNING\n'
                           f'touch {tmp_path}/looked')
-    _tool(tools, 'python', f'echo "$*" >> {tmp_path}/rounds')
+    _tool(tools, 'python', f'echo "${{CASPIAN_IGNORE_JOB:-}} $*" >> {tmp_path}/rounds')
     (tmp_path / 'main.py').write_text('')
     env = dict(os.environ, PATH=f"{tools}{os.pathsep}{os.environ['PATH']}",
                SLURM_SUBMIT_DIR=str(case), SLURM_NTASKS='2', FF_PYTHON=str(tools / 'python'),
@@ -107,4 +107,6 @@ def test_a_killed_job_is_resumed_by_the_one_it_submitted(tmp_path):
     out, _ = third.communicate(timeout=30)
     assert third.returncode == 0 and 'the run is done (200 of 200)' in out, out
     assert not (tmp_path / 'submitted.3').exists()
+    assert '1002 ' in (tmp_path / 'rounds').read_text()      # one last round
+    assert 'state: done' in (case / '.casestatus.md').read_text()
     assert (case / 'started_from').read_text().split() == ['0', '100']

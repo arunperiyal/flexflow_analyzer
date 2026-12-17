@@ -308,12 +308,36 @@ chain_why_not() {
     [ -z "$pct" ] || [ "$pct" -lt "$QUOTA_STOP" ] || { echo "the disk quota is at $pct%"; return; }
 }
 
+# chain_final WHY: no watcher will run again, so one last round archives and
+# sends what the last job left. The solver is not running here, so this job is
+# left out of the queue caspian reads. Nothing is deleted after a failed job.
+chain_final() {
+    [ "$WATCH" = 1 ] && [ ! -f "$SLURM_SUBMIT_DIR/STOP" ] || return 0
+    case "$1" in "main job "*) return 0 ;; esac     # that job has its own watcher
+    watch_find_caspian || { watch_log "caspian not found: no last round"; return 0; }
+    local delete=()
+    case "$1" in
+        "job "*|"how job "*) ;;
+        *) [ "$WATCH_DELETE" = 1 ] && delete=(--delete-run-files) ;;
+    esac
+    watch_log "last round started"
+    ( cd "$SLURM_SUBMIT_DIR/.." && CASPIAN_IGNORE_JOB="$SLURM_JOB_ID" exec timeout "$WATCH_LIMIT" \
+        "$FF_PYTHON" "$FF_MAIN" auto apply all --case "$(basename "$SLURM_SUBMIT_DIR")" \
+        --remote "$WATCH_REMOTE" "${delete[@]}" --yes ) >> "$SLURM_SUBMIT_DIR/watch.log" 2>&1 \
+        && watch_log "last round done: if it submitted a post job, run auto apply again after it" \
+        || watch_log "last round failed (exit $?): run auto apply by hand"
+}
+
 # chain_end WHY: this follow-on job does not run; no further one is submitted
 chain_end() {
     echo "Follow-on job not run: $*"
     watch_log "job ${SLURM_JOB_ID:-?} not run: $*"
     casestatus_log "main job ${SLURM_JOB_ID:-?} (follow-on of $CHAIN_PARENT) not run: $*"
-    casestatus_state stopped
+    case "$*" in
+        "the run is done"*) casestatus_state done ;;
+        *) casestatus_state stopped ;;
+    esac
+    chain_final "$*"
     exit 0
 }
 

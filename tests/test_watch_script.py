@@ -207,3 +207,47 @@ def test_a_refused_follow_on_changes_nothing_and_submits_nothing(tmp_path):
 def test_it_deletes_run_files_only_when_asked(tmp_path):
     _, log = _run(tmp_path, 'WATCH_DELETE=1; watch_start; sleep 1; watch_stop')
     assert '--remote cloud --delete-run-files --yes\n' in log
+
+
+def _last_round(tmp_path, why, stop=False):
+    """chain_final with caspian standing in: what it was asked, or ''."""
+    case = tmp_path / 'C1'
+    case.mkdir()
+    if stop:
+        (case / 'STOP').write_text('')
+    ff = tmp_path / 'python'
+    ff.write_text('#!/bin/bash\nshift\necho "$CASPIAN_IGNORE_JOB: $*"\n')
+    ff.chmod(0o755)
+    (tmp_path / 'main.py').write_text('')
+    got = _bash(case, f'WATCH=1; WATCH_DELETE=1; chain_final "{why}"', FF_PYTHON=str(ff),
+                FF_MAIN=str(tmp_path / 'main.py'), SLURM_SUBMIT_DIR=str(case),
+                SLURM_JOB_ID='222')
+    assert got.returncode == 0, got.stderr
+    log = case / 'watch.log'
+    return log.read_text() if log.exists() else ''
+
+
+def test_a_finished_chain_does_one_last_round(tmp_path):
+    log = _last_round(tmp_path, 'the run is done (200 of 200)')
+    assert '222: auto apply all --case C1 --remote cloud --delete-run-files --yes' in log
+
+
+def test_the_last_round_after_a_failed_job_deletes_nothing(tmp_path):
+    log = _last_round(tmp_path, 'job 111 ended FAILED')
+    assert 'auto apply all' in log and '--delete' not in log
+
+
+@pytest.mark.parametrize('why, stop', [('main job 333 is already running in this case', False),
+                                       ('there is a STOP file', True)])
+def test_no_last_round_beside_another_job_or_after_stop(tmp_path, why, stop):
+    assert 'auto apply' not in _last_round(tmp_path, why, stop)
+
+
+def test_the_job_doing_the_last_round_is_not_the_cases_running_job(tmp_path, monkeypatch):
+    from src.core import slurm
+    path = _slurm(tmp_path, squeue=f'echo "222|mainC1|RUNNING|medium|{tmp_path}"')
+    monkeypatch.setenv('PATH', path)
+    monkeypatch.setenv('USER', 'u')
+    assert [j.jobid for j in slurm.case_jobs(tmp_path)] == ['222']
+    monkeypatch.setenv('CASPIAN_IGNORE_JOB', '222')
+    assert slurm.case_jobs(tmp_path) == []

@@ -690,6 +690,10 @@ submit its successor.
   edited without changing its size is sent again
 - [x] T77.11 run main --watch refuses a --dependency that is not the case's main job
   while it has one
+- [x] T77.12 A follow-on that does not run first does one last auto apply, so the end of
+  a chain is archived and uploaded
+- [ ] T77.13 run main --watch behind a main job gives no fresh-start warning about
+  restart sets
 
 ## Backlog
 
