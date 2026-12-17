@@ -71,6 +71,8 @@ class CaseSnapshot:
     binary_time: Dict[int, float] = field(default_factory=dict)
     log_tails: Dict[str, Optional[List[str]]] = field(default_factory=dict)  # job id -> last lines (None: no file)
     cloud_mtime: Dict[str, float] = field(default_factory=dict)  # remote path -> when written
+    content_differs: set = field(default_factory=set)   # inputs: same size there, another md5
+    content_unread: set = field(default_factory=set)    # inputs: same size, md5 could not be had
     restarts: List[Dict[str, str]] = field(default_factory=list)  # rows of .restarts
     archive_firsts: Dict[int, int] = field(default_factory=dict)   # run -> first step of its othd archive part
     run_spans: List[tuple] = field(default_factory=list)    # (first, last) step of each othd part
@@ -221,6 +223,27 @@ def _newest_main_start(ended) -> Optional[float]:
             if t is not None:
                 return t
     return None
+
+
+def compare_inputs(snap: CaseSnapshot, cloud) -> None:
+    """Compare by md5 the inputs and case files whose size matches the remote's,
+    so one edited without changing its size is not taken for present. Fills
+    snap.content_differs, and snap.content_unread for those with no md5 to be
+    had on either side (they are then judged by size). History files are left
+    to their own checks."""
+    from ..transfer.cloud import file_md5
+    for rel, size in sorted(snap.files.items()):
+        if rel.startswith(('othd_files/', 'oisd_files/')) or snap.cloud.get(rel) != size:
+            continue
+        theirs = cloud.md5(snap.name, rel)
+        try:
+            mine = file_md5(snap.dir / rel)
+        except OSError:
+            mine = None
+        if theirs is None or mine is None:
+            snap.content_unread.add(rel)
+        elif theirs != mine:
+            snap.content_differs.add(rel)
 
 
 def observe_case(case_dir, jobs: List[slurm.Job], ended: List[slurm.Job],

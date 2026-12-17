@@ -805,7 +805,8 @@ def _input_upload(w):
     if cloud is None or post_now:
         return
     inputs = {k: v for k, v in snap.files.items()
-              if not k.startswith(('othd_files/', 'oisd_files/')) and cloud.get(k) != v}
+              if not k.startswith(('othd_files/', 'oisd_files/'))
+              and (cloud.get(k) != v or k in snap.content_differs)}
     plan.ctx['inputs_missing'] = inputs
     if inputs:
         plan.uploads.update(inputs)

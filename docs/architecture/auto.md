@@ -1147,3 +1147,12 @@ settle it and gives no command. Replacing a copy on the remote cannot be undone,
 `auto apply` never does it. The remote's time is when the file arrived (it is sent over ssh),
 so it shows which copy is older, not which is right. `case check plt --remote` prints the same
 two times on its `differs` line.
+
+### 13.30 Inputs and case files are compared by md5 (2026-12-17)
+
+Name and size took an input for present, so `restartTsId = 1045` edited to `2045` was never
+sent again. `gather` now asks the remote for the md5 of each input or case file whose size
+matches (`compare_inputs`); one that differs is uploaded like a missing one, and `auto show`
+names it under `differs`. The local file is taken as the right one, as it already was when the
+sizes differed. When no md5 can be had the file is judged by size, and the report says which.
+History files keep their own checks (13.23).

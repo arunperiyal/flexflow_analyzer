@@ -408,8 +408,13 @@ def _inputs(v):
     if cloud is None:
         s.row('Remote', 'not listed')
     else:
-        s.row('Remote', f"present {len(inputs) - len(missing)} · missing {len(missing)}"
-              + (f": {', '.join(sorted(missing))}" if missing else ''))
+        differs = sorted(set(missing) & snap.content_differs)
+        absent = sorted(set(missing) - snap.content_differs)
+        s.row('Remote', f"present {len(inputs) - len(missing)} · missing {len(absent)}"
+              + (f": {', '.join(absent)}" if absent else '')
+              + (f" · differs: {', '.join(differs)}" if differs else ''))
+        if snap.content_unread:
+            s.row('Compared', f"by size only (no md5): {', '.join(sorted(snap.content_unread))}")
     s.row('Size', f"{_size_text(sum(inputs.values()))} here")
     s.actions += [step.command for step in plan.steps_of('upload-inputs')]
     return [s]

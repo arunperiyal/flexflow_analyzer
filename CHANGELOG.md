@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `auto show` and `auto apply` compare the inputs and case files with the remote's copies by
+  md5, not only by size: a file edited without changing its size (`restartTsId`, `outFreq`) is
+  now sent again. `auto show` lists it under `differs`.
 - `mainFlex.sh` has a watcher, off unless `WATCH=1`: beside the solver it runs `auto apply all`
   for the case every few hours, deletes nothing, and ends when a `STOP` file is in the case.
 - With `WATCH=1` the main job also submits a follow-on job (`--dependency=afterany`), which

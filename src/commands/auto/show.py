@@ -78,7 +78,7 @@ def gather(case_dirs, remote, clouds=None):
     from src.core.auto import conf as auto_conf
     from src.core.transfer.cloud import CloudError, open_cloud
     from src.core.auto.decide import decide
-    from src.core.auto.observe import observe_case
+    from src.core.auto.observe import compare_inputs, observe_case
 
     confs = {}
     for case_dir in case_dirs:
@@ -123,6 +123,8 @@ def gather(case_dirs, remote, clouds=None):
                        .get(Path(case_dir).name, {}))
             sent = {rel: e.get('when') for rel, e in entries.items()}
             snap = observe_case(case_dir, queue, ended, listing, sent, entries)
+            if listing is not None:
+                compare_inputs(snap, cloud)
             results.append((snap, decide(snap, conf, cloud_ok=listing is not None,
                                          sacct_ok=sacct_ok)))
     finally:

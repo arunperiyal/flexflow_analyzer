@@ -556,3 +556,21 @@ def test_status_piped_into_apply_runs_apply_once_per_picked_case(dummy, monkeypa
     # apply's own dry run for the cases that have something for plt (case4 only waits)
     assert text.count('--dry-run: nothing was done.') >= 2
     assert 'run post full --t1 5 --t2 115 --freq 5' in text.split('── 4/4  case:case10')[1]
+
+
+def test_an_input_edited_without_changing_its_size_is_sent_again(dummy):
+    """Size alone would call it present: the md5 says the remote holds the old one."""
+    case = dummy / 'bare' / 'case1'
+    config = case / 'simflow.config'
+    remote = dummy / 'cloud' / 'bare' / 'case1'
+    remote.mkdir(parents=True, exist_ok=True)
+    (remote / 'simflow.config').write_bytes(config.read_bytes())
+
+    got, _ = plans(dummy, 'case1')
+    assert 'simflow.config' not in got['case1'].uploads
+
+    old = config.read_bytes()
+    new = old[:-1] + (b' ' if old[-1:] != b' ' else b'\n')
+    config.write_bytes(new)
+    got, _ = plans(dummy, 'case1')
+    assert 'simflow.config' in got['case1'].uploads

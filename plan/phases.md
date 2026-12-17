@@ -686,6 +686,8 @@ submit its successor.
   on
 - [ ] T77.8 Test a two-job chain on a dummy case with fake SLURM
 - [ ] T77.9 Docs and CHANGELOG: how to start, watch and stop a chain
+- [x] T77.10 auto compares the inputs and case files by md5, not size alone, so a file
+  edited without changing its size is sent again
 
 ## Backlog
 
