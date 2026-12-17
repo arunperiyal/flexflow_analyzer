@@ -9,6 +9,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = (ROOT / 'src/templates/scripts/mainFlex.sh').read_text()
 BLOCK = re.search(r'^# >>> watcher >>>$.*?^# <<< watcher <<<$', SCRIPT, re.M | re.S).group(0)
@@ -155,3 +157,48 @@ def test_the_template_resumes_before_it_moves_anything_and_stops_the_watcher():
         '\n$MPISIMFLOW -n', '\nwatch_stop\n')]
     assert order == sorted(order)
     assert '"$APPLY_RESTART" -eq 1 ] && [ -z "${CHAIN_PARENT:-}" ]' in SCRIPT
+
+
+def _follow_on(tmp_path, state='TIMEOUT', last=450, quota='100 1000', running='', **env):
+    """chain_why_not for a follow-on job of a case with whole sets at 200 and 400."""
+    case = tmp_path / 'C1'
+    _sets(case, {200: [50, 40], 400: [50, 40]})
+    (case / 'simflow.config').write_text('nsg = 2\n')
+    (case / 'riser.def').write_text('maxTimeSteps = 1000\n')
+    (case / 'RUN_1' / 'riser.othd').write_text(f'tsId {last}\n')
+    path = _slurm(tmp_path, sacct=f'echo "   {state} "', squeue=f'echo "{running}"',
+                  lfs=f'printf "%s\\n" /scratch/x/a/long/path "  {quota} 0 - 5 0 0 -"')
+    env = {'CHAIN_PARENT': '111', 'CHAIN_COUNT': '1', 'CHAIN_START': '0', 'PATH': path,
+           'SLURM_SUBMIT_DIR': str(case), 'SLURM_JOB_ID': '222', **env}
+    return _bash(case, 'chain_why_not', **env).stdout.strip()
+
+
+@pytest.mark.parametrize('state', ['TIMEOUT', 'COMPLETED', 'NODE_FAIL'])
+def test_it_runs_after_a_job_that_ran_out_of_time_or_ended(tmp_path, state):
+    assert _follow_on(tmp_path, state=state) == ''
+
+
+@pytest.mark.parametrize('changed, why', [
+    (dict(state='FAILED'), 'ended FAILED'),
+    (dict(state='CANCELLED by 6176'), 'ended CANCELLED'),
+    (dict(state=''), 'cannot be read'),
+    (dict(last=1000), 'the run is done'),
+    (dict(CHAIN_START='400'), 'no progress'),
+    (dict(CHAIN_COUNT='11'), 'limit of 10'),
+    (dict(quota='960* 1000'), 'quota is at 96%'),
+    (dict(running='333|mainC1|{case}'), 'main job 333 is already running'),
+])
+def test_it_does_not_run(tmp_path, changed, why):
+    if 'running' in changed:
+        changed['running'] = changed['running'].format(case=tmp_path / 'C1')
+    assert why in _follow_on(tmp_path, **changed)
+
+
+def test_a_refused_follow_on_changes_nothing_and_submits_nothing(tmp_path):
+    (tmp_path / 'STOP').write_text('')
+    (tmp_path / 'simflow.config').write_text('#restartTsId = 10\n')
+    got = _bash(tmp_path, 'casestatus_log() { :; }; casestatus_state() { :; }\n'
+                          'chain_begin; echo went on', CHAIN_PARENT='111',
+                SLURM_SUBMIT_DIR=str(tmp_path), SLURM_JOB_ID='222')
+    assert got.returncode == 0 and 'STOP file' in got.stdout and 'went on' not in got.stdout
+    assert (tmp_path / 'simflow.config').read_text() == '#restartTsId = 10\n'

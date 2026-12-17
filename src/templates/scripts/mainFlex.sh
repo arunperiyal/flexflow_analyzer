@@ -123,6 +123,8 @@ WATCH=0
 WATCH_EVERY=${WATCH_EVERY:-10800}       # between rounds
 WATCH_LIMIT=${WATCH_LIMIT:-10800}       # a round longer than this is stopped
 WATCH_REMOTE=${WATCH_REMOTE:-cloud}
+CHAIN_MAX=${CHAIN_MAX:-10}              # follow-on jobs at most
+QUOTA_STOP=${QUOTA_STOP:-95}            # no follow-on at this % of the disk quota
 WATCH_PID=""
 
 watch_log() { echo "$(date '+%F %T')  $*" >> "$SLURM_SUBMIT_DIR/watch.log"; }
@@ -248,11 +250,43 @@ chain_set_restart() {
 
 chain_begin() {
     [ -n "${CHAIN_PARENT:-}" ] || return 0
-    local step
-    if ! step=$(chain_resume_step) || ! chain_set_restart "$step"; then
-        chain_end "no whole .rst set to resume from"
-    fi
+    local step why
+    why=$(chain_why_not)
+    [ -z "$why" ] || chain_end "$why"
+    step=$(chain_resume_step) && chain_set_restart "$step" \
+        || chain_end "simflow.config could not be set to resume"
     echo "Follow-on of job $CHAIN_PARENT: resuming from step $step"
+}
+
+# Percent of the disk quota in use; nothing when it cannot be told
+chain_quota_percent() {
+    lfs quota -q -u "${USER:-$(id -un)}" "$SLURM_SUBMIT_DIR" 2>/dev/null | tr -s ' \t\n' '\n' \
+        | grep -E '^[0-9]+\*?$' | tr -d '*' \
+        | awk 'NR == 1 { used = $1 } NR == 2 && $1 > 0 { printf "%d\n", used * 100 / $1 }'
+}
+
+# Why this follow-on job should not run; nothing when it should. Changes nothing.
+chain_why_not() {
+    local state last max step other pct
+    [ -f "$SLURM_SUBMIT_DIR/STOP" ] && { echo "there is a STOP file"; return; }
+    [ "${CHAIN_COUNT:-0}" -le "$CHAIN_MAX" ] || { echo "the limit of $CHAIN_MAX follow-on jobs is reached"; return; }
+    state=$(sacct -X -n -j "$CHAIN_PARENT" -o State 2>/dev/null | awk '{print $1; exit}')
+    case "$state" in
+        COMPLETED|TIMEOUT|NODE_FAIL|PREEMPTED) ;;
+        "") echo "how job $CHAIN_PARENT ended cannot be read"; return ;;
+        *)  echo "job $CHAIN_PARENT ended $state"; return ;;
+    esac
+    other=$(squeue -h -u "${USER:-$(id -un)}" -t RUNNING -o '%i|%j|%Z' 2>/dev/null \
+        | awk -F'|' -v me="$SLURM_JOB_ID" -v dir="$SLURM_SUBMIT_DIR" \
+              '$1 != me && $2 ~ /^main/ && $3 == dir { print $1; exit }')
+    [ -z "$other" ] || { echo "main job $other is already running in this case"; return; }
+    last=$(chain_last_tsid)
+    max=$(grep -oP 'maxTimeSteps\s*=\s*\K\d+' "$PROBLEM.def" 2>/dev/null | head -1)
+    [ -z "$last" ] || [ -z "$max" ] || [ "$last" -lt "$max" ] || { echo "the run is done ($last of $max)"; return; }
+    step=$(chain_resume_step) || { echo "no whole .rst set to resume from"; return; }
+    [ "$step" -gt "${CHAIN_START:-0}" ] || { echo "no progress: job $CHAIN_PARENT started at ${CHAIN_START:-0} and the newest whole set is $step"; return; }
+    pct=$(chain_quota_percent)
+    [ -z "$pct" ] || [ "$pct" -lt "$QUOTA_STOP" ] || { echo "the disk quota is at $pct%"; return; }
 }
 
 # chain_end WHY: this follow-on job does not run; no further one is submitted

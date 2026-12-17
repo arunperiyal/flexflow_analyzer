@@ -675,7 +675,7 @@ submit its successor.
   or short) and set restartTsId to it; refuse when there is none
 - [x] T77.3 mainFlex.sh: start and stop the watcher around the solver, and submit the
   successor with --dependency=afterany
-- [ ] T77.4 Successor guard: do not run when the case is done, the last job failed, no
+- [x] T77.4 Successor guard: do not run when the case is done, the last job failed, no
   step was gained, the STOP file exists, the job limit is reached or the quota is nearly
   full
 - [ ] T77.5 Status report: step, speed, time left, quota and what needs you, written to
