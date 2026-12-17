@@ -660,6 +660,33 @@ permissions: the user makes merges, pushes and pull requests.
   `plan/`
 - [x] T76.4 The SessionStart hook in `.claude/settings.json` shows the plan's status
 
+## Phase 77: a main job that watches itself and hands over to the next
+Branch: `phase77-watch-chain` · Status: in progress
+Done when: `python3 -m pytest tests -q` passes and a trial chain on the cluster posts, uploads and hands over to a second main job that resumes from a complete .rst set
+
+For runs left unattended: a watcher function in mainFlex.sh runs beside the solver and calls `auto apply`;
+the main job submits its successor with --dependency=afterany. Nothing is deleted unless
+WATCH_DELETE=1 is set for the case. To be built after the cluster probe shows a job can
+submit its successor.
+
+- [ ] T77.1 A watcher function in mainFlex.sh, run in the background: every few hours `auto apply all` for the case without
+  --delete; a failed round is logged and tried again; a STOP file ends it
+- [ ] T77.2 Resume point: pick the newest complete .rst set (all nsg parts, none empty
+  or short) and set restartTsId to it; refuse when there is none
+- [ ] T77.3 mainFlex.sh: start and stop the watcher around the solver, and submit the
+  successor with --dependency=afterany
+- [ ] T77.4 Successor guard: do not run when the case is done, the last job failed, no
+  step was gained, the STOP file exists, the job limit is reached or the quota is nearly
+  full
+- [ ] T77.5 Status report: step, speed, time left, quota and what needs you, written to
+  the case and copied to the remote
+- [ ] T77.6 Deleting, off by default: WATCH_DELETE=1 adds --delete, and .out go only
+  when their PLT is verified on the remote
+- [ ] T77.7 run main --watch: add the block to a case's existing mainFlex.sh and turn it
+  on
+- [ ] T77.8 Test a two-job chain on a dummy case with fake SLURM
+- [ ] T77.9 Docs and CHANGELOG: how to start, watch and stop a chain
+
 ## Backlog
 
 Not split into tasks yet. Each needs a decision before it becomes a phase.
