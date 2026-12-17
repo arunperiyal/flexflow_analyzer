@@ -692,7 +692,7 @@ submit its successor.
   while it has one
 - [x] T77.12 A follow-on that does not run first does one last auto apply, so the end of
   a chain is archived and uploaded
-- [ ] T77.13 run main --watch behind a main job gives no fresh-start warning about
+- [x] T77.13 run main --watch behind a main job gives no fresh-start warning about
   restart sets
 
 ## Backlog

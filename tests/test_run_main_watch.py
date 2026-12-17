@@ -101,3 +101,14 @@ def test_watch_delete_is_switched_on_and_off_with_the_submit(tmp_path):
     unset_watch(script)
     text = script.read_text()
     assert '\nWATCH_DELETE=0\n' in text and '\nWATCH=0\n' in text
+
+
+def test_a_follow_on_gets_no_fresh_start_warning(tmp_path, monkeypatch):
+    from src.commands.run.main_impl import above, guard
+    from src.core import slurm
+    monkeypatch.setattr(guard, 'active_main_jobs',
+                        lambda d: [slurm.Job('7', 'mainC1', 'RUNNING', 'medium', str(d))])
+    args = Namespace(watch=True, dependency='7')
+    assert above._follows_a_main_job(tmp_path, args)
+    assert not above._follows_a_main_job(tmp_path, Namespace(watch=True, dependency='8'))
+    assert not above._follows_a_main_job(tmp_path, Namespace(watch=False, dependency='7'))

@@ -57,6 +57,15 @@ def _main_job_active(case_dir) -> bool:
         return False
 
 
+def _follows_a_main_job(case_dir, args) -> bool:
+    """`run main --watch --dependency ID` with ID a main job of this case."""
+    wanted = getattr(args, 'dependency', None)
+    if not (getattr(args, 'watch', False) and wanted):
+        return False
+    from .guard import active_main_jobs
+    return any(str(j.jobid) == str(wanted) for j in active_main_jobs(case_dir) or [])
+
+
 def check_above(case_dir: Path, args, console, dry: bool = False) -> bool:
     """List the restart sets above the start step, offer the newest set of the
     run when the restart is from an earlier step, and ask before deleting.
@@ -66,6 +75,8 @@ def check_above(case_dir: Path, args, console, dry: bool = False) -> bool:
     from ....core.auto.decide import steps_text
     from shellkit.builtins.files import format_size
 
+    if _follows_a_main_job(case_dir, args):
+        return True             # the follow-on picks its own restart step
     try:
         cfg = SimflowConfig.find(case_dir)
         run_dir = cfg.run_dir(case_dir)

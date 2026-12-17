@@ -6,6 +6,8 @@
   progress, the quota) first does one last `auto apply all`, so the history of the last job is
   archived and uploaded. It deletes nothing after a failed or cancelled job. A `STOP` file
   still stops everything. The case state stays `done` for a finished run.
+- `run main --watch --dependency` on a running or queued main job no longer warns that it
+  starts from step 0, or lists restart sets above it.
 - `run main --watch --watch-delete`: each watcher round also deletes the `.out` whose binary PLT
   has a verified copy on the remote, and thins the `.rst` (`keep_rst`, `keep_newest_rst`). No
   PLT is deleted. Off unless asked, and off again after a submit without it.
