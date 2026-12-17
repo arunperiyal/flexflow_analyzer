@@ -169,7 +169,7 @@ def _follow_on(tmp_path, state='TIMEOUT', last=450, quota='100 1000', running=''
     path = _slurm(tmp_path, sacct=f'echo "   {state} "', squeue=f'echo "{running}"',
                   lfs=f'printf "%s\\n" /scratch/x/a/long/path "  {quota} 0 - 5 0 0 -"')
     env = {'CHAIN_PARENT': '111', 'CHAIN_COUNT': '1', 'CHAIN_START': '0', 'PATH': path,
-           'SLURM_SUBMIT_DIR': str(case), 'SLURM_JOB_ID': '222', **env}
+           'SLURM_SUBMIT_DIR': str(case), 'SLURM_JOB_ID': '222', 'SACCT_WAIT': '0', **env}
     return _bash(case, 'chain_why_not', **env).stdout.strip()
 
 

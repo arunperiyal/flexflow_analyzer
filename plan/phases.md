@@ -684,7 +684,7 @@ submit its successor.
   when their PLT is verified on the remote
 - [x] T77.7 run main --watch: add the block to a case's existing mainFlex.sh and turn it
   on
-- [ ] T77.8 Test a two-job chain on a dummy case with fake SLURM
+- [x] T77.8 Test a two-job chain on a dummy case with fake SLURM
 - [ ] T77.9 Docs and CHANGELOG: how to start, watch and stop a chain
 - [x] T77.10 auto compares the inputs and case files by md5, not size alone, so a file
   edited without changing its size is sent again

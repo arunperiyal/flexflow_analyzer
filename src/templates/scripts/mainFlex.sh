@@ -125,6 +125,7 @@ WATCH_LIMIT=${WATCH_LIMIT:-10800}       # a round longer than this is stopped
 WATCH_REMOTE=${WATCH_REMOTE:-cloud}
 CHAIN_MAX=${CHAIN_MAX:-10}              # follow-on jobs at most
 QUOTA_STOP=${QUOTA_STOP:-95}            # no follow-on at this % of the disk quota
+SACCT_WAIT=${SACCT_WAIT:-30}            # between looks for how the last job ended
 WATCH_PID=""
 
 watch_log() { echo "$(date '+%F %T')  $*" >> "$SLURM_SUBMIT_DIR/watch.log"; }
@@ -265,12 +266,26 @@ chain_quota_percent() {
         | awk 'NR == 1 { used = $1 } NR == 2 && $1 > 0 { printf "%d\n", used * 100 / $1 }'
 }
 
+# How job $1 ended. SLURM's records can lag behind the start of the job that
+# waited for it, so a state still running, or none, is looked at again (10 times).
+chain_parent_state() {
+    local state n
+    for n in 1 2 3 4 5 6 7 8 9 10; do
+        state=$(sacct -X -n -j "$1" -o State 2>/dev/null | awk '{print $1; exit}')
+        case "$state" in
+            ""|PENDING|RUNNING|COMPLETING) [ "$n" = 10 ] || sleep "$SACCT_WAIT" ;;
+            *) break ;;
+        esac
+    done
+    echo "$state"
+}
+
 # Why this follow-on job should not run; nothing when it should. Changes nothing.
 chain_why_not() {
     local state last max step other pct
     [ -f "$SLURM_SUBMIT_DIR/STOP" ] && { echo "there is a STOP file"; return; }
     [ "${CHAIN_COUNT:-0}" -le "$CHAIN_MAX" ] || { echo "the limit of $CHAIN_MAX follow-on jobs is reached"; return; }
-    state=$(sacct -X -n -j "$CHAIN_PARENT" -o State 2>/dev/null | awk '{print $1; exit}')
+    state=$(chain_parent_state "$CHAIN_PARENT")
     case "$state" in
         COMPLETED|TIMEOUT|NODE_FAIL|PREEMPTED) ;;
         "") echo "how job $CHAIN_PARENT ended cannot be read"; return ;;
