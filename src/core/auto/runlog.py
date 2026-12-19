@@ -10,6 +10,7 @@ pasted into a conversation). Also the lock that keeps two runs off one folder.
 import os
 import re
 import socket
+import subprocess
 import threading
 import signal
 import time
@@ -30,18 +31,46 @@ def _exit_on_term(signum, frame):
     raise SystemExit(128 + signum)
 
 
-class FolderLock:
-    """auto_logs/apply.lock, created with O_EXCL and holding host, pid and time.
-    A lock older than STALE_SECS is taken over (a run that was killed).
+def _owner_gone(holder: str) -> bool:
+    """Whether the run that wrote the lock is certainly gone: its process, when it
+    was on this machine, or the SLURM job it ran in. False when that cannot be told."""
+    m = re.match(r'(\S+) pid (\d+) \S+ \S+(?: job (\d+))?$', holder)
+    if not m:
+        return False
+    host, pid, job = m.group(1), int(m.group(2)), m.group(3)
+    if host == socket.gethostname():
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        except OSError:
+            pass
+        return False
+    if not job:
+        return False
+    try:
+        got = subprocess.run(['squeue', '-h', '-j', job, '-o', '%i'], capture_output=True,
+                             text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if got.returncode == 0:
+        return not got.stdout.strip()
+    return 'Invalid job id' in got.stderr
 
-    While it is held, SIGTERM ends the run by SystemExit, so the lock is
+
+class FolderLock:
+    """auto_logs/apply.lock, created with O_EXCL and holding host, pid, time and
+    SLURM job. It is taken over when the run that made it is gone (_owner_gone),
+    or when it is older than STALE_SECS and that cannot be told.
+
+    While it is held, SIGHUP (the terminal closed) and SIGTERM end the run by SystemExit, so the lock is
     removed: a job out of walltime would otherwise leave it, and no run could
     start in the folder for STALE_SECS."""
 
     def __init__(self, folder):
         self.path = logs_dir(folder) / 'apply.lock'
         self.held = False
-        self._old_term = None
+        self._old = {}
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -54,17 +83,22 @@ class FolderLock:
                     holder = self.path.read_text().strip()
                 except OSError:
                     continue
-                if age > STALE_SECS and attempt == 1:
+                if attempt == 1 and (age > STALE_SECS or _owner_gone(holder)):
                     self.path.unlink(missing_ok=True)
                     continue
                 raise AutoLockError(f"another auto apply holds {self.path} ({holder}, "
                                     f"{int(age // 60)} min ago); if it is gone, delete the file")
             with os.fdopen(fd, 'w') as f:
                 f.write(f"{socket.gethostname()} pid {os.getpid()} "
-                        f"{time.strftime('%Y-%m-%d %H:%M:%S')}")
+                        f"{time.strftime('%Y-%m-%d %H:%M:%S')}"
+                        + (f" job {os.environ['SLURM_JOB_ID']}"
+                           if os.environ.get('SLURM_JOB_ID', '').isdigit() else ''))
             self.held = True
             if threading.current_thread() is threading.main_thread():
-                self._old_term = signal.signal(signal.SIGTERM, _exit_on_term)
+                for sig in (signal.SIGTERM, signal.SIGHUP):
+                    # one already ignored (nohup) stays ignored
+                    if signal.getsignal(sig) != signal.SIG_IGN:
+                        self._old[sig] = signal.signal(sig, _exit_on_term)
             return self
         raise AutoLockError(f"could not take {self.path}")
 
@@ -72,9 +106,9 @@ class FolderLock:
         if self.held:
             self.path.unlink(missing_ok=True)
             self.held = False
-        if self._old_term is not None:
-            signal.signal(signal.SIGTERM, self._old_term)
-            self._old_term = None
+        for sig, old in self._old.items():
+            signal.signal(sig, old if old is not None else signal.SIG_DFL)
+        self._old = {}
 
 
 class RunLog:

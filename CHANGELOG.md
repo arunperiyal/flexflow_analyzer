@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `auto apply`: a lock left by a run that is gone (its process, or its SLURM job) is taken over
+  at once instead of after 12 hours, and closing the terminal releases it.
+
 - postFlex.sh: an `rsync` that is stopped no longer leaves a half PLT under its real name on the
   remote (`--partial` removed). Cases made earlier keep their own postFlex.sh.
 
