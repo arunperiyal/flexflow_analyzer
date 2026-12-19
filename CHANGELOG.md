@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `case upload` and `auto` no longer send a binary PLT that is cut short, so it cannot replace
+  the good copy on the remote.
+
 - `run main --watch` no longer lists the lines of older `mainFlex.sh` templates as lost: it says
   they are replaced and that history goes to `othd_files/archive/`. It lists, and asks about,
   only lines no template had.

@@ -13,6 +13,13 @@ from checked_remote import CheckedRemote, checked_mock, final
 from src.commands.case.download_impl.command import CaseDownloadCommand, select_missing
 
 
+@pytest.fixture(autouse=True)
+def made_up_plts(monkeypatch):
+    """These files are a few made-up bytes; what is refused as not whole is
+    test_upload_not_whole.py's business."""
+    monkeypatch.setattr('src.core.transfer.cloud.not_whole', lambda local: None)
+
+
 class FakeRemote(CheckedRemote):
     """An SSH stand-in over a local directory that plays the remote case /r/CS1."""
 

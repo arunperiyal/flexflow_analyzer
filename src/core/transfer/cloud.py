@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional
 
+from ..plt_valid import check_plt
+
 DEPTH = 3       # <case>/othd_files/archive/riserN.othd
 CHUNK = 1 << 20
 
@@ -92,6 +94,17 @@ def remote_md5(ssh, path: str, read_back: bool = False) -> Optional[str]:
         return None
 
 
+def not_whole(local) -> Optional[str]:
+    """Why `local`, a binary PLT, must not be sent over a copy on the remote:
+    it is cut short (a killed conversion, a dropped download). None when it is
+    whole, or is not a file of binary/."""
+    local = Path(local)
+    if local.suffix != '.plt' or local.parent.name != 'binary' or not local.is_file():
+        return None
+    check = check_plt(local)
+    return None if check.ok else f"not sent: the file here is {check.reason}"
+
+
 def _drop(ssh, path: str):
     try:
         ssh.sftp_client.remove(path)
@@ -110,6 +123,9 @@ def send_checked(ssh, local, dest: str, snapshot: bool = False, callback=None,
     local = Path(local)
     parent = posixpath.dirname(dest)
     tmp = posixpath.join(parent, f".{posixpath.basename(dest)}.part")
+    why = None if snapshot else not_whole(local)
+    if why:
+        return PutResult(False, 0, None, '', why)
     try:
         size = local.stat().st_size
         want = None if snapshot else file_md5(local)
@@ -201,6 +217,9 @@ class LocalCloud:
         local = Path(local)
         dest = self.root / case_name / rel
         tmp = dest.with_name(f".{dest.name}.part")
+        why = None if snapshot else not_whole(local)
+        if why:
+            return PutResult(False, 0, None, '', why)
         try:
             size = local.stat().st_size
             want = None if snapshot else file_md5(local)

@@ -17,6 +17,13 @@ from src.core.transfer.ledger import Ledger
 from checked_remote import CheckedRemote
 
 
+@pytest.fixture(autouse=True)
+def made_up_plts(monkeypatch):
+    """These files are a few made-up bytes; what is refused as not whole is
+    test_upload_not_whole.py's business."""
+    monkeypatch.setattr('src.core.transfer.cloud.not_whole', lambda local: None)
+
+
 class Remote(CheckedRemote):
     """The remote folder /r, played by a local one. `damage` changes what
     arrives: 'flip' a byte of the same length, 'cut' the last byte off."""

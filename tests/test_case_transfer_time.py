@@ -16,6 +16,13 @@ MB = 1024 * 1024
 
 # -- budget ---------------------------------------------------------------------------
 
+@pytest.fixture(autouse=True)
+def made_up_plts(monkeypatch):
+    """These files are a few made-up bytes; what is refused as not whole is
+    test_upload_not_whole.py's business."""
+    monkeypatch.setattr('src.core.transfer.cloud.not_whole', lambda local: None)
+
+
 def test_seconds_and_bytes_at_a_speed():
     assert budget.seconds_for(1_250_000, 10) == pytest.approx(1.0)      # 10 Mbps = 1.25 MB/s
     assert budget.bytes_in(60, 10) == 75_000_000

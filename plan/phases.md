@@ -699,6 +699,11 @@ submit its successor.
   says where history now goes
 - [x] T77.16 --delete-run-files also removes the ASCII and binary PLTs of steps whose
   binary PLT is verified on the remote
+- [x] T77.17 An upload refuses a binary PLT that is not whole
+- [ ] T77.18 postFlex rsync leaves no half file under the real name
+- [ ] T77.19 A lock whose owner is gone is taken over, and SIGHUP releases it
+- [ ] T77.20 A download goes to a temporary name and is renamed when complete
+- [ ] T77.21 simflow.config is written through a temporary file
 
 ## Phase 78: a bin folder of the repo on PATH
 Branch: `phase78-repo-bin` · Status: planned
