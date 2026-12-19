@@ -175,7 +175,8 @@ class Chain:
             return None
         return StandIn(True, 'remote', f"{binary.name} is on the remote, as verified")
 
-    def _remote_only(self, step: int, newest: Optional[float], tried: list) -> StandIn:
+    def _remote_only(self, step: int, newest: Optional[float], tried: list,
+                     than: str = "its .out", strict: bool = False) -> StandIn:
         binary = self.binary_path(step)
         written = self.remote.written(step)
         if written is None:
@@ -183,8 +184,8 @@ class Chain:
                          + (f" ({self.remote.problem})" if self.remote.problem else ''))
         elif binary.is_file() and not self.binary_check(step).ok:
             tried.append(f"binary/{binary.name} is {self.binary_check(step).reason}")
-        elif newest is not None and written < newest:
-            tried.append(f"the copy of {binary.name} on the remote is older than its .out")
+        elif newest is not None and (written <= newest if strict else written < newest):
+            tried.append(f"the copy of {binary.name} on the remote is not newer than {than}")
         else:
             return StandIn(True, 'remote', f"{binary.name} is on the remote, as verified")
         return StandIn(False, why='; '.join(tried), found=binary.is_file() or written is not None)
@@ -216,13 +217,16 @@ class Chain:
         return StandIn(False, why='; '.join(tried) or f"no {self.problem}.{step}.plt anywhere",
                        found=found)
 
-    def for_ascii(self, step: int) -> StandIn:
-        """What stands in for the ASCII PLT of a step."""
+    def for_ascii(self, step: int, on_remote: bool = False) -> StandIn:
+        """What stands in for the ASCII PLT of a step. With `on_remote` only a
+        good copy of the binary PLT on the remote does."""
         tried = []
         try:
             newest = _mtime(self.ascii_path(step))
         except OSError as e:
             return StandIn(False, why=f"cannot read it: {e.strerror or e}", found=True)
+        if on_remote:
+            return self._remote_only(step, newest, tried, "the ASCII PLT", True)
         later = self._binary_or_remote(step, newest, "the ASCII PLT", True, tried)
         if later:
             return later

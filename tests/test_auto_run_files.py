@@ -19,7 +19,9 @@ def test_only_out_and_rst_stay_in_the_delete_stage():
         plan.step('plt', 'delete', key, f'case organise {key}')
     plan.step('plt', 'post', 'post', 'run post')
     got = [(s.key, s.command) for s in run_files_only(plan).steps]
-    assert got == [('delete-out', 'case organise delete-out --on-remote'),
+    assert got == [('delete-ascii', 'case organise delete-ascii --on-remote'),
+                   ('delete-binary', 'case organise delete-binary'),
+                   ('delete-out', 'case organise delete-out --on-remote'),
                    ('thin-rst', 'case organise thin-rst'), ('post', 'run post')]
 
 
@@ -48,3 +50,8 @@ def test_a_whole_local_plt_is_not_enough(tmp_path, monkeypatch):
     monkeypatch.setattr(chain_module, 'check_plt', lambda p: type('C', (), {'ok': True})())
     assert chain.for_out(50, [out]).ok                      # the hand command's rule
     assert not chain.for_out(50, [out], on_remote=True).ok
+    ascii_plt = tmp_path / 'RUN_1' / 'riser.50.plt'
+    ascii_plt.write_text('x')
+    os.utime(ascii_plt, (1000, 1000))
+    assert chain.for_ascii(50).ok
+    assert not chain.for_ascii(50, on_remote=True).ok

@@ -244,6 +244,9 @@ class CaseCommand(BaseCommand):
         plt_parser.add_argument('--no-verify', action='store_true',
                                     help='With binary: do not ask the remote; delete the '
                                          'whole PLT files here (they may have no copy there)')
+        plt_parser.add_argument('--on-remote', action='store_true',
+                                    help='With ascii: delete a step only when its binary PLT has '
+                                         'a verified copy on --remote (binary always needs one)')
         organise_flags(plt_parser, 'plt')
 
         # case organise vtu

@@ -429,7 +429,8 @@ class CaseOrganizer(HistoryMixin):
                 continue
             if freq and step % freq:
                 continue
-            verdicts.append((run_plt, chain.for_ascii(step)))
+            verdicts.append((run_plt, chain.for_ascii(
+                step, on_remote=getattr(self.args, 'on_remote', False))))
 
         if not verdicts:
             self.console.print(f"  [dim]No {problem}.*.plt files found in {run_dir.name}/[/dim]")

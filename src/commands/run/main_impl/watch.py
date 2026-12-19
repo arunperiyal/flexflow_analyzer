@@ -74,8 +74,8 @@ def set_watch(script: Path, args, console, dry: bool = False) -> bool:
         return False
     if delete:
         console.print("[yellow]--watch-delete:[/yellow] while the job runs, with no question "
-                      "asked, .out files whose PLT is verified on the remote are deleted and "
-                      ".rst sets are thinned (keep_rst)")
+                      "asked, the PLTs and .out of steps whose binary PLT is verified on the "
+                      "remote are deleted and .rst sets are thinned (keep_rst)")
     if new == old:
         return True
     replaced, lost = split_lost(lost_lines(old, new))

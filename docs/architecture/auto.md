@@ -1166,3 +1166,11 @@ lost scratch disk, so only a verified copy on the remote counts. The order of ap
 delete, post) makes this work within a round: the PLTs of the last post job are sent, their
 `.out` go, then the next post job is submitted. A case that needs you, or has a post job in
 the queue, loses nothing in that round.
+
+### 13.32 The unwatched delete stage takes the PLTs too (2026-12-19)
+
+Replaces the "of the delete stage it keeps" sentence of 13.31. ASCII PLTs are about 0.5 GB a
+step on these cases and pile up with every post job. `--delete-run-files` now keeps
+`case organise plt ascii` (with `--on-remote`) and `plt binary` (which always needs the
+remote copy) as well as `out` and `rst`. The run directory then holds no PLT of a step the
+remote has; plotting needs `case download plt`.

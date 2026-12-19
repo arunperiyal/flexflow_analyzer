@@ -87,8 +87,8 @@ class AutoCommand(BaseCommand):
                             help='apply: also delete what has an md5-checked copy on the remote '
                                  '(or use --only delete)')
         parser.add_argument('--delete-run-files', action='store_true',
-                            help="apply: delete only the solver's .out (once their PLT is "
-                                 'verified on the remote) and the thinned .rst')
+                            help="apply: delete only what the run writes: PLTs and .out once "
+                                 'the binary PLT is verified on the remote, and thinned .rst')
         parser.add_argument('--dry-run', action='store_true',
                             help='apply: list what would be done, do nothing')
         parser.add_argument('--list', action='store_true',

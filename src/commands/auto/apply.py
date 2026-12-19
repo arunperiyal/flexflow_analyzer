@@ -71,15 +71,16 @@ def for_target(plan, target):
     ctx['delete'] = {k: v for k, v in (plan.ctx.get('delete') or {}).items() if k in keys}
     return dataclasses.replace(plan, steps=[s for s in plan.steps if s.target == target], ctx=ctx)
 def run_files_only(plan):
-    """The plan with the delete stage cut down to the solver's own files: .out, each
-    only once its PLT has a verified copy on the remote, and the thinned .rst. No
-    PLT and no .vtu is deleted (`--delete-run-files`)."""
+    """The plan with the delete stage cut down to what a run writes: ASCII and binary
+    PLTs and .out, each only once the step's binary PLT has a verified copy on the
+    remote, and the thinned .rst. No .vtu is deleted (`--delete-run-files`)."""
     import dataclasses
     steps = []
     for step in plan.steps:
-        if step.kind == 'delete' and step.key == 'delete-out':
+        if step.kind == 'delete' and step.key in ('delete-ascii', 'delete-out'):
+            # binary needs the remote copy as it is; these two would take a local PLT
             step = dataclasses.replace(step, command=step.command + ' --on-remote')
-        elif step.kind == 'delete' and step.key != 'thin-rst':
+        elif step.kind == 'delete' and step.key not in ('delete-binary', 'thin-rst'):
             continue
         steps.append(step)
     return dataclasses.replace(plan, steps=steps)

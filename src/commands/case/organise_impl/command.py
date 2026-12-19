@@ -161,7 +161,7 @@ def _check_keep_flags(args, subcommand):
     if subcommand == 'plt' and not getattr(args, 'delete_binary', False):
         if getattr(args, 'keep_freq', None) is not None:
             return "--keep-freq only applies to `binary`"
-    if subcommand == 'out' and getattr(args, 'on_remote', False):
+    if subcommand in ('out', 'plt') and getattr(args, 'on_remote', False):
         if getattr(args, 'no_verify', False):
             return "--on-remote and --no-verify ask for opposite things; give one"
         if not getattr(args, 'remote', None):

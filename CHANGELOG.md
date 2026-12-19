@@ -14,12 +14,13 @@
   still stops everything. The case state stays `done` for a finished run.
 - `run main --watch --dependency` on a running or queued main job no longer warns that it
   starts from step 0, or lists restart sets above it.
-- `run main --watch --watch-delete`: each watcher round also deletes the `.out` whose binary PLT
-  has a verified copy on the remote, and thins the `.rst` (`keep_rst`, `keep_newest_rst`). No
-  PLT is deleted. Off unless asked, and off again after a submit without it.
+- `run main --watch --watch-delete`: each watcher round also deletes the ASCII PLT, binary PLT
+  and `.out` of the steps whose binary PLT has a verified copy on the remote, and thins the
+  `.rst` (`keep_rst`, `keep_newest_rst`). Off unless asked, and off again after a submit without
+  it.
 - `auto apply --delete-run-files`: that delete stage by hand (try it with `--dry-run`).
-- `case organise out --on-remote --remote NAME`: a PLT that is only on this machine does not
-  let its `.out` go.
+- `case organise out --on-remote --remote NAME` (and `plt ascii --on-remote`): a PLT that is
+  only on this machine does not let the `.out` or ASCII PLT of its step go.
 - `auto show` and `auto apply` compare the inputs and case files with the remote's copies by
   md5, not only by size: a file edited without changing its size (`restartTsId`, `outFreq`) is
   now sent again. `auto show` lists it under `differs`.

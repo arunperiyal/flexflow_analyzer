@@ -56,9 +56,9 @@ def print_auto_help():
         keep_rst grid (no copy needed; the question gives their number and
         size). Nothing is deleted for a case that needs you, has a post job
         in the queue, or whose queue or remote could not be read. A step that
-        --delete-run-files deletes less, for a run nobody is watching: the .out
-        of a step whose binary PLT has a verified copy on the remote (a PLT only
-        here does not count) and the thinned .rst; no PLT and no .vtu.
+        --delete-run-files is for a run nobody is watching: the ASCII PLT, binary
+        PLT and .out of a step whose binary PLT has a verified copy on the remote
+        (a PLT only here does not count), and the thinned .rst; no .vtu.
         fails stops that case; the others go on. The record of the run is
         auto_logs/auto_<time>.log.
         Without --delete it deletes nothing: `auto show` lists the delete

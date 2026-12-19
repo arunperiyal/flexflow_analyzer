@@ -1238,9 +1238,9 @@ the job behind it instead; --dry-run only warns.
     (the old one is kept as mainFlex.sh.bak; lines that would go are listed and
     asked about, -y skips that). The job then
     • runs `auto apply all` for the case every 3 h, deleting nothing
-    • with --watch-delete, each round also deletes the .out whose PLT is
-      verified on the remote and thins the .rst (keep_rst, keep_newest_rst);
-      no PLT is deleted
+    • with --watch-delete, each round also deletes the PLTs and .out of the
+      steps whose binary PLT is verified on the remote, and thins the .rst
+      (keep_rst, keep_newest_rst); `case download plt` fetches a PLT back
     • submits a follow-on job that starts when it ends and resumes from the
       newest whole .rst set
     For a run already going:  run main --case NAME --watch --dependency <its id>

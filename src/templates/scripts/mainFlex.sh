@@ -117,8 +117,9 @@ echo ""
 # -----------------------------------------------------------------------------
 # With WATCH=1, every WATCH_EVERY seconds: `auto apply all` for this case
 # (history, uploads to WATCH_REMOTE, a post job). It deletes nothing unless
-# WATCH_DELETE=1: then each round also removes the .out whose PLT is verified on
-# the remote and thins the .rst (keep_rst, keep_newest_rst). A round
+# WATCH_DELETE=1: then each round also removes the PLTs (ASCII and binary) and
+# .out of steps whose binary PLT is verified on the remote, and thins the .rst
+# (keep_rst, keep_newest_rst). A round
 # that fails is logged in watch.log and tried again. `touch STOP` in the case
 # folder ends it.
 WATCH=0
