@@ -694,6 +694,7 @@ submit its successor.
   a chain is archived and uploaded
 - [x] T77.13 run main --watch behind a main job gives no fresh-start warning about
   restart sets
+- [x] T77.14 tools/watch_check.sh reports the state of watched cases into a log
 
 ## Backlog
 

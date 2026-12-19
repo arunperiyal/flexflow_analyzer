@@ -46,3 +46,16 @@ It records its report under `~/flexflow_probe_<host>_<time>.txt`. Set
 `PROBE_REMOTE`, `SIZE_MB`, `PROBE_PARTITION` and `WAIT` control the remote
 upload and optional SLURM checks. The probe does not delete case data; its
 temporary upload is removed when the check finishes.
+
+## `watch_check.sh`
+
+The state of cases run with `run main --watch`, from the folder of cases:
+
+```bash
+bash <caspian>/tools/watch_check.sh [CASE ...]      # default: every case here
+```
+
+It prints the quota and, for each case, whether its `mainFlex.sh` has the watcher, its jobs,
+restart settings, last step, `.rst` sets, `.out` steps, and the recent chain and watcher
+lines. The same text is written to `watch_check_<date>_<time>.log` in that folder; it changes
+nothing else.

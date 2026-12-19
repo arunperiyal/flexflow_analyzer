@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tools/watch_check.sh`: a read-only report on watched cases, also written to a log.
 - Needs `shellkit` 0.1.9: a session timeout that lands while the prompt is redrawing ends the
   shell cleanly instead of printing "Unhandled exception in event loop".
 - With `--watch`, a follow-on job that does not run (the run is done, the last job failed, no
