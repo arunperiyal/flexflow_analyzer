@@ -272,7 +272,7 @@ setup_send() {
 send_file() {
     local f="$1" name="${1##*/}"
     if [ "$USE_RSYNC" = 1 ]; then
-        rsync -a --partial -e "ssh ${SSH_OPTS[*]}" "$f" "${REMOTE_TARGET}:${RDIR}/"
+        rsync -a -e "ssh ${SSH_OPTS[*]}" "$f" "${REMOTE_TARGET}:${RDIR}/"
     else
         # a dropped connection ends the remote cat as if the file had ended,
         # so the size is checked before the rename

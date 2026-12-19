@@ -243,3 +243,11 @@ def test_ssh_alias_reads_ssh_dash_g(monkeypatch):
     monkeypatch.setattr(post_cmd.subprocess, 'run', fake_run)
     assert post_cmd._ssh_alias('cloud') == {'user': 'root', 'hostname': '10.24.3.58', 'port': '22'}
     assert post_cmd._ssh_alias('10.0.0.5') is None
+
+
+def test_a_stopped_rsync_leaves_no_half_file_under_the_real_name():
+    """--partial would keep the half file as if it were the whole one."""
+    from pathlib import Path
+    script = Path(__file__).parents[1] / 'src/templates/scripts/postFlex.sh'
+    calls = [l for l in script.read_text().splitlines() if l.strip().startswith('rsync ')]
+    assert calls and not any('--partial' in l or ' -P ' in l for l in calls)

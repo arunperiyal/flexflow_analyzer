@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- postFlex.sh: an `rsync` that is stopped no longer leaves a half PLT under its real name on the
+  remote (`--partial` removed). Cases made earlier keep their own postFlex.sh.
+
 - `case upload` and `auto` no longer send a binary PLT that is cut short, so it cannot replace
   the good copy on the remote.
 
