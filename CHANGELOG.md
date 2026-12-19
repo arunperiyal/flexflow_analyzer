@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Needs `shellkit` 0.1.9: a session timeout that lands while the prompt is redrawing ends the
+  shell cleanly instead of printing "Unhandled exception in event loop".
 - With `--watch`, a follow-on job that does not run (the run is done, the last job failed, no
   progress, the quota) first does one last `auto apply all`, so the history of the last job is
   archived and uploaded. It deletes nothing after a failed or cancelled job. A `STOP` file
