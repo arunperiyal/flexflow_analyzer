@@ -696,6 +696,21 @@ submit its successor.
   restart sets
 - [x] T77.14 tools/watch_check.sh reports the state of watched cases into a log
 
+## Phase 78: a bin folder of the repo on PATH
+Branch: `phase78-repo-bin` · Status: planned
+Done when: `python3 -m pytest tests -q` passes, and after install.sh a new shell runs watch_check.sh from a case folder; the uninstaller takes the PATH line out again
+
+bin/ holds the user's own small commands (scripts and wrappers, not compiled binaries:
+git keeps every version and a laptop build may not run on the cluster). The installer
+adds <repo>/bin to PATH in the shell's startup file, so a git pull brings new commands.
+
+- [ ] T78.1 Make bin/ with watch_check.sh moved from tools/, executable, and document
+  what belongs there
+- [ ] T78.2 The installer adds <repo>/bin to PATH once, with a marked line in the
+  shell's startup file
+- [ ] T78.3 The uninstaller removes that line, and INSTALL.md says how to add it to an
+  existing install
+
 ## Backlog
 
 Not split into tasks yet. Each needs a decision before it becomes a phase.
