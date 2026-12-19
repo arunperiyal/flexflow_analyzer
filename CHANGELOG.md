@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `simflow.config` is written through a temporary file, so a full disk cannot leave it empty.
+
 - Downloads are written to a temporary name and renamed when complete, so a dropped connection
   leaves no half file under the real name.
 

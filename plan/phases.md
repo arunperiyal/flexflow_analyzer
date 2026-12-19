@@ -703,7 +703,7 @@ submit its successor.
 - [x] T77.18 postFlex rsync leaves no half file under the real name
 - [x] T77.19 A lock whose owner is gone is taken over, and SIGHUP releases it
 - [x] T77.20 A download goes to a temporary name and is renamed when complete
-- [ ] T77.21 simflow.config is written through a temporary file
+- [x] T77.21 simflow.config is written through a temporary file
 
 ## Phase 78: a bin folder of the repo on PATH
 Branch: `phase78-repo-bin` · Status: planned

@@ -24,6 +24,8 @@ Usage
     cfg.restart_tsid     # int  | None
 """
 
+import os
+import shutil
 import re
 from pathlib import Path
 from typing import Optional, Union
@@ -253,8 +255,7 @@ class SimflowConfig:
             new_lines.append(f'{key} = {val}\n')
             self._data[key] = str(val)
 
-        with open(self._path, 'w') as f:
-            f.writelines(new_lines)
+        self._write(new_lines)
 
     def comment_out_keys(self, keys: list) -> None:
         """
@@ -288,12 +289,26 @@ class SimflowConfig:
                     continue
             new_lines.append(line if line.endswith('\n') else line + '\n')
 
-        with open(self._path, 'w') as f:
-            f.writelines(new_lines)
+        self._write(new_lines)
 
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _write(self, lines: list) -> None:
+        """Replace the file through a temporary one, so that a full disk or a
+        killed run leaves the old contents and never an empty file."""
+        target = Path(os.path.realpath(self._path))
+        tmp = target.with_name(f".{target.name}.tmp")
+        try:
+            with open(tmp, 'w') as f:
+                f.writelines(lines)
+            if target.exists():
+                shutil.copymode(target, tmp)
+            os.replace(tmp, target)
+        finally:
+            if tmp.exists():
+                tmp.unlink()
 
     @staticmethod
     def find(case_dir: Union[str, Path]) -> 'SimflowConfig':
