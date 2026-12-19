@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `run main --watch` no longer lists the lines of older `mainFlex.sh` templates as lost: it says
+  they are replaced and that history goes to `othd_files/archive/`. It lists, and asks about,
+  only lines no template had.
 - `tools/watch_check.sh`: a read-only report on watched cases, also written to a log.
 - Needs `shellkit` 0.1.9: a session timeout that lands while the prompt is redrawing ends the
   shell cleanly instead of printing "Unhandled exception in event loop".

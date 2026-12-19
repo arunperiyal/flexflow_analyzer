@@ -112,3 +112,17 @@ def test_a_follow_on_gets_no_fresh_start_warning(tmp_path, monkeypatch):
     assert above._follows_a_main_job(tmp_path, args)
     assert not above._follows_a_main_job(tmp_path, Namespace(watch=True, dependency='8'))
     assert not above._follows_a_main_job(tmp_path, Namespace(watch=False, dependency='7'))
+
+
+def test_an_older_templates_lines_are_replaced_without_a_question(tmp_path, monkeypatch, capsys):
+    old = ('#!/bin/bash\n#SBATCH -n 80\n'
+           'file_count=$(ls -p othd_files | grep -v / | wc -l)\n((file_count++))\n'
+           'mv "${RUN_DIR}/${PROBLEM}.othd" "othd_files/${PROBLEM}${file_count}.othd"\n'
+           'LATEST_OTHD=$(ls -t othd_files/*.othd 2>/dev/null | head -1)\n')
+    script = _case(tmp_path, old)
+    monkeypatch.setattr('builtins.input', lambda *_: (_ for _ in ()).throw(AssertionError()))
+    assert set_watch(script, Namespace(yes=False), Console(width=200))
+    out = capsys.readouterr().out
+    assert 'replaced: 4 command line(s) of an older template' in out
+    assert 'othd_files/archive/' in out and 'file_count' not in out
+    assert (tmp_path / 'mainFlex.sh.bak').read_text() == old

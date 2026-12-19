@@ -1,0 +1,49 @@
+# Command lines that an earlier mainFlex.sh template had and the present one does not.
+# `run main --watch` rebuilds a case's script and asks only about lines that are neither in
+# the new template nor here. A line taken out of the template goes in here.
+&& sed -i "s/^#*[[:space:]]*restartFlag[[:space:]]*=.*/restartFlag = 1/" "$CONFIG_FILE" \\
+&& sed -i "s/^#*[[:space:]]*restartTsId[[:space:]]*=.*/restartTsId = $LAST_TSID/" "$CONFIG_FILE" \\
+((file_count++))
+ARCHIVED=0
+ARCHIVED=1
+LATEST_OTHD=$(ls -t othd_files/*.othd 2>/dev/null | head -1)
+MPISIMFLOW="${SIMFLOW_HOME}/bin/mpiSimflow"
+PROBLEM=$(grep -oP '^\s*problem\s*=\s*"\K[^"]+' "$CONFIG_FILE")
+RUN_DIR=$(grep -oP '^\s*dir\s*=\s*"\K[^"]+' "$CONFIG_FILE")
+auto apply all --case "$(basename "$case_dir")" --remote "$WATCH_REMOTE" --yes \
+chain_end "no whole .rst set to resume from"
+cp "${PROBLEM}.rcv"             "rcv_files/${PROBLEM}${file_count}.rcv"
+cp "${PROBLEM}.rcv" "rcv_files/${PROBLEM}${file_count}.rcv"
+echo "  This will be a NEW simulation"
+echo "  This will be a RESTART run"
+echo "  ✓ Archived run ${file_count}: .othd, .oisd (no .rcv found)"
+echo "  ✓ Archived run ${file_count}: .othd, .oisd, .rcv"
+echo "  ✓ Archived: ${PROBLEM}.oisd → oisd_files/${PROBLEM}${file_count}.oisd"
+echo "  ✓ Archived: ${PROBLEM}.othd → othd_files/${PROBLEM}${file_count}.othd"
+echo "  ✓ Copied: ${PROBLEM}.rcv → rcv_files/${PROBLEM}${file_count}.rcv"
+echo "Error: APPLY_RESTART=1 but no .othd files found in othd_files/"
+echo "Error: SIMFLOW_HOME environment variable not set"
+echo "Please set: export SIMFLOW_HOME=/path/to/flexflow"
+echo "ℹ No restart file found: ${PROBLEM}.rcv"
+echo "✓ Restart file found: ${PROBLEM}.rcv"
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+file_count=$(ls -1 oisd_files/ 2>/dev/null | grep -v / | wc -l)
+file_count=$(ls -1 othd_files/ 2>/dev/null | grep -v / | wc -l)
+file_count=$(ls -1 rcv_files/ 2>/dev/null | grep -v / | wc -l)
+file_count=$(ls -p othd_files | grep -v / | wc -l)
+grep -q "restartFlag" "$CONFIG_FILE" \\
+grep -q "restartTsId" "$CONFIG_FILE" \\
+if ! step=$(chain_resume_step) || ! chain_set_restart "$step"; then
+if [ "$APPLY_RESTART" -eq 1 ]; then
+if [ $ARCHIVED -eq 0 ]; then
+if [ -f "${RUN_DIR}/${PROBLEM}.oisd" ]; then
+if [ -n "$SLURM_CPUS_PER_TASK" ]; then
+if [ -z "$SIMFLOW_HOME" ]; then
+local child="" case_dir="$SLURM_SUBMIT_DIR"
+local step
+mkdir -p oisd_files
+mkdir -p othd_files
+mv "${RUN_DIR}/${PROBLEM}.oisd" "oisd_files/${PROBLEM}${file_count}.oisd"
+mv "${RUN_DIR}/${PROBLEM}.othd" "othd_files/${PROBLEM}${file_count}.othd"
+source "$(dirname "$0")/simflow_env.sh"
+state=$(sacct -X -n -j "$CHAIN_PARENT" -o State 2>/dev/null | awk '{print $1; exit}')

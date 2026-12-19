@@ -10,6 +10,15 @@ from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parents[3] / 'templates' / 'scripts' / 'mainFlex.sh'
 _SHOWN = 20
+# lines of earlier templates: replaced by the rebuild, so nothing to ask about
+RETIRED = TEMPLATE.with_name('mainFlex.retired')
+
+
+def split_lost(lost: list) -> tuple:
+    """(lines an older template had, lines only this case's script has)."""
+    retired = {l.strip() for l in RETIRED.read_text().splitlines()
+               if l.strip() and not l.startswith('#')}
+    return [l for l in lost if l in retired], [l for l in lost if l not in retired]
 
 
 def _split(text: str):
@@ -52,7 +61,7 @@ def _backup(script: Path) -> Path:
 
 def set_watch(script: Path, args, console, dry: bool = False) -> bool:
     """Put the watcher in `script`. Lists the commands of the old script that
-    would go and asks first (--yes skips the question). False when nothing was
+    no template ever had and would go, and asks first (--yes skips the question). False when nothing was
     changed and the job must not be submitted."""
     old = script.read_text()
     delete = bool(getattr(args, 'watch_delete', False))
@@ -69,9 +78,12 @@ def set_watch(script: Path, args, console, dry: bool = False) -> bool:
                       ".rst sets are thinned (keep_rst)")
     if new == old:
         return True
-    lost = lost_lines(old, new)
+    replaced, lost = split_lost(lost_lines(old, new))
     console.print(f"[bold]--watch:[/bold] {script.name} is rebuilt from the template "
                   f"(its #SBATCH lines are kept)")
+    if replaced:
+        console.print(f"  replaced: {len(replaced)} command line(s) of an older template; "
+                      f"history now goes to othd_files/archive/ and oisd_files/archive/")
     if lost:
         console.print(f"  [yellow]{len(lost)} command line(s) of the present script are not "
                       f"in the new one:[/yellow]")

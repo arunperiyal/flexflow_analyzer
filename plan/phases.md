@@ -695,6 +695,8 @@ submit its successor.
 - [x] T77.13 run main --watch behind a main job gives no fresh-start warning about
   restart sets
 - [x] T77.14 tools/watch_check.sh reports the state of watched cases into a log
+- [x] T77.15 run main --watch asks only about lines no mainFlex.sh template had, and
+  says where history now goes
 
 ## Phase 78: a bin folder of the repo on PATH
 Branch: `phase78-repo-bin` · Status: planned
