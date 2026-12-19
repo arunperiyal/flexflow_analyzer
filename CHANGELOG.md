@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A watched case (`run main --watch`) gets `status_report.txt` after each `auto apply`: step,
+  speed, time left, the follow-on job, disk quota and what needs you. It is copied to the remote.
+
 - `simflow.config` is written through a temporary file, so a full disk cannot leave it empty.
 
 - Downloads are written to a temporary name and renamed when complete, so a dropped connection

@@ -678,7 +678,7 @@ submit its successor.
 - [x] T77.4 Successor guard: do not run when the case is done, the last job failed, no
   step was gained, the STOP file exists, the job limit is reached or the quota is nearly
   full
-- [ ] T77.5 Status report: step, speed, time left, quota and what needs you, written to
+- [x] T77.5 Status report: step, speed, time left, quota and what needs you, written to
   the case and copied to the remote
 - [x] T77.6 Deleting, off by default: WATCH_DELETE=1 adds --delete, and .out go only
   when their PLT is verified on the remote

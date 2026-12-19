@@ -1174,3 +1174,13 @@ step on these cases and pile up with every post job. `--delete-run-files` now ke
 `case organise plt ascii` (with `--on-remote`) and `plt binary` (which always needs the
 remote copy) as well as `out` and `rst`. The run directory then holds no PLT of a step the
 remote has; plotting needs `case download plt`.
+
+### 13.33 Status report of a watched case (2026-12-19)
+
+`auto apply` (not `--dry-run`) writes `status_report.txt` in every case of the run whose
+mainFlex.sh has `WATCH=1`, and sends it to the case's folder on the remote
+(`core/auto/status_report.py`). It is made from the same snapshot and plan as `auto show`,
+plus `squeue` for the time left and `lfs quota`. It is written by Python, not by the job
+script, so jobs already queued get it. A report is only as new as its first line: none is
+written between jobs, or while another run holds the folder's lock. Failing to write or
+send it changes nothing else.

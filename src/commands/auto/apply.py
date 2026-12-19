@@ -321,8 +321,34 @@ def _run_case(case_dir, remote, only, target, clouds, ledgers, log, console,
     return steps
 
 
+def report_watched(results, confs, clouds, failed, console, log=None):
+    """status_report.txt of each watched case, in the case and on the remote. It is a
+    report: whatever goes wrong is said and nothing else is affected."""
+    from src.core.auto import status_report
+    for snap, plan in results:
+        if not status_report.is_watched(snap.dir):
+            continue
+        try:
+            path = status_report.write(
+                snap.dir, status_report.build(snap, plan, failed.get(snap.name, [])))
+            conf = confs[Path(snap.dir).parent]
+            cloud = clouds.get((conf.remote, conf.path))
+            if cloud is None:
+                why = "no remote"
+            else:
+                got = cloud.put(path, snap.name, path.name)
+                why = None if got.ok else got.detail
+        except Exception as e:
+            why = f"{type(e).__name__}: {e}"
+        text = f"{path.name} written" if why is None else f"status report not sent: {why}"
+        console.print(f"  [dim]{escape(snap.name)}: {escape(text)}[/dim]")
+        if log:
+            log.line(snap.name, 'report', text)
+
+
 def execute_apply(args) -> int:
     from src.commands.auto.show import gather
+    from src.core.auto import status_report
     from src.core.auto.conf import AutoConfError
     from src.core.transfer.ledger import Ledger
     from src.core.auto.runlog import AutoLockError, FolderLock, RunLog
@@ -370,6 +396,16 @@ def execute_apply(args) -> int:
         console.print("  [green]✓[/green] nothing to do"
                       + (f" ({sum(p.needs_you for _, p in first)} need you: `auto show`)"
                          if any(p.needs_you for _, p in first) else ''))
+        watched = [d for d in case_dirs if status_report.is_watched(d)]
+        if watched and not getattr(args, 'dry_run', False):
+            clouds = {}
+            try:
+                results, found, _ = gather(watched, remote, clouds)
+                report_watched(results, found, clouds, {}, console)
+            finally:
+                for cloud in clouds.values():
+                    if cloud is not None:
+                        cloud.close()
         console.rule(style='cyan')
         return 0
     for snap, plan, items in todo:
@@ -405,7 +441,7 @@ def execute_apply(args) -> int:
             return 1
 
     folders = sorted({Path(d).parent for d in case_dirs})
-    clouds, failures = {}, 0
+    clouds, failures, failed = {}, 0, {}
     with ExitStack() as stack:
         try:
             for folder in folders:
@@ -425,9 +461,11 @@ def execute_apply(args) -> int:
                              style='grey50')
                 steps = _run_case(snap.dir, remote, only, target, clouds, ledgers, log, console,
                                   narrow)
-                failures += sum(1 for s in steps if not s.ok)
+                failed[snap.name] = [f"{s.kind}: {s.text}" for s in steps if not s.ok]
+                failures += len(failed[snap.name])
             # what is left
-            results, _, _ = gather(case_dirs, remote, clouds)
+            results, confs, _ = gather(case_dirs, remote, clouds)
+            report_watched(results, confs, clouds, failed, console, log)
         finally:
             for cloud in clouds.values():
                 if cloud is not None:
