@@ -214,9 +214,13 @@ class TestSSHClientWrapper:
             ssh_wrapper.connected = True
 
             local_path = os.path.join(tmpdir, "downloaded_file.txt")
+            mock_sftp.get.side_effect = lambda r, l, callback=None: open(l, "w").close()
+
             ssh_wrapper.download_file("/remote/file.txt", local_path)
 
-            mock_sftp.get.assert_called_once_with("/remote/file.txt", local_path, callback=None)
+            part = os.path.join(tmpdir, ".downloaded_file.txt.part")
+            mock_sftp.get.assert_called_once_with("/remote/file.txt", part, callback=None)
+            assert os.listdir(tmpdir) == ["downloaded_file.txt"]
 
     @patch("src.utils.ssh_client.SSHClient")
     def test_download_file_not_connected(self, mock_ssh_class, ssh_wrapper):

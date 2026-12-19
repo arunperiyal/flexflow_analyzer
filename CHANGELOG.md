@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Downloads are written to a temporary name and renamed when complete, so a dropped connection
+  leaves no half file under the real name.
+
 - `auto apply`: a lock left by a run that is gone (its process, or its SLURM job) is taken over
   at once instead of after 12 hours, and closing the terminal releases it.
 

@@ -166,6 +166,9 @@ class SSHClientWrapper:
         """
         Download single file from remote server.
 
+        It is written to `.<name>.part` and renamed when complete, so a dropped
+        connection leaves no half file under the real name.
+
         Args:
             remote_path: Remote file path
             local_path: Local file path
@@ -181,17 +184,24 @@ class SSHClientWrapper:
         if not self.remote_path_exists(remote_path):
             raise FileNotFoundError(f"Remote file not found: {remote_path}")
 
+        folder, name = os.path.split(local_path)
+        part = os.path.join(folder, f".{name}.part")
         try:
-            os.makedirs(os.path.dirname(local_path), exist_ok=True)
+            os.makedirs(folder or '.', exist_ok=True)
             capped = self._capped(callback)
             # Under the cap, bound the prefetch too: by default paramiko asks
             # for the whole file at once, and its transport thread would go on
             # receiving and decrypting while the caller is paused.
             extra = ({'max_concurrent_prefetch_requests': PREFETCH_UNDER_CAP}
                      if self._cpu_cap is not None else {})
-            self.sftp_client.get(remote_path, local_path, callback=capped, **extra)
+            self.sftp_client.get(remote_path, part, callback=capped, **extra)
+            os.replace(part, local_path)
         except Exception as e:
             raise IOError(f"Failed to download {remote_path} to {local_path}: {e}")
+        finally:
+            # also after Ctrl-C, which is not an Exception
+            if os.path.exists(part):
+                os.remove(part)
 
     def list_remote_dir(self, remote_path: str) -> List[str]:
         """

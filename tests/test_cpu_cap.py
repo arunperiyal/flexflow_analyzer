@@ -144,6 +144,7 @@ def test_a_capped_download_bounds_the_prefetch(monkeypatch, tmp_path):
     class SFTP:
         def get(self, remote, local, callback=None, **kw):
             calls.append(kw)
+            open(local, 'w').close()
 
     for cap in (object(), None):
         ssh = ssh_client.SSHClientWrapper('h', 'u', 'p')
